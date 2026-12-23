@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -14,6 +15,10 @@ const (
 	portOverridesMember = "port_overrides"
 	portOverridesKey    = "port_idx"
 )
+
+var errNoPortOverrideFields = errors.New(
+	"a masked write needs at least one member; to replace the port overrides " +
+		"wholesale, set Device.PortOverrides and use UpdateDevice")
 
 // UpdateDevicePortOverrides writes only the named members of the declared
 // port overrides, and leaves every other member, every other port, and the
@@ -44,14 +49,34 @@ func (c *ApiClient) UpdateDevicePortOverrides(
 	fields ...string,
 ) (*Device, error) {
 	if len(fields) == 0 {
-		return nil, fmt.Errorf(
-			"a masked write needs at least one member; to replace the port overrides " +
-				"wholesale, set Device.PortOverrides and use UpdateDevice")
+		return nil, errNoPortOverrideFields
 	}
+	writes := make([]DevicePortOverrideWrite, len(declared))
+	for i := range declared {
+		writes[i] = DevicePortOverrideWrite{Override: declared[i], Fields: fields}
+	}
+	return c.UpdateDevicePortOverrideEntries(ctx, site, d, writes)
+}
+
+// DevicePortOverrideWrite is one port override and the members to write from it.
+type DevicePortOverrideWrite struct {
+	Override DevicePortOverrides
+	Fields   []string
+}
+
+// UpdateDevicePortOverrideEntries is UpdateDevicePortOverrides with a member
+// list per port, in one read and one write. A second call can read the array
+// from before the first one's write and put it back.
+func (c *ApiClient) UpdateDevicePortOverrideEntries(
+	ctx context.Context,
+	site string,
+	d *Device,
+	writes []DevicePortOverrideWrite,
+) (*Device, error) {
 	if d == nil || d.ID == "" {
 		return nil, fmt.Errorf("a port-override write needs the device's id to address it")
 	}
-	if len(declared) == 0 {
+	if len(writes) == 0 {
 		return nil, fmt.Errorf(
 			"no port overrides were declared.\n\n" +
 				"This writes the ports it is given and leaves the rest alone, so an empty " +
@@ -60,9 +85,12 @@ func (c *ApiClient) UpdateDevicePortOverrides(
 
 	// The key addresses the entry, so it travels whether or not the caller
 	// named it -- the same reason a masked object write carries _id.
-	masked := make([]json.RawMessage, 0, len(declared))
-	for i := range declared {
-		body, err := maskedBody(&declared[i], append(slices.Clone(fields), portOverridesKey))
+	masked := make([]json.RawMessage, 0, len(writes))
+	for i := range writes {
+		if len(writes[i].Fields) == 0 {
+			return nil, errNoPortOverrideFields
+		}
+		body, err := maskedBody(&writes[i].Override, append(slices.Clone(writes[i].Fields), portOverridesKey))
 		if err != nil {
 			return nil, fmt.Errorf("port override %d: %w", i, err)
 		}

@@ -141,3 +141,42 @@ func keysOf(m map[string]json.RawMessage) []string {
 	}
 	return out
 }
+
+// TestUpdateDevicePortOverrideEntriesWritesOnce: the controller here never
+// shows the write on a read, so a second write would undo the first.
+func TestUpdateDevicePortOverrideEntriesWritesOnce(t *testing.T) {
+	var writes []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if handleNewStyleSetup(w, r) {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodPut {
+			body, _ := io.ReadAll(r.Body)
+			writes = append(writes, string(body))
+			_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[{"_id":"dev1","mac":"00:00:00:00:00:01",
+			"port_overrides":[{"port_idx":1,"name":"old"},{"port_idx":2,"name":"old"}]}]}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	c, err := New(context.Background(), &Config{BaseURL: srv.URL, APIKey: "test-key"})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	_, err = c.UpdateDevicePortOverrideEntries(context.Background(), "default",
+		&Device{ID: "dev1", MAC: "00:00:00:00:00:01"},
+		[]DevicePortOverrideWrite{
+			{DevicePortOverrides{PortIDX: ptrInt64(1), Name: "one", Forward: "customize"}, []string{"name", "forward"}},
+			{DevicePortOverrides{PortIDX: ptrInt64(2), Name: "two", PoeMode: "off"}, []string{"name"}},
+		})
+	if err != nil {
+		t.Fatalf("UpdateDevicePortOverrideEntries: %v", err)
+	}
+	want := `{"_id":"dev1","port_overrides":[{"forward":"customize","name":"one","port_idx":1},{"name":"two","port_idx":2}]}`
+	if len(writes) != 1 || writes[0] != want {
+		t.Errorf("writes = %v, want one of %s", writes, want)
+	}
+}

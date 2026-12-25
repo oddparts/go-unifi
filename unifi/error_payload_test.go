@@ -34,7 +34,7 @@ func badRequestServer(t *testing.T) *httptest.Server {
 // default's silence meaningful.
 func TestErrorOmitsRequestBodyByDefault(t *testing.T) {
 	const secret = "SUPERSECRET-KEY-MATERIAL"
-	body := map[string]any{"name": "probe", "x_passphrase": secret, "x_ca_key": secret}
+	body := map[string]any{"name": "probe", "purpose": "probe-purpose", "x_passphrase": secret, "x_ca_key": secret}
 
 	t.Run("default omits the body entirely", func(t *testing.T) {
 		srv := badRequestServer(t)
@@ -77,7 +77,9 @@ func TestErrorOmitsRequestBodyByDefault(t *testing.T) {
 		if strings.Contains(err.Error(), secret) {
 			t.Errorf("the opted-in payload is not redacted:\n%v", err)
 		}
-		if !strings.Contains(err.Error(), "probe") {
+		// name is on the controller's sensitive list and is redacted too;
+		// purpose is not, and is what is left to diagnose with.
+		if !strings.Contains(err.Error(), "probe-purpose") {
 			t.Errorf("the opted-in payload carries no diagnostic content:\n%v", err)
 		}
 	})

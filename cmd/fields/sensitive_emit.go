@@ -24,19 +24,22 @@ import (
 // and the controller already publishes the answer in
 // schemas/metadata/sensitive_metadata.json.
 func renderSensitiveFile(pkg string, sensitive sensitiveIndex) ([]byte, error) {
-	// Filtered to secret material by the same rule the specification uses.
-	// sensitive_metadata.json also carries anonymization-only entries -- name,
-	// desc, hostname, serial, usernames, certificates -- and redacting those
-	// from an error would remove exactly what makes it diagnosable, for no
-	// secrecy gain.
+	// The redactor takes every name the controller lists, anonymization-only
+	// entries (name, hostname, serial, certificates) included. Filtering it
+	// by the secret-name rule left x_wep, x_ssh_hostkey, x_vwirekey and
+	// wireguard_client_configuration_file in error text, and an error that
+	// over-redacts costs a little diagnosis where one that leaks costs a key.
+	//
+	// SensitiveFieldsByCollection stays filtered: it says which fields are
+	// secret, which consumers such as the Terraform specification act on.
 	byCollection := map[string][]string{}
 	names := map[string]bool{}
 	for collection, fields := range sensitive {
 		for name := range fields {
+			names[name] = true
 			if !secretNameRe.MatchString(name) {
 				continue
 			}
-			names[name] = true
 			byCollection[collection] = append(byCollection[collection], name)
 		}
 	}
@@ -53,8 +56,9 @@ package %s
 
 import "regexp"
 
-// sensitiveWireFields are the field names the controller's own
-// sensitive_metadata.json marks sensitive, flattened across collections.
+// sensitiveWireFields are every field name the controller's own
+// sensitive_metadata.json marks sensitive, flattened across collections,
+// anonymization-only entries included.
 //
 // The client redacts these from the request body it attaches to a non-2xx
 // error. They are matched exactly and case-insensitively, which is what makes
@@ -70,9 +74,10 @@ var sensitiveWireFields = map[string]bool{
 	}
 	b.WriteString("}\n")
 
-	// The structured form, for consumers. The flat set above is its union and
-	// exists for the redactor's exact-name lookup; both come from the same
-	// pass so they cannot disagree.
+	// The structured form, for consumers. It is the secret subset of the flat
+	// set above, which exists for the redactor's exact-name lookup; both come
+	// from the same pass so the subset cannot name a field the redactor
+	// misses.
 	fmt.Fprintf(&b, `
 // SensitiveFieldsByCollection is the controller's own declaration of which
 // fields carry secret material, from sensitive_metadata.json, filtered to

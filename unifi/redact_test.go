@@ -2,6 +2,8 @@ package unifi
 
 import (
 	"encoding/json"
+	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -42,8 +44,13 @@ func TestRedactSensitivePayload(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &m); err != nil {
 		t.Fatalf("redacted payload is not valid JSON: %v\n%s", err, out)
 	}
-	if m["name"] != "wgadmin" {
-		t.Errorf("name was lost: %v", m["name"])
+	if m["purpose"] != "vpn-server" || m["vlan"] != float64(50) {
+		t.Errorf("fields the controller does not list as sensitive were lost: purpose %v, vlan %v", m["purpose"], m["vlan"])
+	}
+	// name is on the controller's sensitive list, as an anonymization entry,
+	// so it is redacted from error text along with the secrets.
+	if m["name"] != "REDACTED" {
+		t.Errorf("name, which the controller lists as sensitive, was not redacted: %v", m["name"])
 	}
 	if m["x_wireguard_private_key"] != "REDACTED" {
 		t.Errorf("private key not redacted: %v", m["x_wireguard_private_key"])
@@ -169,11 +176,10 @@ func TestSensitiveFormsAgree(t *testing.T) {
 			}
 		}
 	}
-	for f := range sensitiveWireFields {
-		if !union[f] {
-			t.Errorf("the redactor knows %q but no collection exports it", f)
-		}
-	}
+	// The reverse no longer holds: the redactor takes every field the
+	// controller lists, anonymization-only entries included, while the export
+	// keeps only the secrets. TestRedactorCoversEveryControllerSensitiveField
+	// holds the redactor to the controller's whole list.
 }
 
 // TestRedactWireGuardPeerPresharedKey pins the peer's pre-shared key on the
@@ -189,7 +195,7 @@ func TestRedactWireGuardPeerPresharedKey(t *testing.T) {
 	}
 
 	const psk = "dGhpcy1pcy1hLWZha2UtcHNrLW9mLTMyLWJ5dGVzISE="
-	body, err := json.Marshal([]WireGuardPeer{{Name: "laptop", PresharedKey: new(psk)}})
+	body, err := json.Marshal([]WireGuardPeer{{Name: "laptop", InterfaceIP: "10.199.0.9", PresharedKey: new(psk)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +203,64 @@ func TestRedactWireGuardPeerPresharedKey(t *testing.T) {
 	if strings.Contains(out, psk) {
 		t.Errorf("redacted peer body still carries the pre-shared key: %s", out)
 	}
-	if !strings.Contains(out, "laptop") {
-		t.Errorf("redaction removed the peer's name too: %s", out)
+	if !strings.Contains(out, "10.199.0.9") {
+		t.Errorf("redaction removed the peer's interface address too, which the controller does not list: %s", out)
+	}
+}
+
+// TestRedactorCoversEveryControllerSensitiveField fails if a value of any
+// field the controller's sensitive_metadata.json lists reaches error text.
+// It reads the controller's own file rather than the generated set, so a
+// filter between the two -- like the secret-name rule that once left x_wep
+// and x_ssh_hostkey in errors -- cannot pass it by agreeing with itself.
+func TestRedactorCoversEveryControllerSensitiveField(t *testing.T) {
+	path := "../schemas/metadata/sensitive_metadata.json"
+	if _, err := os.Stat(path); err != nil {
+		path = "../schemas/floor/metadata/sensitive_metadata.json"
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, section := range []string{"sensitive_db_fields_by_collection", "sensitive_distinct_db_fields_by_collection"} {
+		var bySection map[string]any
+		if err := json.Unmarshal(file[section], &bySection); err != nil {
+			t.Fatalf("decode %s: %v", section, err)
+		}
+		for _, v := range bySection {
+			list, ok := v.([]any)
+			if !ok {
+				list = []any{v}
+			}
+			for _, f := range list {
+				parts := strings.Split(f.(string), ".")
+				names[parts[len(parts)-1]] = true
+			}
+		}
+	}
+	if len(names) < 20 {
+		t.Fatalf("read %d names from %s; the file is not being parsed", len(names), path)
+	}
+	top := map[string]any{}
+	nested := map[string]any{}
+	for name := range names {
+		top[name] = "leak-top-" + name
+		nested[name] = "leak-nested-" + name
+	}
+	top["list"] = []any{nested}
+	body, err := json.Marshal(top)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := redactSensitivePayload(body)
+	for _, name := range slices.Sorted(maps.Keys(names)) {
+		if strings.Contains(out, "leak-top-"+name) || strings.Contains(out, "leak-nested-"+name) {
+			t.Errorf("%s (listed sensitive in %s) reaches error text", name, path)
+		}
 	}
 }

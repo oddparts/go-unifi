@@ -309,7 +309,7 @@ var BehaviorByRelease = []ReleaseBehavior{
 		ValueVerdicts: map[string]map[string]map[string]string{
 			"FirewallPolicy": {
 				"source.matching_target": {
-					"EXTERNAL_SOURCE": "stored; afterwards the collection lists HTTP 500, not JSON",
+					"EXTERNAL_SOURCE": "create answered without an id; afterwards the collection lists HTTP 500, not JSON",
 				},
 			},
 			"Nat": {
@@ -6520,7 +6520,7 @@ var BehaviorByRelease = []ReleaseBehavior{
 		ValueVerdicts: map[string]map[string]map[string]string{
 			"FirewallPolicy": {
 				"source.matching_target": {
-					"EXTERNAL_SOURCE": "stored; afterwards the collection lists HTTP 500, not JSON",
+					"EXTERNAL_SOURCE": "create answered without an id; afterwards the collection lists HTTP 500, not JSON",
 				},
 			},
 			"Nat": {

@@ -576,10 +576,10 @@ func WriteAt(root, rel string, a Artifact) error {
 	return os.WriteFile(filepath.Join(root, rel), raw, 0o644)
 }
 
-// Value verdicts for an enum constant whose create is stored but whose
-// effect on the rest of the collection decides whether a client may send
-// it. FirewallPolicy's source EXTERNAL_SOURCE is one: on 10.6.109 and
-// 11.0.104 the create is answered without an id and the collection then
+// Value verdicts for an enum constant whose create decides, through its
+// effect on the rest of the collection, whether a client may send it.
+// FirewallPolicy's source EXTERNAL_SOURCE is one: on 10.6.109 and 11.1.61
+// the create is answered with HTTP 500 and no id, and the collection then
 // answers HTTP 500 to every listing.
 const (
 	// VerdictCollectionKept: stored, and the collection still lists. The
@@ -587,6 +587,8 @@ const (
 	VerdictCollectionKept = "stored; collection still lists"
 	// VerdictCollectionBrokenPrefix starts the verdict for a constant whose
 	// create leaves the collection unlistable, followed by what the listing
-	// answered. A client must not send it.
-	VerdictCollectionBrokenPrefix = "stored; afterwards the collection lists "
+	// answered. A client must not send it. It says nothing of whether the
+	// object was stored: the create gives no id, and the listing that would
+	// show it is what broke.
+	VerdictCollectionBrokenPrefix = "create answered without an id; afterwards the collection lists "
 )

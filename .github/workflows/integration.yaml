@@ -169,12 +169,29 @@ jobs:
               - 'go.mod'
               - 'go.sum'
               - '.github/workflows/**'
+              - '.github/scripts/**'
 
       - name: Setup Go
         if: github.event_name != 'pull_request' || steps.filter.outputs.integration == 'true'
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+
+      # The probes read the captured release's own class definitions and side
+      # files (enum candidates, branches) from schemas/fields, which is build
+      # output and not committed. Without it they read the floor's instead,
+      # so a constant only the captured release declares was never probed
+      # from its classes. Generating from the locked artifacts stages it, and
+      # the diff proves the leg tests the committed tree.
+      - name: Stage the captured release's definitions
+        if: github.event_name != 'pull_request' || steps.filter.outputs.integration == 'true'
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/content-store"
+          .github/scripts/fetch-locked-artifacts.sh "$store"
+          GO_UNIFI_CONTENT_STORE="$store" go generate ./...
+          git diff --exit-code
+          test -f schemas/fields/v2/FirewallPolicy.enum-candidates.json
 
       # Emulated devices are containers started by unifi-emu-herder, which the
       # suite consumes as a process rather than as a Go dependency: its API is

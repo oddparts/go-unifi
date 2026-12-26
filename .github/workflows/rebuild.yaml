@@ -18,6 +18,7 @@ on:
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/rebuild.yaml'
+      - '.github/scripts/fetch-locked-artifacts.sh'
 
 permissions:
   contents: read
@@ -34,49 +35,14 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
-      # Generation reads the captured release's artifact and the floor's, so
-      # both locks' sources are fetched. A lock names its artifact by a URL,
-      # or by an image layer:
-      # <registry>/<repository>@<index>?platform=..&manifest=..&layer=<digest>.
-      # A layer is a blob the registry serves by digest to an anonymous pull
-      # token, the way cmd/schema-capture read it. Either way the bytes must
-      # hash to the locked sha256.
+      # Generation reads the captured release's artifact and the floor's.
+      # The script fetches both from where their locks name them and checks
+      # each against its locked sha256.
       - name: fetch the locked artifacts
         run: |
           set -eu
           store="$RUNNER_TEMP/content-store"
-          mkdir -p "$store/sha256"
-          for lock in schemas/capture.lock.json schemas/floor.lock.json; do
-            location=$(jq -er '.source.location' "$lock")
-            sha=$(jq -er '.source.sha256' "$lock")
-            out="$store/sha256/$sha"
-            case "$location" in
-              https://*)
-                curl --fail --location --silent --show-error --output "$out" "$location"
-                ;;
-              *'&layer='* | *'?layer='*)
-                image=${location%%\?*}
-                name=${image%@*}
-                registry=${name%%/*}
-                repository=${name#*/}
-                layer=$(printf '%s' "$location" | sed -nE 's/.*[?&]layer=([^&]+).*/\1/p')
-                if [ "$layer" != "sha256:$sha" ]; then
-                  echo "$lock names layer $layer but sha256 $sha" >&2
-                  exit 1
-                fi
-                token=$(curl --fail --silent --show-error \
-                  "https://$registry/token?scope=repository:$repository:pull" | jq -er .token)
-                curl --fail --location --silent --show-error --output "$out" \
-                  --header "Authorization: Bearer $token" \
-                  "https://$registry/v2/$repository/blobs/$layer"
-                ;;
-              *)
-                echo "$lock: unrecognised source location: $location" >&2
-                exit 1
-                ;;
-            esac
-            echo "$sha  $out" | sha256sum --check -
-          done
+          .github/scripts/fetch-locked-artifacts.sh "$store"
           echo "GO_UNIFI_CONTENT_STORE=$store" >> "$GITHUB_ENV"
       # Generation rewrites schemas/GENERATED_SHA256 from the tree it just
       # produced, so the digest file is never evidence on its own: the diff

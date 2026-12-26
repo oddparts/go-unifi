@@ -1062,7 +1062,8 @@ var v2EnumFirewallPolicyFacts = map[string]map[string]string{
 // Measured 2026-12-05 on 10.6.109 (network and uos lanes) and 11.0.104
 // (uos-seeded). Only 11.0.104 has address_matching_type on the filters. The
 // probe tries AUTO and MANUAL for setting_preference, which are refused; the
-// controller lists them as auto and manual.
+// controller lists them as auto and manual, and the probe's write of each
+// listed spelling is stored as written (2026-12-16, every lane).
 var v2EnumNatFacts = map[string]map[string]string{
 	"network": {
 		"destination_filter.address_matching_type":        "no candidate constants",
@@ -1078,6 +1079,8 @@ var v2EnumNatFacts = map[string]map[string]string{
 		"ip_version oracle":                               "IPV4|IPV6",
 		"setting_preference AUTO":                         "refused 400 unreadable",
 		"setting_preference MANUAL":                       "refused 400 unreadable",
+		"setting_preference auto":                         "stored as auto",
+		"setting_preference manual":                       "stored as manual",
 		"setting_preference oracle":                       "auto|manual",
 		"source_filter.address_matching_type":             "no candidate constants",
 		"source_filter.address_matching_type oracle":      "no constant list (HTTP 400 map[errorCode:400 message:JSON parse error: Unrecognized field \"address_matching_type\" (class com.ubnt.i.b.K.mMObEXELV$QdjEeOBh), not marked as ignorable])",
@@ -1106,6 +1109,8 @@ var v2EnumNatFacts = map[string]map[string]string{
 		"ip_version oracle":                               "IPV4|IPV6",
 		"setting_preference AUTO":                         "refused 400 unreadable",
 		"setting_preference MANUAL":                       "refused 400 unreadable",
+		"setting_preference auto":                         "stored as auto",
+		"setting_preference manual":                       "stored as manual",
 		"setting_preference oracle":                       "auto|manual",
 		"source_filter.address_matching_type":             "no candidate constants",
 		"source_filter.address_matching_type oracle":      "no constant list (HTTP 400 map[errorCode:400 message:JSON parse error: Unrecognized field \"address_matching_type\" (class com.ubnt.i.b.K.GZDtmG$lEqnHBvr), not marked as ignorable])",
@@ -1136,6 +1141,8 @@ var v2EnumNatFacts = map[string]map[string]string{
 		"ip_version oracle":                                          "IPV4|IPV6",
 		"setting_preference AUTO":                                    "refused 400 unreadable",
 		"setting_preference MANUAL":                                  "refused 400 unreadable",
+		"setting_preference auto":                                    "stored as auto",
+		"setting_preference manual":                                  "stored as manual",
 		"setting_preference oracle":                                  "auto|manual",
 		"source_filter.address_matching_type INTERFACE_ADDRESS":      "unmeasured 400 api.err.NatRuleInvalidParameters",
 		"source_filter.address_matching_type INTERFACE_MAIN":         "unmeasured 400 api.err.NatRuleInvalidParameters",

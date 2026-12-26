@@ -351,3 +351,24 @@ func TestCollectionVerdictsSettleTheirConstant(t *testing.T) {
 	other := applyCollectionVerdicts(v, map[string]string{"EXTERNAL_SOURCE": "refused 400 api.err.Something"})
 	require.Equal(t, v, other, "a verdict of another kind settles nothing")
 }
+
+// An old "stored; afterwards" verdict matches no prefix, so the generator would
+// publish EXTERNAL_SOURCE as unmeasured rather than refused.
+func TestRecordedVerdictsUseTheCurrentWording(t *testing.T) {
+	const old = "stored; afterwards the collection lists "
+	for _, rel := range []string{behavior.Path, behavior.FloorPath} {
+		a, ok, err := behavior.LoadAt("../..", rel)
+		if err != nil || !ok {
+			t.Fatalf("load %s: ok=%v err=%v", rel, ok, err)
+		}
+		for name, w := range a.Writes {
+			for field, verdicts := range w.ValueVerdicts {
+				for value, v := range verdicts {
+					if strings.HasPrefix(v, old) {
+						t.Errorf("%s %s.%s %s carries the old verdict wording %q", rel, name, field, value, v)
+					}
+				}
+			}
+		}
+	}
+}

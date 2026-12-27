@@ -258,8 +258,14 @@ jobs:
           # for the measurements. 90m restores roughly the margin 40m had
           # when it was set; 150m does the same for the self-hosted CI's UniFi OS
           # legs, which ran out of time at 90m.
+          tags="integration"
           if [ "${RECORD}" = true ]; then
             export BEHAVIOR_WRITE=1
+            tags="integration,probe"
+          elif [ "$HARNESS" != uos ]; then
+            # Shared mode cuts boots on standalone and seeded UOS; uos
+            # returns HTTP 401 on sites created after login.
+            export UNIFI_TEST_SHARED_CONTROLLER=1
           fi
           log="integration-${HARNESS}-${SHARD}.log"
           : > "$log"
@@ -284,13 +290,13 @@ jobs:
               with_other=false
             fi
             if [ "${with_other}" = true ]; then
-              other="$(go test -tags integration -list "${RUN_PATTERN}" \
+              other="$(go test -tags "${tags}" -list "${RUN_PATTERN}" \
                 ./internal/controllertest/ ./cmd/fields/)"
               if ! grep -q '^Test' <<<"${other}"; then
                 with_other=false
               fi
             fi
-            listed="$(go test -tags integration -list "${RUN_PATTERN}" ./unifi/)"
+            listed="$(go test -tags "${tags}" -list "${RUN_PATTERN}" ./unifi/)"
             names="$(grep -E '^Test' <<<"${listed}" | grep -E -- "${UNIFI_RUN}" || true)"
             if [ -n "${UNIFI_SKIP}" ] && [ -n "${names}" ]; then
               names="$(grep -vE -- "${UNIFI_SKIP}" <<<"${names}" || true)"
@@ -314,13 +320,13 @@ jobs:
           status=0
           if [ "${with_other}" = true ]; then
             UNIFI_TEST_REQUIRE=1 \
-              go test -count=1 -tags integration -p 1 -timeout "${OTHER_TIMEOUT}" -v \
+              go test -count=1 -tags "${tags}" -p 1 -timeout "${OTHER_TIMEOUT}" -v \
               ./internal/controllertest/ ./cmd/fields/ -run "${RUN_PATTERN}" \
               2>&1 | tee -a "$log" || status=1
           fi
           if [ "${run_unifi}" = true ]; then
             UNIFI_TEST_REQUIRE=1 \
-              go test -count=1 -tags integration -timeout "${UNIFI_TIMEOUT}" -v \
+              go test -count=1 -tags "${tags}" -timeout "${UNIFI_TIMEOUT}" -v \
               ./unifi/ -run "${unifi_run}" "${skip[@]}" \
               2>&1 | tee -a "$log" || status=1
           fi
@@ -465,7 +471,7 @@ jobs:
   network-applicability:
     needs: network-2
     if: >-
-      ${{ !cancelled() && (github.server_url == 'https://github.com' ||
+      ${{ !cancelled() && inputs.record && (github.server_url == 'https://github.com' ||
       github.event_name != 'pull_request') }}
     name: ${{ matrix.name }}
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
@@ -550,7 +556,7 @@ jobs:
   seeded-applicability:
     needs: network-3
     if: >-
-      ${{ !cancelled() && (github.server_url == 'https://github.com' ||
+      ${{ !cancelled() && inputs.record && (github.server_url == 'https://github.com' ||
       github.event_name != 'pull_request') }}
     name: ${{ matrix.name }}
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
@@ -599,6 +605,7 @@ jobs:
     steps:
       - name: Require every harness leg to pass
         env:
+          RECORD: ${{ inputs.record || 'false' }}
           RESULTS: >-
             network-1=${{ needs.network-1.result }}
             seeded-3=${{ needs.seeded-3.result }}
@@ -615,6 +622,12 @@ jobs:
           status=0
           for r in ${RESULTS}; do
             echo "integration ${r%%=*}: ${r#*=}"
-            [ "${r#*=}" = success ] || status=1
+            case "${r}" in
+              network-applicability=skipped|seeded-applicability=skipped)
+                [ "${RECORD}" != true ] || status=1
+                ;;
+              *=success) ;;
+              *) status=1 ;;
+            esac
           done
           exit "${status}"

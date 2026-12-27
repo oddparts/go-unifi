@@ -1,4 +1,4 @@
-//go:build integration
+//go:build integration && probe
 
 // unifi/behavior_probe_integration_test.go
 package unifi
@@ -22,7 +22,6 @@ import (
 
 	"github.com/ubiquiti-community/go-unifi/internal/behavior"
 	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
 	"github.com/ubiquiti-community/go-unifi/internal/probe"
 )
 
@@ -59,85 +58,6 @@ import (
 // route probe for the collection that splits the difference -- so the
 // distinction stays a measurement rather than a remembered claim.
 
-// behaviorWriteRequested reports whether this run records into the artifact
-// rather than comparing against it.
-func behaviorWriteRequested() bool {
-	return os.Getenv("BEHAVIOR_WRITE") == "1"
-}
-
-// capturedBehaviorVersion returns the module root and the pinned controller
-// version from schemas/VERSION -- the version the artifact claims to
-// describe.
-func capturedBehaviorVersion(t *testing.T) (root, version string) {
-	t.Helper()
-	root = fields.ModuleRoot()
-	if root == "" {
-		t.Fatal("unable to locate the module root (go.mod)")
-	}
-	raw, err := os.ReadFile(filepath.Join(root, "schemas", "VERSION"))
-	if err != nil {
-		t.Fatalf("read schemas/VERSION: %v", err)
-	}
-	version = strings.TrimSpace(string(raw))
-	if version == "" {
-		t.Fatal("schemas/VERSION is empty")
-	}
-	return root, version
-}
-
-// runningControllerVersion asks the booted controller what build it actually
-// is, because the artifact must never be written from -- or compared against
-// -- a controller other than the one it names.
-func runningControllerVersion(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
-	t.Helper()
-	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/sysinfo")
-	if err != nil || status != 200 {
-		t.Fatalf("sysinfo: status=%d err=%v", status, err)
-	}
-	v, _ := firstData(t, body)["version"].(string)
-	if v == "" {
-		t.Fatalf("sysinfo carries no version: %#v", body)
-	}
-	return v
-}
-
-// behaviorGate resolves what every artifact probe needs before it measures
-// anything: the module root, the controller version the capture pinned, and
-// the version the booted controller reports. Recording against a controller
-// the capture does not name files the measurement under the wrong build, so
-// that is refused in one place rather than restated in each probe.
-//
-// The release a probe records for is the running one, whichever artifact
-// that selects, so the second result is the running version too.
-func behaviorGate(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (root, recordAs, running string) {
-	t.Helper()
-	root, _ = capturedBehaviorVersion(t)
-	running = runningControllerVersion(ctx, t, s, site)
-	// One artifact per release: the captured release's, or the floor's.
-	// A controller that is neither has nothing to compare against, and
-	// writing for it would file the measurement under a release it is not.
-	if err := behavior.SelectFor(root, running); err != nil {
-		t.Fatal(err)
-	}
-	return root, running, running
-}
-
-// mergeBehaviorArtifact load-modify-writes the artifact so each probe owns
-// only its own section and a partial re-measure never erases the rest.
-func mergeBehaviorArtifact(t *testing.T, root, version string, mutate func(*behavior.Artifact)) {
-	t.Helper()
-	art, _, err := behavior.Load(root)
-	if err != nil {
-		t.Fatalf("load %s: %v", behavior.Path, err)
-	}
-	art.ControllerVersion = version
-	mutate(&art)
-	if err := behavior.Write(root, art); err != nil {
-		t.Fatalf("write %s: %v", behavior.Path, err)
-	}
-	t.Logf("recorded into %s (controller %s)", behavior.Active(), version)
-}
-
 // TestIntegrationCoercionFloors measures the SettingUsg connection-tracking
 // timeout floors: the controller accepts a below-range value and silently
 // stores a per-field minimum instead. The floors were previously hand-carried
@@ -150,7 +70,7 @@ func mergeBehaviorArtifact(t *testing.T, root, version string, mutate func(*beha
 // rather than coercion), re-reads, and records every field the controller
 // refused to store verbatim.
 func TestIntegrationCoercionFloors(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -372,7 +292,7 @@ func renderStoredValue(v any) string {
 // owns the artifact entry outright: two probes replacing the same key would
 // each erase the other's measured facts.
 func TestIntegrationWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -632,39 +552,6 @@ func unknownKeyStripped(ctx context.Context, t *testing.T, s *controllertest.Ses
 		"a 2xx here does not mean the body was taken as sent", path, status)
 }
 
-// v2Rejection names why a v2 write was refused, in one line.
-//
-// Bean validation answers with a Spring paragraph under "message" that
-// repeats the obfuscated handler's signature and then every failing
-// constraint; v2ErrCode has no case for it and falls back to printing the
-// whole envelope, which buries the one fact a reader wants. Pull the failing
-// fields and their constraints out of it, and leave every other shape to
-// v2ErrCode.
-func v2Rejection(body any) string {
-	if m, ok := body.(map[string]any); ok {
-		if msg, _ := m["message"].(string); msg != "" {
-			if fields := beanValidationFailures(msg); fields != "" {
-				return fields
-			}
-		}
-	}
-	return v2ErrCode(body)
-}
-
-// beanValidationFailureRe matches one field error inside Spring's
-// bean-validation message: the field's path and the constraint that fired.
-var beanValidationFailureRe = regexp.MustCompile(`on field '([^']+)': [^;]*; codes \[([A-Za-z]+)\.`)
-
-// beanValidationFailures renders the field errors as "field NotEmpty" pairs,
-// or "" when the message is not a bean-validation one.
-func beanValidationFailures(msg string) string {
-	var out []string
-	for _, m := range beanValidationFailureRe.FindAllStringSubmatch(msg, -1) {
-		out = append(out, m[1]+" "+m[2])
-	}
-	return strings.Join(out, ", ")
-}
-
 // measureNatContract verifies the known-good NAT create and measures which
 // of the fields the struct marks optional are actually load-bearing: the
 // controller answers a create missing them with an error (an unhandled 500,
@@ -857,7 +744,7 @@ func compareWriteContract(t *testing.T, resource string, pinned map[string]behav
 // directly. The paid branch is measured and NOT recorded: see the loud log
 // below and the comment on paidHotspotPackage.
 func TestIntegrationHotspotPackageWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -1088,26 +975,6 @@ func paidHotspotPackage(ctx context.Context, t *testing.T, s *controllertest.Ses
 		"records only the free-trial branch.", paid, status, v1ErrCode(body))
 }
 
-// v1ErrCode names why a v1 rest write was refused. A validation failure
-// echoes the offending document under data[0] with its own msg, which says
-// which rule fired; the envelope's meta.msg is the generic code and is all
-// there is when the controller sent no document. Prefer the specific one.
-func v1ErrCode(body any) string {
-	if data := probe.FirstData(body); data != nil {
-		if msg, _ := data["msg"].(string); msg != "" {
-			return msg
-		}
-	}
-	if envelope, ok := body.(map[string]any); ok {
-		if meta, ok := envelope["meta"].(map[string]any); ok {
-			if msg, _ := meta["msg"].(string); msg != "" {
-				return msg
-			}
-		}
-	}
-	return "no reason given"
-}
-
 // TestIntegrationOSPFRouterWriteContract measures the OSPF router write
 // contract into the artifact's Writes section. The generated CRUD says POST
 // v2/api/site/{site}/ospf/router creates and PUT .../{id} updates; the
@@ -1128,7 +995,7 @@ func v1ErrCode(body any) string {
 // min_items, a distinct fact from required_on_create, which can only say
 // whether the key may be omitted at all.
 func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -1289,24 +1156,6 @@ func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
 			"a version difference as drift", art.ControllerVersion, running)
 	}
 	compareWriteContract(t, "OSPFRouter", art.Writes, contract)
-}
-
-// defaultLANNetworkID returns the site's stock corporate network, which is
-// what an OSPF area can safely name.
-func defaultLANNetworkID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
-	t.Helper()
-	nets, err := listNetworks(ctx, s, site)
-	if err != nil {
-		t.Fatalf("list networkconf: %v", err)
-	}
-	for _, obj := range nets {
-		if purpose, _ := obj["purpose"].(string); purpose == PurposeCorporate {
-			if id, _ := obj["_id"].(string); id != "" {
-				return id
-			}
-		}
-	}
-	return ""
 }
 
 // TestIntegrationDevicePortOverridesDiscard writes one port override carrying
@@ -1505,28 +1354,6 @@ func taggedNetworkProbeIDs(ctx context.Context, t *testing.T, s *controllertest.
 		ids = append(ids, id)
 	}
 	return ids[:2]
-}
-
-// storedPortOverride reads the stored override entry for one port off
-// stat/device, or nil while none is stored yet.
-func storedPortOverride(ctx context.Context, t *testing.T, s *controllertest.Session, site, mac string, portIdx int) map[string]any {
-	t.Helper()
-	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device/"+mac)
-	if err != nil || status != 200 {
-		t.Fatalf("read stat/device/%s (HTTP %d): %v", mac, status, err)
-	}
-	device := firstData(t, body)
-	overrides, _ := device["port_overrides"].([]any)
-	for _, o := range overrides {
-		entry, ok := o.(map[string]any)
-		if !ok {
-			continue
-		}
-		if jsonEqual(entry["port_idx"], portIdx) {
-			return entry
-		}
-	}
-	return nil
 }
 
 // TestIntegrationDeviceRadioTableWrites measures how the controller takes a
@@ -1885,154 +1712,6 @@ func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
 	}
 }
 
-// storedEmptySemantics measures what writing a field as blank and leaving its
-// key out do to one field of one stored object, in the clearing probe's
-// vocabulary.
-//
-// Every verdict is read off a re-read of the stored document, never off the
-// write's own response, and that is the whole point of the helper. The v1 rest
-// PUT answers a write that changed nothing with an empty data array (measured
-// on firewallgroup, portconf and networkconf), so a probe that reads a field
-// out of the response sees "" for a field the controller did not touch and
-// files it as cleared.
-//
-// blank is the field's empty form as it goes on the wire -- "" for a string,
-// []any{} for a list. seed is the stored document to measure against and to
-// restore between the two halves; it must carry a value for field, or CLEARS
-// and KEEPS are the same observation.
-//
-// controllerDefault is what the controller stores for the field when nobody
-// asks, or nil where that is not known. A write that lands on it is recorded
-// as REPLACED-default rather than by value, because several such defaults are
-// per-site object ids: recording the id would read as drift on the next run
-// against a fresh container.
-func storedEmptySemantics(
-	t *testing.T,
-	field string,
-	blank any,
-	controllerDefault any,
-	seed map[string]any,
-	put func(map[string]any) int,
-	read func() map[string]any,
-) behavior.EmptySemantics {
-	t.Helper()
-
-	original := seed[field]
-	if blankValue(original) {
-		t.Errorf("%s is empty in the seed document, so clearing it measures nothing", field)
-	}
-
-	classify := func(prefix string, status int) string {
-		if status/100 != 2 {
-			return prefix + "-REJECTED"
-		}
-		switch got := read()[field]; {
-		case blankValue(got):
-			return prefix + "-CLEARS"
-		case jsonEqual(got, original):
-			if prefix == "EMPTY" {
-				return "EMPTY-IGNORED"
-			}
-			return "OMIT-KEEPS"
-		case controllerDefault != nil && jsonEqual(got, controllerDefault):
-			return prefix + "-REPLACED-default"
-		default:
-			return fmt.Sprintf("%s-REPLACED-%v", prefix, got)
-		}
-	}
-
-	doc := clone(seed)
-	doc[field] = blank
-	empty := classify("EMPTY", put(doc))
-	put(clone(seed)) // reset
-
-	doc = clone(seed)
-	delete(doc, field)
-	omit := classify("OMIT", put(doc))
-	put(clone(seed)) // reset
-
-	return behavior.EmptySemantics{Empty: empty, Omit: omit}
-}
-
-// neverHeldEmptySemantics measures empty-vs-absent for a field that a branch
-// of its resource never lets hold a real value at all -- nat.ip_address on a
-// MASQUERADE rule, which the controller rejects for any value, seed
-// included (api.err.NatRuleInvalidParameters). storedEmptySemantics refuses
-// that case outright (its seed must already carry a value, or EMPTY-CLEARS
-// and EMPTY-IGNORED are indistinguishable), and rightly so for the ordinary
-// case: a field nobody happened to seed. This is a different case -- one a
-// direct create was used to CONFIRM can never be seeded -- so the absence in
-// stored is not a gap in the measurement, it is the measurement.
-//
-// classify only ever needs REJECTED or the null hypothesis (still blank)
-// here, but the branches route through the same shape as
-// storedEmptySemantics' so a controller change that starts accepting a real
-// value on this branch shows up as a REPLACED verdict instead of silently
-// passing.
-func neverHeldEmptySemantics(
-	t *testing.T,
-	field string,
-	stored map[string]any,
-	put func(map[string]any) int,
-	read func() map[string]any,
-) behavior.EmptySemantics {
-	t.Helper()
-
-	if !blankValue(stored[field]) {
-		t.Fatalf("%s already carries a value in the seed document; this is for a field the seed "+
-			"proved can never hold one, not for measuring an ordinary clear", field)
-	}
-
-	classify := func(prefix string, status int) string {
-		if status/100 != 2 {
-			return prefix + "-REJECTED"
-		}
-		if got := read()[field]; !blankValue(got) {
-			return fmt.Sprintf("%s-REPLACED-%v", prefix, got)
-		}
-		return prefix + "-OK"
-	}
-
-	doc := clone(stored)
-	doc[field] = ""
-	empty := classify("EMPTY", put(doc))
-	put(clone(stored)) // reset
-
-	doc = clone(stored)
-	delete(doc, field)
-	omit := classify("OMIT", put(doc))
-	put(clone(stored)) // reset
-
-	return behavior.EmptySemantics{Empty: empty, Omit: omit}
-}
-
-// blankValue reports whether a stored value is the empty form of its field:
-// absent, JSON null, the empty string, the empty list, false, or zero. The
-// controller spells a cleared field every one of those ways depending on the
-// collection -- firewallgroup drops the key, trafficroutes stores null for a
-// string and [] for a list, static-dns binds its numbers and its boolean to a
-// fresh object and stores 0 and false -- and they all mean the same thing to
-// a caller.
-//
-// The cost of covering the last two is that a field already sitting at zero
-// cannot be told from one that was cleared, which is why
-// storedEmptySemantics refuses a seed that does not carry a value.
-func blankValue(v any) bool {
-	switch t := v.(type) {
-	case nil:
-		return true
-	case string:
-		return t == ""
-	case []any:
-		return len(t) == 0
-	case bool:
-		return !t
-	case float64:
-		return t == 0
-	}
-	return false
-}
-
 // TestIntegrationFirewallGroupWriteContract measures the firewall group, which
 // no section of the artifact described: the SDK has shipped a client for the
 // collection since the schema was captured and no probe had ever written one.
@@ -2057,7 +1736,7 @@ func blankValue(v any) bool {
 //     with the rest of the tree: its PUT merges, so leaving a key out preserves
 //     the stored value rather than clearing it.
 func TestIntegrationFirewallGroupWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -2404,7 +2083,7 @@ func compareEmptySemantics(t *testing.T, section string, pinned, got map[string]
 // matching_target selects which filter list has to be non-empty, and a flat
 // list naming any of them would tell a caller addressing IPs to send domains.
 func TestIntegrationTrafficRouteWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -2967,7 +2646,7 @@ func trafficRouteEmptyTargetKeys(
 // always rewrites this", which is false and would tell a caller to stop
 // sending a value the controller does honour. It is asserted below instead.
 func TestIntegrationPortForwardWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -3467,7 +3146,7 @@ func portForwardClearing(
 // vanishing from the request rather than turning every write into a
 // rejection.
 func TestIntegrationDNSRecordWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -4263,7 +3942,7 @@ func listMinItems(ctx context.Context, t *testing.T, sweep *createSweep, seed ma
 // VLAN nor deleted -- which is what makes the requirement hold on every site
 // rather than only on this one.
 func TestIntegrationNetworkWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 60*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 60*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -4636,7 +4315,7 @@ func networkUntaggedSlotIsTaken(ctx context.Context, t *testing.T, s *controller
 // surprise: a WPA-PSK SSID with no passphrase creates, and so does an SSID
 // with no security and no name.
 func TestIntegrationWLANWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 

@@ -60,7 +60,7 @@ var globalConfigNetworkScopeFields = []string{
 //
 // It runs only in record runs until its side effects are recorded by one.
 func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 15*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	if !behaviorWriteRequested() {
 		art, _, err := behavior.Load(root)

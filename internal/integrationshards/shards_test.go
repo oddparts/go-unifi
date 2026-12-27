@@ -64,55 +64,70 @@ func TestShardsCoverEveryIntegrationTestOnce(t *testing.T) {
 		t.Fatal("found no matrix legs in integration.yaml")
 	}
 
-	cmd := exec.Command("go", "test", "-tags", "integration", "-list", "^TestIntegration", "./unifi/")
-	cmd.Dir = root
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("go test -list: %v\n%s", err, out)
-	}
-	var tests []string
-	for _, line := range strings.Split(string(out), "\n") {
-		if strings.HasPrefix(line, "TestIntegration") {
-			tests = append(tests, line)
+	listTests := func(tags string) []string {
+		cmd := exec.Command("go", "test", "-tags", tags, "-list", "^TestIntegration", "./unifi/")
+		cmd.Dir = root
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("go test -tags %s -list: %v\n%s", tags, err, out)
 		}
-	}
-	if len(tests) == 0 {
-		t.Fatalf("go test -list found no integration tests:\n%s", out)
+		var tests []string
+		for _, line := range strings.Split(string(out), "\n") {
+			if strings.HasPrefix(line, "TestIntegration") {
+				tests = append(tests, line)
+			}
+		}
+		if len(tests) == 0 {
+			t.Fatalf("go test -tags %s -list found no integration tests:\n%s", tags, out)
+		}
+		return tests
 	}
 
-	// A restriction that names an unknown harness, or matches no test, is
-	// stale, and would quietly widen what the guard lets through.
+	regularTests := listTests("integration")
+	probeTests := listTests("integration,probe")
+
+	// A restriction that names an unknown harness, or matches no test even
+	// with probe enabled, is stale, and would quietly widen what the guard
+	// lets through.
 	for _, r := range laneRestricted {
 		for _, h := range r.harnesses {
 			if _, ok := shards[h]; !ok {
 				t.Errorf("laneRestricted %s names harness %q, which has no matrix leg", r.pattern, h)
 			}
 		}
-		if !slices.ContainsFunc(tests, r.pattern.MatchString) {
+		if !slices.ContainsFunc(probeTests, r.pattern.MatchString) {
 			t.Errorf("laneRestricted %s matches no integration test", r.pattern)
 		}
 	}
 
-	for harness, legs := range shards {
-		for _, name := range tests {
-			n := 0
-			for _, l := range legs {
-				if l.run.MatchString(name) && (l.skip == nil || !l.skip.MatchString(name)) {
-					n++
+	for _, suite := range []struct {
+		tags  string
+		tests []string
+	}{
+		{"integration", regularTests},
+		{"integration,probe", probeTests},
+	} {
+		for harness, legs := range shards {
+			for _, name := range suite.tests {
+				n := 0
+				for _, l := range legs {
+					if l.run.MatchString(name) && (l.skip == nil || !l.skip.MatchString(name)) {
+						n++
+					}
 				}
-			}
-			want, why := 1, ""
-			for _, r := range laneRestricted {
-				if r.pattern.MatchString(name) && !slices.Contains(r.harnesses, harness) {
-					want, why = 0, " (runs only on "+strings.Join(r.harnesses, ", ")+": "+r.reason+")"
+				want, why := 1, ""
+				for _, r := range laneRestricted {
+					if r.pattern.MatchString(name) && !slices.Contains(r.harnesses, harness) {
+						want, why = 0, " (runs only on "+strings.Join(r.harnesses, ", ")+": "+r.reason+")"
+					}
 				}
-			}
-			if n != want {
-				t.Errorf("%s is selected by %d of harness %s's %d legs, want %d%s", name, n, harness, len(legs), want, why)
+				if n != want {
+					t.Errorf("%s (-tags %s) is selected by %d of harness %s's %d legs, want %d%s", name, suite.tags, n, harness, len(legs), want, why)
+				}
 			}
 		}
+		t.Logf("-tags %s: %d unifi integration tests, each in exactly one leg of each of the %d harnesses it runs on", suite.tags, len(suite.tests), len(shards))
 	}
-	t.Logf("%d unifi integration tests, each in exactly one leg of each of the %d harnesses it runs on", len(tests), len(shards))
 }
 
 // maxLanes caps how many legs run at once. Each leg holds one of the CI

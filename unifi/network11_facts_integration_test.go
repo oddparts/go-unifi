@@ -1,14 +1,10 @@
-//go:build integration
+//go:build integration && probe
 
 package unifi
 
 import (
 	"context"
 	"fmt"
-	"maps"
-	"os"
-	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -28,59 +24,6 @@ import (
 // answer recorded for the lane it runs on. A lane with no recorded answer
 // fails with UNPINNED, listing what it saw, so a new release or harness is
 // measured once and then held.
-
-// lane names the harness a run is on, which is what decides the answers:
-// the same Network release can behave differently inside UniFi OS.
-func lane() string {
-	if h := os.Getenv("UNIFI_TEST_HARNESS"); h != "" {
-		return h
-	}
-	return "network"
-}
-
-// verdict reduces a write's reply to what the facts below record: stored,
-// or rejected with the controller's reason.
-func verdict(status int, body any) string {
-	if status/100 == 2 {
-		return "stored"
-	}
-	// v2 endpoints carry the reason as a top-level code, which v1ErrCode
-	// does not read (it answers "no reason given"), so look there first.
-	if m, _ := body.(map[string]any); m != nil {
-		if code, _ := m["code"].(string); code != "" {
-			return fmt.Sprintf("rejected %d %s", status, code)
-		}
-	}
-	if code := v1ErrCode(body); code != "" {
-		return fmt.Sprintf("rejected %d %s", status, code)
-	}
-	return fmt.Sprintf("rejected %d", status)
-}
-
-// checkFacts compares what a probe saw with the answers recorded for this
-// lane. A case missing from the recording fails as UNPINNED.
-func checkFacts(t *testing.T, probe string, running string, got map[string]string, recorded map[string]map[string]string) {
-	t.Helper()
-	for _, k := range sortedKeys(got) {
-		t.Logf("FACT %s [%s, Network %s] %s: %s", probe, lane(), running, k, got[k])
-	}
-	want, ok := recorded[lane()]
-	if !ok {
-		t.Errorf("UNPINNED %s on lane %s (Network %s): record %v", probe, lane(), running, got)
-		return
-	}
-	for _, k := range sortedKeys(got) {
-		if w, ok := want[k]; !ok {
-			t.Errorf("UNPINNED %s on lane %s: %s = %q", probe, lane(), k, got[k])
-		} else if !strings.HasPrefix(got[k], w) {
-			t.Errorf("%s on lane %s: %s = %q, recorded %q", probe, lane(), k, got[k], w)
-		}
-	}
-}
-
-func sortedKeys(m map[string]string) []string {
-	return slices.Sorted(maps.Keys(m))
-}
 
 // TestIntegrationWANLoadBalanceOnCreate measures what a new purpose=wan
 // network needs for wan_load_balance_type: the field omitted, empty, and
@@ -820,15 +763,6 @@ func recordIgmpQuerier(t *testing.T, ctx context.Context, s *controllertest.Sess
 		a.Writes["SettingIgmpSnooping"] = w
 	})
 	t.Logf("recorded SettingIgmpSnooping defaults %v, PRIMARY_AND_FAILOVER requires %v", defaults, required)
-}
-
-// plainNumber formats a decoded JSON number as an integer when it is one:
-// encoding/json reads it as a float64, which %v prints as 2.147483647e+09.
-func plainNumber(v any) string {
-	if f, ok := v.(float64); ok && f == float64(int64(f)) {
-		return strconv.FormatInt(int64(f), 10)
-	}
-	return fmt.Sprint(v)
 }
 
 // corporateSubnet returns the site's first corporate network's ip_subnet,

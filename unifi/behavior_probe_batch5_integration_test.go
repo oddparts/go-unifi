@@ -1,11 +1,9 @@
-//go:build integration
+//go:build integration && probe
 
 // unifi/behavior_probe_batch5_integration_test.go
 package unifi
 
 import (
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"strings"
@@ -208,32 +206,8 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 	compareRecorded(t, root, running, "FirewallZone", "firewallzone", contract, nil, nil)
 }
 
-// randomWireGuardKey returns a fresh base64-shaped 32-byte key, so create
-// sweeps never collide on a previously-used one (PublicKeyUsedByAnotherUser
-// masquerading as a required-field rejection is exactly the trap a prior
-// measurement of this resource fell into and had to work around).
-func randomWireGuardKey(t *testing.T) string {
-	t.Helper()
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
-		t.Fatalf("crypto/rand: %v", err)
-	}
-	return base64.StdEncoding.EncodeToString(buf)
-}
-
-// TestIntegrationWireGuardPeerWriteContract measures the WireGuard peer
-// batch endpoints (v2/api/site/{site}/wireguard/{network_id}/users/batch).
-// required is measured, not assumed, by requiredFieldSweep below; the batch
-// PUT does not merge a partial body (measured elsewhere as a bare HTTP
-// 500), and omitting a previously-set key from a full-array PUT clears it
-// exactly like sending "" does, so update is a replace by the field-level
-// as well as the array-level definition.
-//
-// WireGuardPeer is now generated (unifi/wire_guard_peer.generated.go), so
-// this records into the artifact: create and update share one endpoint --
-// the batch array -- with no by-id path at all.
 func TestIntegrationWireGuardPeerWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", map[string]any{

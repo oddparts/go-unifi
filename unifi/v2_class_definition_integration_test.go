@@ -552,7 +552,7 @@ func TestIntegrationV2ClassTypesNat(t *testing.T) {
 // record is read back from the list (there is no by-id read) for the JSON
 // type of each field.
 func TestIntegrationV2ClassTypesDnsRecord(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 15*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/static-dns"
 
@@ -628,7 +628,7 @@ func TestIntegrationV2ClassTypesDnsRecord(t *testing.T) {
 // failed delete stops the test rather than let every later case measure "one
 // already exists".
 func TestIntegrationV2ClassTypesOSPFRouter(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 15*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 
 	lanID := defaultLANNetworkID(ctx, t, s, c.Site)

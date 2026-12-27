@@ -1,4 +1,4 @@
-//go:build integration
+//go:build integration && probe
 
 package unifi
 
@@ -10,10 +10,8 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -80,19 +78,6 @@ type applicabilityBranch struct {
 	unbuildable string
 }
 
-// applicabilityCandidate is one field the probes write, with the values
-// derived for it: the first is written, the second is the different value a
-// read-only check writes. A field with no values carries why. invalid is a
-// value of the same JSON type the field's pattern refuses, or, when there
-// is none, noInvalid says why.
-type applicabilityCandidate struct {
-	wire       string
-	values     []any
-	unmeasured string
-	invalid    any
-	noInvalid  string
-}
-
 // applicabilityRun measures branches of networkconf on one site and
 // records or compares the sweep.
 type applicabilityRun struct {
@@ -138,22 +123,6 @@ func newApplicabilityRun(ctx context.Context, t *testing.T, s *controllertest.Se
 	t.Logf("%d networkconf candidates; %d have no derivable value and are unmeasured on every branch: %s",
 		len(r.candidates), len(unmeasured), strings.Join(unmeasured, "; "))
 	return r
-}
-
-// networkDefinitionsPath picks the field definitions of the release
-// running: the floor's tracked copy, or the captured release's staged by
-// generation, falling back to the merged definitions of both, whose extra
-// fields the captured release then simply does not store.
-func networkDefinitionsPath(root, running string) string {
-	floor, _ := os.ReadFile(filepath.Join(root, "schemas", "FLOOR_VERSION"))
-	if strings.TrimSpace(string(floor)) == running {
-		return filepath.Join(root, "schemas", "floor", "fields", "NetworkConf.json")
-	}
-	staged := filepath.Join(root, "schemas", "fields", "NetworkConf.json")
-	if _, err := os.Stat(staged); err == nil {
-		return staged
-	}
-	return filepath.Join(root, "schemas", "union", "fields", "NetworkConf.json")
 }
 
 // networkApplicabilityCandidates derives a value for every field the
@@ -205,51 +174,6 @@ func networkWireTypes() map[string]reflect.Type {
 	return out
 }
 
-// applicabilityValues derives up to two different values for a field from
-// its definition, or says why none can be.
-func applicabilityValues(def any, typ reflect.Type) ([]any, string) {
-	switch d := def.(type) {
-	case map[string]any:
-		return nil, "an object; no single value follows from its patterns"
-	case []any:
-		if len(d) != 1 {
-			return nil, "a list definition without one element pattern"
-		}
-		pattern, ok := d[0].(string)
-		if !ok {
-			return nil, "a list of objects; no single value follows from its patterns"
-		}
-		values, why := stringValues(pattern)
-		var lists []any
-		for _, v := range values {
-			lists = append(lists, []any{v})
-		}
-		return lists, why
-	case string:
-		kind := reflect.String
-		if typ != nil {
-			kind = typ.Kind()
-		} else if alts, ok := probe.Alternatives(d); ok && slices.Contains(alts, "true") && slices.Contains(alts, "false") {
-			kind = reflect.Bool
-		}
-		switch kind {
-		case reflect.Bool:
-			return []any{true, false}, ""
-		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-			return intValues(d)
-		case reflect.String:
-			values, why := stringValues(d)
-			out := make([]any, len(values))
-			for i, v := range values {
-				out[i] = v
-			}
-			return out, why
-		}
-		return nil, fmt.Sprintf("a %s field with a string pattern", kind)
-	}
-	return nil, fmt.Sprintf("a definition of type %T", def)
-}
-
 // applicabilityInvalid derives a value of the same JSON type as valid that
 // the field's pattern refuses, or says why none exists. A value of another
 // type would be refused by deserialization on every branch, which says
@@ -282,69 +206,6 @@ func applicabilityInvalid(def, valid any) (any, string) {
 		return []any{v}, ""
 	}
 	return nil, fmt.Sprintf("no invalid value is derived for a %T", valid)
-}
-
-// stringValues derives string values: "probe" where the pattern allows it
-// or there is none, an enumeration's first alternatives, or samples.
-func stringValues(pattern string) ([]string, string) {
-	if pattern == "" {
-		return []string{"probe", "probe2"}, ""
-	}
-	if match, readable := probe.Matches(pattern, "probe"); readable && match {
-		if again, _ := probe.Matches(pattern, "probe2"); again {
-			return []string{"probe", "probe2"}, ""
-		}
-		return []string{"probe"}, ""
-	}
-	if alts, ok := probe.Alternatives(pattern); ok {
-		return alts[:min(2, len(alts))], ""
-	}
-	first, err := probe.Sample(pattern, 0)
-	if err != nil {
-		return nil, err.Error()
-	}
-	out := []string{first}
-	if second, err := probe.Sample(pattern, 1); err == nil && second != first {
-		out = append(out, second)
-	}
-	return out, ""
-}
-
-// intValues derives integers: an enumeration's first two alternatives, or
-// samples, with one more than the first as the second value when the
-// samples agree and the pattern allows it.
-func intValues(pattern string) ([]any, string) {
-	if pattern == "" {
-		return nil, "an integer with no pattern"
-	}
-	var texts []string
-	if alts, ok := probe.Alternatives(pattern); ok {
-		texts = alts[:min(2, len(alts))]
-	} else {
-		first, err := probe.Sample(pattern, 0)
-		if err != nil {
-			return nil, err.Error()
-		}
-		texts = []string{first}
-		if second, err := probe.Sample(pattern, 1); err == nil && second != first {
-			texts = append(texts, second)
-		}
-	}
-	var out []any
-	for _, text := range texts {
-		n, err := strconv.ParseInt(text, 10, 64)
-		if err != nil {
-			return nil, fmt.Sprintf("the pattern's value %q is not an integer", text)
-		}
-		out = append(out, n)
-	}
-	if len(out) == 1 {
-		next := out[0].(int64) + 1
-		if match, _ := probe.Matches(pattern, strconv.FormatInt(next, 10)); match {
-			out = append(out, next)
-		}
-	}
-	return out, ""
 }
 
 // create posts body and returns the stored network's id and document, or

@@ -1,4 +1,4 @@
-//go:build integration
+//go:build integration && probe
 
 // unifi/behavior_probe_batch4_integration_test.go
 package unifi
@@ -377,7 +377,7 @@ func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
 // dot1x_ctrl's empty-vs-omit pair is added to the portconf Empty section
 // alongside what a prior probe already measured there.
 func TestIntegrationPortProfileWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	networkID := defaultLANNetworkID(ctx, t, s, c.Site)
@@ -526,7 +526,7 @@ func TestIntegrationPortProfileWriteContract(t *testing.T) {
 // so both are seeded with sentinel values before the empty-vs-omit pass, or
 // a re-defaulted value could not be told from a preserved one.
 func TestIntegrationSettingMgmtWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	getPath := "/api/s/" + c.Site + "/get/setting/mgmt"
@@ -610,7 +610,7 @@ func TestIntegrationSettingMgmtWriteContract(t *testing.T) {
 // create, since a prior finding about this field's write behaviour turned
 // out to depend on layout_preference and not on write order at all.
 func TestIntegrationSettingDashboardWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	getPath := "/api/s/" + c.Site + "/get/setting/dashboard"

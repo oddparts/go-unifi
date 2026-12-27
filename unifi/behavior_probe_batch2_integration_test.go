@@ -1,4 +1,4 @@
-//go:build integration
+//go:build integration && probe
 
 // unifi/behavior_probe_batch2_integration_test.go
 package unifi

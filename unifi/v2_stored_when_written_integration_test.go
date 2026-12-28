@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 // v2DefinitionPath picks a v2 document's definitions for the release

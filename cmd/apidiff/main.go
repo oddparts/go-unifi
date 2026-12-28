@@ -19,9 +19,11 @@
 package main
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,7 +33,9 @@ import (
 
 const (
 	apidiffModule = "golang.org/x/exp/cmd/apidiff@v0.0.0-20260709172345-9ea1abe57597"
-	modulePath    = "github.com/ubiquiti-community/go-unifi"
+	modulePath    = "oddparts.dev/go-unifi"
+	// Releases up to v1.118.1 declare this path.
+	previousModulePath = "github.com/ubiquiti-community/go-unifi"
 )
 
 func main() {
@@ -134,7 +138,26 @@ func extractBase(base string) (string, func(), error) {
 		cleanup()
 		return "", nil, fmt.Errorf("extract %s: %w", base, err)
 	}
+	if err := renameModule(baseTree); err != nil {
+		cleanup()
+		return "", nil, fmt.Errorf("rename the module in %s: %w", base, err)
+	}
 	return baseTree, cleanup, nil
+}
+
+// renameModule moves an older baseline to the current module path, or apidiff
+// reports every type shared between packages as changed.
+func renameModule(tree string) error {
+	return filepath.WalkDir(tree, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() || (filepath.Ext(path) != ".go" && entry.Name() != "go.mod") {
+			return err
+		}
+		source, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(path, bytes.ReplaceAll(source, []byte(previousModulePath), []byte(modulePath)), 0o644)
+	})
 }
 
 func latestTag() (string, error) {

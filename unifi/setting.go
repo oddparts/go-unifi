@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 type Setting struct {

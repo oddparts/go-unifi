@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ubiquiti-community/go-unifi/internal/rebuild"
+	"oddparts.dev/go-unifi/internal/rebuild"
 )
 
 func main() {

@@ -1,6 +1,6 @@
 package unifi
 
-import "github.com/ubiquiti-community/go-unifi/unifi/types"
+import "oddparts.dev/go-unifi/unifi/types"
 
 func emptyBoolToTrue(b *bool) bool {
 	if b == nil {

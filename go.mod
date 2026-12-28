@@ -1,4 +1,4 @@
-module github.com/ubiquiti-community/go-unifi
+module oddparts.dev/go-unifi
 
 go 1.27.4
 

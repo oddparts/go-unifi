@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 // The artifact does not exist until the probes write one, so the committed

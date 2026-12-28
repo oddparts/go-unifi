@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 // TestDeclaredBranchesFromTheFloorSideFiles maps the floor's tracked side

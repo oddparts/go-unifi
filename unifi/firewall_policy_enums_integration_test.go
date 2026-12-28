@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 // enumClassRe pulls the accepted values out of the controller's own

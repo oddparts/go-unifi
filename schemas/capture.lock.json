@@ -14,8 +14,8 @@
     "content_store_locator": "sha256/eea0528d68e28551c15432d6a8f0257b3737b92249bc02cacd7c72752a8a681a"
   },
   "inputs": {
-    "extraction_rules_sha256": "01bbdc01a682a5e3f830cd1eb7d253782a59696caa952bf53e060deef96de5c2",
-    "generator_inputs_sha256": "b2fa7e717da661520aea21f177aa5f55653d3e3a55d8173625e1c749c5f8a551"
+    "extraction_rules_sha256": "cde72ab3aa969829456f3efda452d6809c48bdf44b268ba014e57ffc10af6472",
+    "generator_inputs_sha256": "4f791b035ecc02fafa963ef10ce871561b07d836a44b5860b0cba3d572f15c96"
   },
   "snapshots": {
     "structural_sha256": "45c0306a069f5e39e68bd049aa164feb58fdc51698f7ca214af754cdfa1bd3bf",

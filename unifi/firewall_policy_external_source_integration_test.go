@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // On 10.6.109 and 11.0.104 a firewall policy whose source matching_target is

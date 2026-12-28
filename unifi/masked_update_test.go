@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // recordedWrite is one write the fake controller saw.

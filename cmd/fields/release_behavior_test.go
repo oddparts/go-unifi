@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 // flatSource renders a release behaviour table and collapses its whitespace,

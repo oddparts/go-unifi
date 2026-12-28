@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 func TestGeneratePreferenceFile(t *testing.T) {

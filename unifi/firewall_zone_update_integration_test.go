@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // TestIntegrationFirewallZoneUpdateAfterRead checks the SDK's half of

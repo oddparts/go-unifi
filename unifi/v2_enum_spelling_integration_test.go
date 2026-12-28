@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // The v2 objects are read from the controller's classes, which name each

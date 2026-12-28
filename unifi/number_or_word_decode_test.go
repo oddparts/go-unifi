@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // Some controller validators accept the same value written two ways: a bare

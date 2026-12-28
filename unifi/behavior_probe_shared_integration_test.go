@@ -9,9 +9,9 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
-	"github.com/ubiquiti-community/go-unifi/internal/probe"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/probe"
 )
 
 // This file holds the machinery the five batch probe files

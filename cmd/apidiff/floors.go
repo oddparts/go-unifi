@@ -208,7 +208,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/ubiquiti-community/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi"
 )
 
 func main() {

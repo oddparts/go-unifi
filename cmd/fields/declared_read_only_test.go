@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 func TestReleaseReadOnlyJoinsDeclaredToMeasured(t *testing.T) {

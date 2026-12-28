@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/types"
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type FirewallPolicy struct {

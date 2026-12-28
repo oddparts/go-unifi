@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // deviceGateMarkers are the controller error codes that mean "no device here

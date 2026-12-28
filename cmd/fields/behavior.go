@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 // The measured-behaviour artifact (schemas/behavior.json) is a generator

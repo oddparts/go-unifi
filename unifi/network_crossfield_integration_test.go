@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // crossFieldCase is one "*_enabled flag turned on without the value it

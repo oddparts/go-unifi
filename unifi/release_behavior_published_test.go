@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/wirecontract"
+	"oddparts.dev/go-unifi/wirecontract"
 )
 
 // TestVersionSpanMatchesTheLocks pins the span a consumer reads to choose

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // firewallPolicyProtocolDomain returns the protocol names the published

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // TestIntegrationWANEncoderUnset verifies a live controller accepts the

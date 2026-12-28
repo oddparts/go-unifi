@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 // bounds is a resolved numeric range for one validation pattern. Resolving

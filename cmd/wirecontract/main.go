@@ -27,13 +27,13 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/capturelock"
-	internalfields "github.com/ubiquiti-community/go-unifi/internal/fields"
-	"github.com/ubiquiti-community/go-unifi/internal/rebuild"
-	"github.com/ubiquiti-community/go-unifi/unifi"
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
-	"github.com/ubiquiti-community/go-unifi/wirecontract"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/capturelock"
+	internalfields "oddparts.dev/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/rebuild"
+	"oddparts.dev/go-unifi/unifi"
+	"oddparts.dev/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/wirecontract"
 )
 
 func main() {

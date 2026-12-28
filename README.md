@@ -1,6 +1,16 @@
-# Unifi Go SDK [![Go Reference](https://pkg.go.dev/badge/github.com/ubiquiti-community/go-unifi.svg)](https://pkg.go.dev/github.com/ubiquiti-community/go-unifi)
+# Unifi Go SDK [![Go Reference](https://pkg.go.dev/badge/oddparts.dev/go-unifi.svg)](https://pkg.go.dev/oddparts.dev/go-unifi)
 
 Built primarily for my [Terraform provider for Unifi](https://github.com/ubiquiti-community/terraform-provider-unifi).
+
+## Installation
+
+```bash
+go get oddparts.dev/go-unifi
+```
+
+```go
+import "oddparts.dev/go-unifi/unifi"
+```
 
 ## Versioning
 

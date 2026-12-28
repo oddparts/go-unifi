@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 func main() {

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/types"
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 //go:generate go tool golang.org/x/tools/cmd/stringer -trimprefix DeviceState -type DeviceState

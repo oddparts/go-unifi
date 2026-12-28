@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // TestIntegrationSeededUOSZoneMigration runs the zone-based-firewall migration

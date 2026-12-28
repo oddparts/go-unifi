@@ -19,10 +19,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
-	"github.com/ubiquiti-community/go-unifi/internal/probe"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/probe"
 )
 
 // The probe primitives live in internal/probe so the capture-time behaviour

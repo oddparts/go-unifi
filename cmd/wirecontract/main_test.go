@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/wirecontract"
+	"oddparts.dev/go-unifi/wirecontract"
 )
 
 // TestAddPackageReadsTheRealTree is the positive control. A walker that silently

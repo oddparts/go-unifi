@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 // TestNewFieldInfoRefusesANoteWhereAValidatorBelongs pins the guard on the

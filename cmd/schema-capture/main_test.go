@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/capturelock"
+	"oddparts.dev/go-unifi/internal/capturelock"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

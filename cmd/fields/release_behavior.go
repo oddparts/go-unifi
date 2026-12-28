@@ -7,7 +7,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 // releaseBehavior is one release's measured-behaviour artifact and where it

@@ -20,7 +20,7 @@ import (
 
 	"github.com/iancoleman/strcase"
 	"github.com/klauspost/compress/zstd"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/fields"
 	"pault.ag/go/debian/deb"
 )
 

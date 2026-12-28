@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/types"
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 // Bounds for adopting a device and waiting on it. Each wait stops at its

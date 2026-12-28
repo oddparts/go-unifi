@@ -64,7 +64,7 @@ release:
     To use this version in your Go project:
 
     ```bash
-    go get github.com/ubiquiti-community/go-unifi@{{ .Tag }}
+    go get oddparts.dev/go-unifi@{{ .Tag }}
     ```
 
     **Full Changelog**: https://github.com/{{ .Env.GITHUB_REPOSITORY }}/compare/{{ .PreviousTag }}...{{ .Tag }}

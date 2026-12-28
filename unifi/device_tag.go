@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/types"
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 // DeviceTag is a v2 API object, its definition read from the controller's

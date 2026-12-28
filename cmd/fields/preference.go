@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 var (

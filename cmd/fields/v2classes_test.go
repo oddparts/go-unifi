@@ -8,7 +8,7 @@ import (
 
 	cf "github.com/Slummp/classfileparser"
 	"github.com/stretchr/testify/require"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 // Class files are awkward to commit, so these tests build the decoded form

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // TestIntegrationSettingPartialWriteMerges pins set/setting/<key> as merging

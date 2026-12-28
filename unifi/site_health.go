@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/types"
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 // GetHealth returns the per-subsystem health metrics for a site.

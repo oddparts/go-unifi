@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ubiquiti-community/go-unifi/internal/capturelock"
+	"oddparts.dev/go-unifi/internal/capturelock"
 )
 
 var requiredOutputs = []string{

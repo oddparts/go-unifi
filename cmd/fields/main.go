@@ -21,11 +21,11 @@ import (
 	"unicode"
 
 	"github.com/iancoleman/strcase"
-	"github.com/ubiquiti-community/go-unifi/internal/behavior"
-	"github.com/ubiquiti-community/go-unifi/internal/capturelock"
-	"github.com/ubiquiti-community/go-unifi/internal/fields"
-	"github.com/ubiquiti-community/go-unifi/internal/rebuild"
 	"golang.org/x/tools/imports"
+	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/capturelock"
+	"oddparts.dev/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/rebuild"
 )
 
 type replacement struct {

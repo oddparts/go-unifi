@@ -138,3 +138,28 @@ func TestWireDeltaReportsBothDirections(t *testing.T) {
 		t.Errorf("removed = %q", removed)
 	}
 }
+
+func TestRenameModuleMovesABaselineToTheCurrentPath(t *testing.T) {
+	tree := t.TempDir()
+	files := map[string]string{
+		"go.mod": "module " + previousModulePath + "\n",
+		"a.go":   "package a\n\nimport _ \"" + previousModulePath + "/unifi/types\"\n",
+	}
+	for name, source := range files {
+		if err := os.WriteFile(filepath.Join(tree, name), []byte(source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := renameModule(tree); err != nil {
+		t.Fatal(err)
+	}
+	for name, source := range files {
+		got, err := os.ReadFile(filepath.Join(tree, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := strings.ReplaceAll(source, previousModulePath, modulePath); string(got) != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}

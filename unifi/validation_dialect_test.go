@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 // The controller evaluates these patterns with java.util.regex, through

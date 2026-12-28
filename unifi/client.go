@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/ubiquiti-community/go-unifi/unifi/types"
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 // GetClientByMAC returns slightly different information than GetClient, as they

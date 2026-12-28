@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ubiquiti-community/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/controllertest"
 )
 
 // stormctrlCase is one storm-control payload: whether a level, a rate, or

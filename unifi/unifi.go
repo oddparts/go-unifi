@@ -166,6 +166,9 @@ type ApiClient struct {
 	loginPath string
 	apiPath   string // path to API, e.g. "proxy/network" for new style API, "/api" for old style API
 
+	// sessionMu guards csrf and tokenExpiry, which any response may update while
+	// loginMu is only read-locked. Never held across a request.
+	sessionMu   sync.Mutex
 	csrf        string
 	tokenExpiry time.Time
 	loginErr    error // cached login error to prevent retry storms
@@ -207,9 +210,27 @@ func (c *ApiClient) isNewStyle() bool {
 // For standalone (old-style): checks the cookiejar for a unifises session cookie.
 func (c *ApiClient) isLoggedIn() bool {
 	if c.isNewStyle() {
-		return c.csrf != ""
+		return c.csrfToken() != ""
 	}
 	return c.hasCookie("unifises")
+}
+
+func (c *ApiClient) csrfToken() string {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	return c.csrf
+}
+
+func (c *ApiClient) setCSRFToken(token string) {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	c.csrf = token
+}
+
+func (c *ApiClient) sessionExpired() bool {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	return !c.tokenExpiry.IsZero() && time.Now().After(c.tokenExpiry)
 }
 
 // hasCookie checks if the cookiejar contains a cookie with the given name.
@@ -405,7 +426,7 @@ func (c *ApiClient) login(ctx context.Context) error {
 			{Name: "unifises", MaxAge: -1},
 		})
 	}
-	c.csrf = ""
+	c.setCSRFToken("")
 
 	// Call doRequest directly to avoid login-check recursion and deadlock on loginMu.
 	err := c.doRequest(ctx, http.MethodPost, c.loginPath, &struct {
@@ -487,7 +508,7 @@ func (c *ApiClient) ensureLoggedIn(ctx context.Context) error {
 	defer c.loginMu.Unlock()
 
 	// Double-check: another goroutine may have already logged in while we waited.
-	if c.isLoggedIn() && (c.tokenExpiry.IsZero() || time.Now().Before(c.tokenExpiry)) {
+	if c.isLoggedIn() && !c.sessionExpired() {
 		return nil
 	}
 
@@ -562,7 +583,7 @@ func (c *ApiClient) do(
 	if c.apiKey == "" && c.username != "" && c.password != "" {
 		// Wait for any in-progress login to complete, then check if we need to login.
 		c.loginMu.RLock()
-		needsLogin := !c.isLoggedIn() || (!c.tokenExpiry.IsZero() && time.Now().After(c.tokenExpiry))
+		needsLogin := !c.isLoggedIn() || c.sessionExpired()
 		c.loginMu.RUnlock()
 
 		if needsLogin {
@@ -649,8 +670,8 @@ func (c *ApiClient) doRequest(
 	if c.apiKey != "" {
 		req.Header.Set("X-Api-Key", c.apiKey)
 	}
-	if c.csrf != "" {
-		req.Header.Set("X-Csrf-Token", c.csrf)
+	if csrf := c.csrfToken(); csrf != "" {
+		req.Header.Set("X-Csrf-Token", csrf)
 	}
 
 	resp, err := c.c.do(req)
@@ -677,13 +698,15 @@ func (c *ApiClient) doRequest(
 	}
 
 	if csrf := resp.Header.Get("X-Updated-Csrf-Token"); csrf != "" {
-		c.csrf = csrf
+		c.setCSRFToken(csrf)
 	} else if csrf := resp.Header.Get("X-Csrf-Token"); csrf != "" {
-		c.csrf = csrf
+		c.setCSRFToken(csrf)
 	}
 	if exp := resp.Header.Get("X-Token-Expire-Time"); exp != "" {
 		if ms, err := strconv.ParseInt(exp, 10, 64); err == nil {
+			c.sessionMu.Lock()
 			c.tokenExpiry = time.UnixMilli(ms)
+			c.sessionMu.Unlock()
 		}
 	}
 

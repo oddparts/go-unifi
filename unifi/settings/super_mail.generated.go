@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type SuperMail struct {
@@ -34,3 +36,11 @@ func (dst *SuperMail) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperMailPatch is a partial write of SuperMail: unset fields are not sent.
+type SuperMailPatch struct {
+	Provider types.Opt[string] `json:"provider,omitzero"` // smtp|cloud|disabled
+}
+
+// SettingKey implements Patch.
+func (*SuperMailPatch) SettingKey() string { return "super_mail" }

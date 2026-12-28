@@ -269,3 +269,156 @@ func (dst *SettingGuestAccessExternalAuthorizationCustomFields) UnmarshalJSON(b 
 
 	return nil
 }
+
+// GuestAccessPatch is a partial write of GuestAccess: unset fields are not sent.
+type GuestAccessPatch struct {
+	AllowedSubnet           types.Opt[string] `json:"allowed_subnet_,omitzero"`
+	Auth                    types.Opt[string] `json:"auth,omitzero"`     // none|hotspot|custom
+	AuthUrl                 types.Opt[string] `json:"auth_url,omitzero"` // ^[^\x00-\x1F\x7F]*$
+	AuthorizeLoginid        types.Opt[string] `json:"x_authorize_loginid,omitzero"`
+	AuthorizeTransactionkey types.Opt[string] `json:"x_authorize_transactionkey,omitzero"`
+	AuthorizeUseSandbox     types.Opt[bool]   `json:"authorize_use_sandbox,omitzero"`
+	CustomIP                types.Opt[string] `json:"custom_ip,omitzero"` // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	// Only on UniFi Network 11.1.61 and later.
+	DataLimitSlowdownEnabled types.Opt[bool]   `json:"data_limit_slowdown_enabled,omitzero"`
+	EcEnabled                types.Opt[bool]   `json:"ec_enabled,omitzero"`
+	Expire                   types.Opt[string] `json:"expire,omitzero"`        // [\d]+|custom
+	ExpireNumber             types.Opt[int64]  `json:"expire_number,omitzero"` // ^[1-9][0-9]{0,5}|1000000$
+	ExpireUnit               types.Opt[int64]  `json:"expire_unit,omitzero"`   // 1|60|1440
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationCustomFields types.OptSlice[SettingGuestAccessExternalAuthorizationCustomFields] `json:"external_authorization_custom_fields,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationEnabled types.Opt[bool] `json:"external_authorization_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationFirstNameEnabled types.Opt[bool] `json:"external_authorization_first_name_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationLastNameEnabled types.Opt[bool] `json:"external_authorization_last_name_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationRoomNumberEnabled types.Opt[bool] `json:"external_authorization_room_number_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationSecret types.Opt[string] `json:"x_external_authorization_secret,omitzero"` // ^whsec_[A-Za-z0-9_-]{32,64}$|^$
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationTimeoutMessage types.Opt[string] `json:"external_authorization_timeout_message,omitzero"` // ^[^\x00-\x1F\x7F]{0,500}$
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationTimeoutSeconds types.Opt[int64] `json:"external_authorization_timeout_seconds,omitzero"` // ^([5-9]|[1-5][0-9]|60)$
+	// Only on UniFi Network 11.1.61 and later.
+	ExternalAuthorizationUrl types.Opt[string] `json:"x_external_authorization_url,omitzero"` // ^https://[^\x00-\x20\x7F]{1,2000}$|^$
+	FacebookAppID            types.Opt[string] `json:"facebook_app_id,omitzero"`
+	FacebookAppSecret        types.Opt[string] `json:"x_facebook_app_secret,omitzero"`
+	FacebookEnabled          types.Opt[bool]   `json:"facebook_enabled,omitzero"`
+	FacebookScopeEmail       types.Opt[bool]   `json:"facebook_scope_email,omitzero"`
+	Gateway                  types.Opt[string] `json:"gateway,omitzero"` // paypal|stripe|authorize|quickpay|merchantwarrior|ippay
+	GoogleClientID           types.Opt[string] `json:"google_client_id,omitzero"`
+	GoogleClientSecret       types.Opt[string] `json:"x_google_client_secret,omitzero"`
+	GoogleDomain             types.Opt[string] `json:"google_domain,omitzero"`
+	GoogleEnabled            types.Opt[bool]   `json:"google_enabled,omitzero"`
+	GoogleScopeEmail         types.Opt[bool]   `json:"google_scope_email,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	GuestDataWebhookConsentRequired types.Opt[bool] `json:"guest_data_webhook_consent_required,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	GuestDataWebhookEnabled types.Opt[bool] `json:"guest_data_webhook_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	GuestDataWebhookSecret types.Opt[string] `json:"x_guest_data_webhook_secret,omitzero"` // ^whsec_[A-Za-z0-9_-]{32,64}$|^$
+	// Only on UniFi Network 11.1.61 and later.
+	GuestDataWebhookSigningEnabled types.Opt[bool] `json:"guest_data_webhook_signing_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	GuestDataWebhookUrl          types.Opt[string] `json:"x_guest_data_webhook_url,omitzero"` // ^https://[^\x00-\x20\x7F]{1,2000}$|^$
+	IPpayTerminalid              types.Opt[string] `json:"x_ippay_terminalid,omitzero"`
+	IPpayUseSandbox              types.Opt[bool]   `json:"ippay_use_sandbox,omitzero"`
+	MerchantwarriorApikey        types.Opt[string] `json:"x_merchantwarrior_apikey,omitzero"`
+	MerchantwarriorApipassphrase types.Opt[string] `json:"x_merchantwarrior_apipassphrase,omitzero"`
+	MerchantwarriorMerchantuuid  types.Opt[string] `json:"x_merchantwarrior_merchantuuid,omitzero"`
+	MerchantwarriorUseSandbox    types.Opt[bool]   `json:"merchantwarrior_use_sandbox,omitzero"`
+	Password                     types.Opt[string] `json:"x_password,omitzero"`
+	PasswordEnabled              types.Opt[bool]   `json:"password_enabled,omitzero"`
+	PaymentEnabled               types.Opt[bool]   `json:"payment_enabled,omitzero"`
+	PaypalPassword               types.Opt[string] `json:"x_paypal_password,omitzero"`
+	PaypalSignature              types.Opt[string] `json:"x_paypal_signature,omitzero"`
+	PaypalUseSandbox             types.Opt[bool]   `json:"paypal_use_sandbox,omitzero"`
+	PaypalUsername               types.Opt[string] `json:"x_paypal_username,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	PersonalWifiPasswordChangeEnabled types.Opt[bool] `json:"personal_wifi_password_change_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	PersonalWifiPasswordEnabled types.Opt[bool] `json:"personal_wifi_password_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	PersonalWifiPasswordIsolateGuests types.Opt[bool] `json:"personal_wifi_password_isolate_guests,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	PersonalWifiPasswordNetworkID types.Opt[string] `json:"personal_wifi_password_network_id,omitzero"` // ^[0-9a-fA-F-]{24,36}$|^$
+	// Only on UniFi Network 11.1.61 and later.
+	PersonalWifiPasswordWLANID types.Opt[string] `json:"personal_wifi_password_wlan_id,omitzero"` // ^[0-9a-fA-F-]{24,36}$|^$
+	// Only on UniFi Network 11.1.61 and later.
+	PersonalWifiPasswordWebhookEnabled types.Opt[bool]   `json:"personal_wifi_password_webhook_enabled,omitzero"`
+	PortalCustomized                   types.Opt[bool]   `json:"portal_customized,omitzero"`
+	PortalCustomizedAuthenticationText types.Opt[string] `json:"portal_customized_authentication_text,omitzero"`
+	PortalCustomizedBgColor            types.Opt[string] `json:"portal_customized_bg_color,omitzero"` // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedBgImageEnabled     types.Opt[bool]   `json:"portal_customized_bg_image_enabled,omitzero"`
+	PortalCustomizedBgImageFilename    types.Opt[string] `json:"portal_customized_bg_image_filename,omitzero"`
+	PortalCustomizedBgImageTile        types.Opt[bool]   `json:"portal_customized_bg_image_tile,omitzero"`
+	PortalCustomizedBgType             types.Opt[string] `json:"portal_customized_bg_type,omitzero"`        // color|image|gallery
+	PortalCustomizedBoxColor           types.Opt[string] `json:"portal_customized_box_color,omitzero"`      // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedBoxLinkColor       types.Opt[string] `json:"portal_customized_box_link_color,omitzero"` // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedBoxOpacity         types.Opt[int64]  `json:"portal_customized_box_opacity,omitzero"`    // ^[1-9][0-9]?$|^100$|^$
+	PortalCustomizedBoxRADIUS          types.Opt[int64]  `json:"portal_customized_box_radius,omitzero"`     // [0-9]|[1-4][0-9]|50
+	PortalCustomizedBoxTextColor       types.Opt[string] `json:"portal_customized_box_text_color,omitzero"` // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedButtonColor        types.Opt[string] `json:"portal_customized_button_color,omitzero"`   // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedButtonText         types.Opt[string] `json:"portal_customized_button_text,omitzero"`
+	PortalCustomizedButtonTextColor    types.Opt[string] `json:"portal_customized_button_text_color,omitzero"` // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	// Only on UniFi Network 11.1.61 and later.
+	PortalCustomizedCollectEmailEnabled types.Opt[bool]        `json:"portal_customized_collect_email_enabled,omitzero"`
+	PortalCustomizedLanguages           types.OptSlice[string] `json:"portal_customized_languages,omitzero"`  // ^[a-z]{2}([_-][a-zA-Z]{2,4})*$
+	PortalCustomizedLinkColor           types.Opt[string]      `json:"portal_customized_link_color,omitzero"` // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedLogoEnabled         types.Opt[bool]        `json:"portal_customized_logo_enabled,omitzero"`
+	PortalCustomizedLogoFilename        types.Opt[string]      `json:"portal_customized_logo_filename,omitzero"`
+	PortalCustomizedLogoPosition        types.Opt[string]      `json:"portal_customized_logo_position,omitzero"` // left|center|right
+	PortalCustomizedLogoSize            types.Opt[int64]       `json:"portal_customized_logo_size,omitzero"`     // 6[4-9]|[7-9][0-9]|1[0-8][0-9]|19[0-2]
+	// Only on UniFi Network 11.1.61 and later.
+	PortalCustomizedMarketingOptInEnabled types.Opt[bool] `json:"portal_customized_marketing_opt_in_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	PortalCustomizedPoweredByEnabled       types.Opt[bool]        `json:"portal_customized_powered_by_enabled,omitzero"`
+	PortalCustomizedSuccessText            types.Opt[string]      `json:"portal_customized_success_text,omitzero"`
+	PortalCustomizedTextColor              types.Opt[string]      `json:"portal_customized_text_color,omitzero"` // ^#[a-zA-Z0-9]{6}$|^#[a-zA-Z0-9]{3}$|^$
+	PortalCustomizedTitle                  types.Opt[string]      `json:"portal_customized_title,omitzero"`
+	PortalCustomizedTos                    types.Opt[string]      `json:"portal_customized_tos,omitzero"`
+	PortalCustomizedTosEnabled             types.Opt[bool]        `json:"portal_customized_tos_enabled,omitzero"`
+	PortalCustomizedUnsplashAuthorName     types.Opt[string]      `json:"portal_customized_unsplash_author_name,omitzero"`
+	PortalCustomizedUnsplashAuthorUsername types.Opt[string]      `json:"portal_customized_unsplash_author_username,omitzero"`
+	PortalCustomizedWelcomeText            types.Opt[string]      `json:"portal_customized_welcome_text,omitzero"`
+	PortalCustomizedWelcomeTextEnabled     types.Opt[bool]        `json:"portal_customized_welcome_text_enabled,omitzero"`
+	PortalCustomizedWelcomeTextPosition    types.Opt[string]      `json:"portal_customized_welcome_text_position,omitzero"` // under_logo|above_boxes
+	PortalEnabled                          types.Opt[bool]        `json:"portal_enabled,omitzero"`
+	PortalHostname                         types.Opt[string]      `json:"portal_hostname,omitzero"` // ^[a-zA-Z0-9.-]+$|^$
+	PortalUseHostname                      types.Opt[bool]        `json:"portal_use_hostname,omitzero"`
+	QuickpayAgreementid                    types.Opt[string]      `json:"x_quickpay_agreementid,omitzero"`
+	QuickpayApikey                         types.Opt[string]      `json:"x_quickpay_apikey,omitzero"`
+	QuickpayMerchantid                     types.Opt[string]      `json:"x_quickpay_merchantid,omitzero"`
+	QuickpayTestmode                       types.Opt[bool]        `json:"quickpay_testmode,omitzero"`
+	RADIUSAuthType                         types.Opt[string]      `json:"radius_auth_type,omitzero"` // chap|mschapv2
+	RADIUSDisconnectEnabled                types.Opt[bool]        `json:"radius_disconnect_enabled,omitzero"`
+	RADIUSDisconnectPort                   types.Opt[int64]       `json:"radius_disconnect_port,omitzero"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
+	RADIUSEnabled                          types.Opt[bool]        `json:"radius_enabled,omitzero"`
+	RADIUSProfileID                        types.Opt[string]      `json:"radiusprofile_id,omitzero"`
+	RedirectEnabled                        types.Opt[bool]        `json:"redirect_enabled,omitzero"`
+	RedirectHttps                          types.Opt[bool]        `json:"redirect_https,omitzero"`
+	RedirectToHttps                        types.Opt[bool]        `json:"redirect_to_https,omitzero"`
+	RedirectUrl                            types.Opt[string]      `json:"redirect_url,omitzero"`
+	RestrictedDNSEnabled                   types.Opt[bool]        `json:"restricted_dns_enabled,omitzero"`
+	RestrictedDNSServers                   types.OptSlice[string] `json:"restricted_dns_servers,omitzero"` // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	RestrictedSubnet                       types.Opt[string]      `json:"restricted_subnet_,omitzero"`
+	StripeApiKey                           types.Opt[string]      `json:"x_stripe_api_key,omitzero"`
+	VoucherCustomized                      types.Opt[bool]        `json:"voucher_customized,omitzero"`
+	VoucherEnabled                         types.Opt[bool]        `json:"voucher_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	WalledGardenLinkEnabled types.Opt[bool] `json:"walled_garden_link_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	WalledGardenLinkText types.Opt[string] `json:"walled_garden_link_text,omitzero"` // ^[^\x00-\x1F\x7F]{0,100}$
+	// Only on UniFi Network 11.1.61 and later.
+	WalledGardenLinkUrl types.Opt[string] `json:"walled_garden_link_url,omitzero"` // ^[^\x00-\x1F\x7F]{0,2048}$
+	WechatAppID         types.Opt[string] `json:"wechat_app_id,omitzero"`
+	WechatAppSecret     types.Opt[string] `json:"x_wechat_app_secret,omitzero"`
+	WechatEnabled       types.Opt[bool]   `json:"wechat_enabled,omitzero"`
+	WechatSecretKey     types.Opt[string] `json:"x_wechat_secret_key,omitzero"`
+	WechatShopID        types.Opt[string] `json:"wechat_shop_id,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*GuestAccessPatch) SettingKey() string { return "guest_access" }

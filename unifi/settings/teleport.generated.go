@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Teleport struct {
@@ -35,3 +37,12 @@ func (dst *Teleport) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// TeleportPatch is a partial write of Teleport: unset fields are not sent.
+type TeleportPatch struct {
+	Enabled    types.Opt[bool]   `json:"enabled,omitzero"`
+	SubnetCidr types.Opt[string] `json:"subnet_cidr,omitzero"` // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([8-9]|[1-2][0-9]|3[0-2])$|^$
+}
+
+// SettingKey implements Patch.
+func (*TeleportPatch) SettingKey() string { return "teleport" }

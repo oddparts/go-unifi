@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Ips struct {
@@ -64,3 +66,19 @@ func (dst *SettingIpsHoneypot) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// IpsPatch is a partial write of Ips: unset fields are not sent.
+type IpsPatch struct {
+	AdvancedFilteringPreference         types.Opt[string]                  `json:"advanced_filtering_preference,omitzero"` // |manual|disabled
+	ContentFilteringBlockingPageEnabled types.Opt[bool]                    `json:"content_filtering_blocking_page_enabled,omitzero"`
+	EnabledCategories                   types.OptSlice[string]             `json:"enabled_categories,omitzero"` // emerging-activex|emerging-attackresponse|botcc|emerging-chat|ciarmy|compromised|emerging-dns|emerging-dos|dshield|emerging-exploit|emerging-ftp|emerging-games|emerging-icmp|emerging-icmpinfo|emerging-imap|emerging-inappropriate|emerging-info|emerging-malware|emerging-misc|emerging-mobile|emerging-netbios|emerging-p2p|emerging-policy|emerging-pop3|emerging-rpc|emerging-scada|emerging-scan|emerging-shellcode|emerging-smtp|emerging-snmp|emerging-sql|emerging-telnet|emerging-tftp|tor|emerging-useragent|emerging-voip|emerging-webapps|emerging-webclient|emerging-webserver|emerging-worm|exploit-kit|adware-pup|botcc-portgrouped|phishing|threatview-cs-c2|3coresec|chat|coinminer|current-events|drop|hunting|icmp-info|inappropriate|info|ja3|policy|scada|dark-web-blocker-list|malicious-hosts|dyn_dns|file_sharing|remote_access|ta_abused_services
+	EnabledNetworks                     types.OptSlice[string]             `json:"enabled_networks,omitzero"`
+	Honeypot                            types.OptSlice[SettingIpsHoneypot] `json:"honeypot,omitzero"`
+	HoneypotEnabled                     types.Opt[bool]                    `json:"honeypot_enabled,omitzero"`
+	IPsMode                             types.Opt[string]                  `json:"ips_mode,omitzero"` // ids|ips|ipsInline|disabled
+	MemoryOptimized                     types.Opt[bool]                    `json:"memory_optimized,omitzero"`
+	RestrictTorrents                    types.Opt[bool]                    `json:"restrict_torrents,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*IpsPatch) SettingKey() string { return "ips" }

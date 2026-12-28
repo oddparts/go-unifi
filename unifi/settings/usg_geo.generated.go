@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type UsgGeo struct {
@@ -57,3 +59,11 @@ func (dst *SettingUsgGeoIPFiltering) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// UsgGeoPatch is a partial write of UsgGeo: unset fields are not sent.
+type UsgGeoPatch struct {
+	IPFiltering types.Opt[SettingUsgGeoIPFiltering] `json:"ip_filtering,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*UsgGeoPatch) SettingKey() string { return "usg_geo" }

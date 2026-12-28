@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type MagicSiteToSiteVpn struct {
@@ -34,3 +36,11 @@ func (dst *MagicSiteToSiteVpn) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// MagicSiteToSiteVpnPatch is a partial write of MagicSiteToSiteVpn: unset fields are not sent.
+type MagicSiteToSiteVpnPatch struct {
+	Enabled types.Opt[bool] `json:"enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*MagicSiteToSiteVpnPatch) SettingKey() string { return "magic_site_to_site_vpn" }

@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type SuperFwupdate struct {
@@ -36,3 +38,13 @@ func (dst *SuperFwupdate) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperFwupdatePatch is a partial write of SuperFwupdate: unset fields are not sent.
+type SuperFwupdatePatch struct {
+	ControllerChannel types.Opt[string] `json:"controller_channel,omitzero"` // dev|qa|internal|alpha|beta|release-candidate|lts|release
+	FirmwareChannel   types.Opt[string] `json:"firmware_channel,omitzero"`   // dev|qa|internal|alpha|beta|release-candidate|lts|release
+	SsoEnabled        types.Opt[bool]   `json:"sso_enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*SuperFwupdatePatch) SettingKey() string { return "super_fwupdate" }

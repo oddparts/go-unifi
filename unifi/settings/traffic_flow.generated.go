@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type TrafficFlow struct {
@@ -37,3 +39,14 @@ func (dst *TrafficFlow) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// TrafficFlowPatch is a partial write of TrafficFlow: unset fields are not sent.
+type TrafficFlowPatch struct {
+	EnabledAllowedTraffic        types.Opt[bool] `json:"enabled_allowed_traffic,omitzero"`
+	GatewayDNSEnabled            types.Opt[bool] `json:"gateway_dns_enabled,omitzero"`
+	UnifiDeviceManagementEnabled types.Opt[bool] `json:"unifi_device_management_enabled,omitzero"`
+	UnifiServicesEnabled         types.Opt[bool] `json:"unifi_services_enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*TrafficFlowPatch) SettingKey() string { return "traffic_flow" }

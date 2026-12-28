@@ -125,3 +125,12 @@ func (dst *SettingIpsSuppressionWhitelist) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// IpsSuppressionPatch is a partial write of IpsSuppression: unset fields are not sent.
+type IpsSuppressionPatch struct {
+	Alerts    types.OptSlice[SettingIpsSuppressionAlerts]    `json:"alerts,omitzero"`
+	Whitelist types.OptSlice[SettingIpsSuppressionWhitelist] `json:"whitelist,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*IpsSuppressionPatch) SettingKey() string { return "ips_suppression" }

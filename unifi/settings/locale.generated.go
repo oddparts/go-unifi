@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Locale struct {
@@ -34,3 +36,11 @@ func (dst *Locale) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// LocalePatch is a partial write of Locale: unset fields are not sent.
+type LocalePatch struct {
+	Timezone types.Opt[string] `json:"timezone,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*LocalePatch) SettingKey() string { return "locale" }

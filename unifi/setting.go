@@ -23,6 +23,22 @@ func GetSetting[T settings.Setting](c *ApiClient, ctx context.Context, site stri
 		return nil, zeroValue, fmt.Errorf("failed to determine setting key: %w", err)
 	}
 
+	setting, raw, err := c.settingDocument(ctx, site, key)
+	if err != nil {
+		return nil, zeroValue, err
+	}
+
+	var result T
+	err = json.Unmarshal(raw, &result)
+	if err != nil {
+		return nil, zeroValue, err
+	}
+
+	return setting, result, nil
+}
+
+// settingDocument reads one section as stored, with its identity.
+func (c *ApiClient) settingDocument(ctx context.Context, site, key string) (*Setting, json.RawMessage, error) {
 	var respBody struct {
 		Meta meta              `json:"meta"`
 		Data []json.RawMessage `json:"data"`
@@ -35,32 +51,19 @@ func GetSetting[T settings.Setting](c *ApiClient, ctx context.Context, site stri
 		nil,
 		&respBody,
 	); err != nil {
-		return nil, zeroValue, err
+		return nil, nil, err
 	}
 
-	var raw json.RawMessage
 	var setting *Setting
 	for _, d := range respBody.Data {
-		err = json.Unmarshal(d, &setting)
-		if err != nil {
-			return nil, zeroValue, err
+		if err := json.Unmarshal(d, &setting); err != nil {
+			return nil, nil, err
 		}
 		if setting.Key == key {
-			raw = d
-			break
+			return setting, d, nil
 		}
 	}
-	if len(raw) == 0 {
-		return nil, zeroValue, &NotFoundError{}
-	}
-
-	var result T
-	err = json.Unmarshal(raw, &result)
-	if err != nil {
-		return nil, zeroValue, err
-	}
-
-	return setting, result, nil
+	return nil, nil, &NotFoundError{}
 }
 
 // ListSettings retrieves all settings for a site
@@ -123,6 +126,58 @@ func (c *ApiClient) UpdateSetting(ctx context.Context, site string, setting sett
 	}
 
 	return nil
+}
+
+// PatchSetting writes the fields set in patch to its section and decodes the
+// stored section into out. An empty patch only reads; Delete() is refused.
+func (c *ApiClient) PatchSetting(ctx context.Context, site string, patch settings.Patch, out settings.Setting) error {
+	key, err := settings.GetSettingKey(out)
+	if err != nil {
+		return fmt.Errorf("failed to determine setting key: %w", err)
+	}
+	if key != patch.SettingKey() {
+		return fmt.Errorf("a %q patch cannot be read into %T, the %q section", patch.SettingKey(), out, key)
+	}
+	body, err := encodePatch(patch)
+	if err != nil {
+		return err
+	}
+	if string(body) != "{}" {
+		if body, err = addressSetting(body, key, out); err != nil {
+			return err
+		}
+	}
+
+	stored, err := mergePut(ctx, c, fmt.Sprintf("api/s/%s/set/setting/%s", site, key), body,
+		func(ctx context.Context) (*json.RawMessage, error) {
+			_, raw, err := c.settingDocument(ctx, site, key)
+			return &raw, err
+		})
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(*stored, out); err != nil {
+		return fmt.Errorf("failed to unmarshal response: %w", err)
+	}
+	return nil
+}
+
+// addressSetting adds what a masked section write carries besides its fields:
+// the key, and whatever identity out already holds.
+func addressSetting(patch json.RawMessage, key string, out settings.Setting) (json.RawMessage, error) {
+	out.SetKey(key)
+	identity, err := maskedBody(out, []string{"key"})
+	if err != nil {
+		return nil, err
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(identity, &members); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(patch, &members); err != nil {
+		return nil, err
+	}
+	return json.Marshal(members)
 }
 
 // UpdateSettingFields writes only the named wire fields of a setting section

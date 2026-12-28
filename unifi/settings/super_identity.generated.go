@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type SuperIdentity struct {
@@ -35,3 +37,12 @@ func (dst *SuperIdentity) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperIdentityPatch is a partial write of SuperIdentity: unset fields are not sent.
+type SuperIdentityPatch struct {
+	Hostname types.Opt[string] `json:"hostname,omitzero"`
+	Name     types.Opt[string] `json:"name,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*SuperIdentityPatch) SettingKey() string { return "super_identity" }

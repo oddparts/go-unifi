@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type ElementAdopt struct {
@@ -36,3 +38,13 @@ func (dst *ElementAdopt) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// ElementAdoptPatch is a partial write of ElementAdopt: unset fields are not sent.
+type ElementAdoptPatch struct {
+	ElementEssid types.Opt[string] `json:"x_element_essid,omitzero"`
+	ElementPsk   types.Opt[string] `json:"x_element_psk,omitzero"`
+	Enabled      types.Opt[bool]   `json:"enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*ElementAdoptPatch) SettingKey() string { return "element_adopt" }

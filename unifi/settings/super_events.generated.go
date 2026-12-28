@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type SuperEvents struct {
@@ -34,3 +36,11 @@ func (dst *SuperEvents) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperEventsPatch is a partial write of SuperEvents: unset fields are not sent.
+type SuperEventsPatch struct {
+	Ignored types.Opt[string] `json:"_ignored,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*SuperEventsPatch) SettingKey() string { return "super_events" }

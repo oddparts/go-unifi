@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type SuperCloudaccess struct {
@@ -40,3 +42,17 @@ func (dst *SuperCloudaccess) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperCloudaccessPatch is a partial write of SuperCloudaccess: unset fields are not sent.
+type SuperCloudaccessPatch struct {
+	CertificateArn types.Opt[string] `json:"x_certificate_arn,omitzero"`
+	CertificatePem types.Opt[string] `json:"x_certificate_pem,omitzero"`
+	DeviceAuth     types.Opt[string] `json:"device_auth,omitzero"`
+	DeviceID       types.Opt[string] `json:"device_id,omitzero"`
+	Enabled        types.Opt[bool]   `json:"enabled,omitzero"`
+	PrivateKey     types.Opt[string] `json:"x_private_key,omitzero"`
+	UbicUuid       types.Opt[string] `json:"ubic_uuid,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*SuperCloudaccessPatch) SettingKey() string { return "super_cloudaccess" }

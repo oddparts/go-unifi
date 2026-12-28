@@ -11,6 +11,11 @@ type Setting interface {
 	SetKey(key string)
 }
 
+// Patch is a partial write of one section; each section's XPatch implements it.
+type Patch interface {
+	SettingKey() string
+}
+
 // BaseSetting contains common fields for all settings.
 type BaseSetting struct {
 	ID       string `json:"_id,omitempty"`

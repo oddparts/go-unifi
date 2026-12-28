@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Baresip struct {
@@ -37,3 +39,14 @@ func (dst *Baresip) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// BaresipPatch is a partial write of Baresip: unset fields are not sent.
+type BaresipPatch struct {
+	Enabled       types.Opt[bool]   `json:"enabled,omitzero"`
+	OutboundProxy types.Opt[string] `json:"outbound_proxy,omitzero"`
+	PackageUrl    types.Opt[string] `json:"package_url,omitzero"`
+	Server        types.Opt[string] `json:"server,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*BaresipPatch) SettingKey() string { return "baresip" }

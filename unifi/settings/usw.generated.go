@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Usw struct {
@@ -34,3 +36,11 @@ func (dst *Usw) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// UswPatch is a partial write of Usw: unset fields are not sent.
+type UswPatch struct {
+	DHCPSnoop types.Opt[bool] `json:"dhcp_snoop,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*UswPatch) SettingKey() string { return "usw" }

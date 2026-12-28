@@ -65,3 +65,21 @@ func (dst *Rsyslogd) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// RsyslogdPatch is a partial write of Rsyslogd: unset fields are not sent.
+type RsyslogdPatch struct {
+	Contents                    types.OptSlice[string] `json:"contents,omitzero"` // device|client|firewall_default_policy|triggers|updates|admin_activity|critical|security_detections|vpn|gateway|access_points|switches
+	Debug                       types.Opt[bool]        `json:"debug,omitzero"`
+	Enabled                     types.Opt[bool]        `json:"enabled,omitzero"`
+	IP                          types.Opt[string]      `json:"ip,omitzero"`
+	LogAllContents              types.Opt[bool]        `json:"log_all_contents,omitzero"`
+	NetconsoleEnabled           types.Opt[bool]        `json:"netconsole_enabled,omitzero"`
+	NetconsoleHost              types.Opt[string]      `json:"netconsole_host,omitzero"`
+	NetconsolePort              types.Opt[int64]       `json:"netconsole_port,omitzero"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
+	Port                        types.Opt[int64]       `json:"port,omitzero"`            // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
+	ThisController              types.Opt[bool]        `json:"this_controller,omitzero"`
+	ThisControllerEncryptedOnly types.Opt[bool]        `json:"this_controller_encrypted_only,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*RsyslogdPatch) SettingKey() string { return "rsyslogd" }

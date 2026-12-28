@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Ntp struct {
@@ -38,3 +40,15 @@ func (dst *Ntp) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// NtpPatch is a partial write of Ntp: unset fields are not sent.
+type NtpPatch struct {
+	NtpServer1        types.Opt[string] `json:"ntp_server_1,omitzero"`
+	NtpServer2        types.Opt[string] `json:"ntp_server_2,omitzero"`
+	NtpServer3        types.Opt[string] `json:"ntp_server_3,omitzero"`
+	NtpServer4        types.Opt[string] `json:"ntp_server_4,omitzero"`
+	SettingPreference types.Opt[string] `json:"setting_preference,omitzero"` // auto|manual
+}
+
+// SettingKey implements Patch.
+func (*NtpPatch) SettingKey() string { return "ntp" }

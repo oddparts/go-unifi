@@ -54,3 +54,19 @@ func (dst *SuperSmtp) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperSmtpPatch is a partial write of SuperSmtp: unset fields are not sent.
+type SuperSmtpPatch struct {
+	Enabled   types.Opt[bool]   `json:"enabled,omitzero"`
+	Host      types.Opt[string] `json:"host,omitzero"`
+	Password  types.Opt[string] `json:"x_password,omitzero"`
+	Port      types.Opt[int64]  `json:"port,omitzero"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]|^$
+	Sender    types.Opt[string] `json:"sender,omitzero"`
+	UseAuth   types.Opt[bool]   `json:"use_auth,omitzero"`
+	UseSender types.Opt[bool]   `json:"use_sender,omitzero"`
+	UseSsl    types.Opt[bool]   `json:"use_ssl,omitzero"`
+	Username  types.Opt[string] `json:"username,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*SuperSmtpPatch) SettingKey() string { return "super_smtp" }

@@ -90,3 +90,30 @@ func (dst *SettingMgmtSSHKeys) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// MgmtPatch is a partial write of Mgmt: unset fields are not sent.
+type MgmtPatch struct {
+	AdvancedFeatureEnabled       types.Opt[bool]                    `json:"advanced_feature_enabled,omitzero"`
+	AlertEnabled                 types.Opt[bool]                    `json:"alert_enabled,omitzero"`
+	AutoUpgrade                  types.Opt[bool]                    `json:"auto_upgrade,omitzero"`
+	AutoUpgradeHour              types.Opt[int64]                   `json:"auto_upgrade_hour,omitzero"` // [0-9]|1[0-9]|2[0-3]|^$
+	BootSound                    types.Opt[bool]                    `json:"boot_sound,omitzero"`
+	DebugToolsEnabled            types.Opt[bool]                    `json:"debug_tools_enabled,omitzero"`
+	DirectConnectEnabled         types.Opt[bool]                    `json:"direct_connect_enabled,omitzero"`
+	LedEnabled                   types.Opt[bool]                    `json:"led_enabled,omitzero"`
+	MgmtKey                      types.Opt[string]                  `json:"x_mgmt_key,omitzero"` // [0-9a-f]{32}
+	OutdoorModeEnabled           types.Opt[bool]                    `json:"outdoor_mode_enabled,omitzero"`
+	SSHAuthPasswordEnabled       types.Opt[bool]                    `json:"x_ssh_auth_password_enabled,omitzero"`
+	SSHBindWildcard              types.Opt[bool]                    `json:"x_ssh_bind_wildcard,omitzero"`
+	SSHEnabled                   types.Opt[bool]                    `json:"x_ssh_enabled,omitzero"`
+	SSHKeys                      types.OptSlice[SettingMgmtSSHKeys] `json:"x_ssh_keys,omitzero"`
+	SSHMd5Passwd                 types.Opt[string]                  `json:"x_ssh_md5passwd,omitzero"`
+	SSHPassword                  types.Opt[string]                  `json:"x_ssh_password,omitzero"` // .{1,128}
+	SSHSha512Passwd              types.Opt[string]                  `json:"x_ssh_sha512passwd,omitzero"`
+	SSHUsername                  types.Opt[string]                  `json:"x_ssh_username,omitzero"` // ^[_A-Za-z0-9][-_.A-Za-z0-9]{0,29}$
+	UniFiIdentityProviderEnabled types.Opt[bool]                    `json:"unifi_idp_enabled,omitzero"`
+	WifimanEnabled               types.Opt[bool]                    `json:"wifiman_enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*MgmtPatch) SettingKey() string { return "mgmt" }

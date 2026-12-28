@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Snmp struct {
@@ -38,3 +40,15 @@ func (dst *Snmp) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SnmpPatch is a partial write of Snmp: unset fields are not sent.
+type SnmpPatch struct {
+	Community types.Opt[string] `json:"community,omitzero"` // .{1,256}
+	Enabled   types.Opt[bool]   `json:"enabled,omitzero"`
+	EnabledV3 types.Opt[bool]   `json:"enabledV3,omitzero"`
+	Password  types.Opt[string] `json:"x_password,omitzero"` // [^'"]{8,32}
+	Username  types.Opt[string] `json:"username,omitzero"`   // [a-zA-Z0-9_-]{1,30}
+}
+
+// SettingKey implements Patch.
+func (*SnmpPatch) SettingKey() string { return "snmp" }

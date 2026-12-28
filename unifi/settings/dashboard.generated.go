@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Dashboard struct {
@@ -56,3 +58,12 @@ func (dst *SettingDashboardWidgets) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// DashboardPatch is a partial write of Dashboard: unset fields are not sent.
+type DashboardPatch struct {
+	LayoutPreference types.Opt[string]                       `json:"layout_preference,omitzero"` // auto|manual
+	Widgets          types.OptSlice[SettingDashboardWidgets] `json:"widgets,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*DashboardPatch) SettingKey() string { return "dashboard" }

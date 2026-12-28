@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type NetworkOptimization struct {
@@ -34,3 +36,11 @@ func (dst *NetworkOptimization) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// NetworkOptimizationPatch is a partial write of NetworkOptimization: unset fields are not sent.
+type NetworkOptimizationPatch struct {
+	Enabled types.Opt[bool] `json:"enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*NetworkOptimizationPatch) SettingKey() string { return "network_optimization" }

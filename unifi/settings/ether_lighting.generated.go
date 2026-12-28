@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type EtherLighting struct {
@@ -77,3 +79,12 @@ func (dst *SettingEtherLightingSpeedOverrides) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// EtherLightingPatch is a partial write of EtherLighting: unset fields are not sent.
+type EtherLightingPatch struct {
+	NetworkOverrides types.OptSlice[SettingEtherLightingNetworkOverrides] `json:"network_overrides,omitzero"`
+	SpeedOverrides   types.OptSlice[SettingEtherLightingSpeedOverrides]   `json:"speed_overrides,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*EtherLightingPatch) SettingKey() string { return "ether_lighting" }

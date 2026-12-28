@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Broadcast struct {
@@ -39,3 +41,16 @@ func (dst *Broadcast) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// BroadcastPatch is a partial write of Broadcast: unset fields are not sent.
+type BroadcastPatch struct {
+	SoundAfterEnabled   types.Opt[bool]   `json:"sound_after_enabled,omitzero"`
+	SoundAfterResource  types.Opt[string] `json:"sound_after_resource,omitzero"`
+	SoundAfterType      types.Opt[string] `json:"sound_after_type,omitzero"` // sample|media
+	SoundBeforeEnabled  types.Opt[bool]   `json:"sound_before_enabled,omitzero"`
+	SoundBeforeResource types.Opt[string] `json:"sound_before_resource,omitzero"`
+	SoundBeforeType     types.Opt[string] `json:"sound_before_type,omitzero"` // sample|media
+}
+
+// SettingKey implements Patch.
+func (*BroadcastPatch) SettingKey() string { return "broadcast" }

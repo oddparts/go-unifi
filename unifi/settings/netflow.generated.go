@@ -101,3 +101,21 @@ func (dst *Netflow) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// NetflowPatch is a partial write of Netflow: unset fields are not sent.
+type NetflowPatch struct {
+	AutoEngineIDEnabled types.Opt[bool]        `json:"auto_engine_id_enabled,omitzero"`
+	Enabled             types.Opt[bool]        `json:"enabled,omitzero"`
+	EngineID            types.Opt[int64]       `json:"engine_id,omitzero"` // ^$|[1-9][0-9]*
+	ExportFrequency     types.Opt[int64]       `json:"export_frequency,omitzero"`
+	NetworkIDs          types.OptSlice[string] `json:"network_ids,omitzero"`
+	Port                types.Opt[int64]       `json:"port,omitzero"` // 102[4-9]|10[3-9][0-9]|1[1-9][0-9]{2}|[2-9][0-9]{3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
+	RefreshRate         types.Opt[int64]       `json:"refresh_rate,omitzero"`
+	SamplingMode        types.Opt[string]      `json:"sampling_mode,omitzero"` // off|hash|random|deterministic
+	SamplingRate        types.Opt[int64]       `json:"sampling_rate,omitzero"` // [2-9]|[1-9][0-9]{1,3}|1[0-5][0-9]{3}|16[0-2][0-9]{2}|163[0-7][0-9]|1638[0-3]|^$
+	Server              types.Opt[string]      `json:"server,omitzero"`        // .{0,252}[^\.]$
+	Version             types.Opt[int64]       `json:"version,omitzero"`       // 5|9|10
+}
+
+// SettingKey implements Patch.
+func (*NetflowPatch) SettingKey() string { return "netflow" }

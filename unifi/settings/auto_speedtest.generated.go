@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type AutoSpeedtest struct {
@@ -37,3 +39,14 @@ func (dst *AutoSpeedtest) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// AutoSpeedtestPatch is a partial write of AutoSpeedtest: unset fields are not sent.
+type AutoSpeedtestPatch struct {
+	CronExpr      types.Opt[string]      `json:"cron_expr,omitzero"`
+	Enabled       types.Opt[bool]        `json:"enabled,omitzero"`
+	SpeedTestMode types.Opt[string]      `json:"speed_test_mode,omitzero"` // ALL|CUSTOM
+	WANList       types.OptSlice[string] `json:"wan_list,omitzero"`        // WAN[2-9]?
+}
+
+// SettingKey implements Patch.
+func (*AutoSpeedtestPatch) SettingKey() string { return "auto_speedtest" }

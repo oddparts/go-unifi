@@ -15,13 +15,13 @@ type patchField struct {
 	Type string
 }
 
-// Patches reports whether the resource gets a patch type and a PatchX method:
-// the ones whose UpdateX is the generated one, unless overridden.
+// Patches reports whether the resource gets a patch type: the ones whose
+// UpdateX is the generated one and every settings section, unless overridden.
 func (r *ResourceInfo) Patches() bool {
 	if p := resourceOverrides()[r.StructName].Patch; p != nil && !*p {
 		return false
 	}
-	return !r.IsSetting() && r.Exports("Update")
+	return r.Exports("Update")
 }
 
 // PatchTypes lists the resource's patch type and, on a replacing endpoint,
@@ -33,7 +33,15 @@ func (r *ResourceInfo) PatchTypes() []patchType {
 	byName := map[string]patchType{}
 	var add func(typeName string)
 	add = func(typeName string) {
-		p := patchType{Name: typeName + "Patch", Of: typeName}
+		of, pkg := typeName, ""
+		if r.IsSetting() {
+			// The settings package has no Opt aliases.
+			pkg = "types."
+			if typeName == r.StructName {
+				of = r.CleanStructName()
+			}
+		}
+		p := patchType{Name: of + "Patch", Of: of}
 		if _, done := byName[p.Name]; done {
 			return
 		}
@@ -45,12 +53,12 @@ func (r *ResourceInfo) PatchTypes() []patchType {
 				if f.OmitEmpty && f.IsPointer {
 					elem = "*" + elem
 				}
-				t = "OptSlice[" + elem + "]"
+				t = pkg + "OptSlice[" + elem + "]"
 			case r.IsV2() && r.Types[f.FieldType] != nil:
 				add(f.FieldType)
 				t = "Opt[" + f.FieldType + "Patch]"
 			default:
-				t = "Opt[" + f.FieldType + "]"
+				t = pkg + "Opt[" + f.FieldType + "]"
 			}
 			p.Fields = append(p.Fields, patchField{f, t})
 		}
@@ -71,7 +79,8 @@ func (r *ResourceInfo) patchFields(typeName string) []*FieldInfo {
 	var out []*FieldInfo
 	for _, key := range slices.Sorted(maps.Keys(fields)) {
 		f := fields[key]
-		envelope := f != nil && typeName == r.StructName && slices.Contains(envelopeJSONKeys, f.JSONName)
+		envelope := f != nil && typeName == r.StructName &&
+			(slices.Contains(envelopeJSONKeys, f.JSONName) || r.IsSetting() && f.JSONName == "key")
 		if f != nil && !envelope && !f.ReadOnly && !f.NoPatch {
 			out = append(out, f)
 		}

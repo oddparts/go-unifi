@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Mdns struct {
@@ -77,3 +79,13 @@ func (dst *SettingMdnsPredefinedServices) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// MdnsPatch is a partial write of Mdns: unset fields are not sent.
+type MdnsPatch struct {
+	CustomServices     types.OptSlice[SettingMdnsCustomServices]     `json:"custom_services,omitzero"`
+	Mode               types.Opt[string]                             `json:"mode,omitzero"` // all|auto|custom
+	PredefinedServices types.OptSlice[SettingMdnsPredefinedServices] `json:"predefined_services,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*MdnsPatch) SettingKey() string { return "mdns" }

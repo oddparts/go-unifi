@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Doh struct {
@@ -58,3 +60,13 @@ func (dst *SettingDohCustomServers) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// DohPatch is a partial write of Doh: unset fields are not sent.
+type DohPatch struct {
+	CustomServers types.OptSlice[SettingDohCustomServers] `json:"custom_servers,omitzero"`
+	ServerNames   types.OptSlice[string]                  `json:"server_names,omitzero"`
+	State         types.Opt[string]                       `json:"state,omitzero"` // off|auto|manual|custom
+}
+
+// SettingKey implements Patch.
+func (*DohPatch) SettingKey() string { return "doh" }

@@ -100,3 +100,20 @@ func (dst *GlobalAp) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// GlobalApPatch is a partial write of GlobalAp: unset fields are not sent.
+type GlobalApPatch struct {
+	ApExclusions    types.OptSlice[string] `json:"ap_exclusions,omitzero"`    // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	NaChannelSize   types.Opt[int64]       `json:"na_channel_size,omitzero"`  // 20|40|80|160
+	NaTxPower       types.Opt[int64]       `json:"na_tx_power,omitzero"`      // [0-9]|[1-4][0-9]
+	NaTxPowerMode   types.Opt[string]      `json:"na_tx_power_mode,omitzero"` // auto|medium|high|low|custom
+	NgChannelSize   types.Opt[int64]       `json:"ng_channel_size,omitzero"`  // 20|40
+	NgTxPower       types.Opt[int64]       `json:"ng_tx_power,omitzero"`      // [0-9]|[1-4][0-9]
+	NgTxPowerMode   types.Opt[string]      `json:"ng_tx_power_mode,omitzero"` // auto|medium|high|low|custom
+	SixEChannelSize types.Opt[int64]       `json:"6e_channel_size,omitzero"`  // 20|40|80|160
+	SixETxPower     types.Opt[int64]       `json:"6e_tx_power,omitzero"`      // [0-9]|[1-4][0-9]
+	SixETxPowerMode types.Opt[string]      `json:"6e_tx_power_mode,omitzero"` // auto|medium|high|low|custom
+}
+
+// SettingKey implements Patch.
+func (*GlobalApPatch) SettingKey() string { return "global_ap" }

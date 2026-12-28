@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type SslInspection struct {
@@ -34,3 +36,11 @@ func (dst *SslInspection) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SslInspectionPatch is a partial write of SslInspection: unset fields are not sent.
+type SslInspectionPatch struct {
+	State types.Opt[string] `json:"state,omitzero"` // off|simple|advanced
+}
+
+// SettingKey implements Patch.
+func (*SslInspectionPatch) SettingKey() string { return "ssl_inspection" }

@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Dpi struct {
@@ -35,3 +37,12 @@ func (dst *Dpi) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// DpiPatch is a partial write of Dpi: unset fields are not sent.
+type DpiPatch struct {
+	Enabled               types.Opt[bool] `json:"enabled,omitzero"`
+	FingerprintingEnabled types.Opt[bool] `json:"fingerprintingEnabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*DpiPatch) SettingKey() string { return "dpi" }

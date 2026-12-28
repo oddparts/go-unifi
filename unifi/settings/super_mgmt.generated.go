@@ -158,3 +158,51 @@ func (dst *SuperMgmt) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SuperMgmtPatch is a partial write of SuperMgmt: unset fields are not sent.
+type SuperMgmtPatch struct {
+	AnalyticsDisapprovedFor                  types.Opt[string]      `json:"analytics_disapproved_for,omitzero"`
+	AutoUpgrade                              types.Opt[bool]        `json:"auto_upgrade,omitzero"`
+	AutobackupCronExpr                       types.Opt[string]      `json:"autobackup_cron_expr,omitzero"`
+	AutobackupDays                           types.Opt[int64]       `json:"autobackup_days,omitzero"`
+	AutobackupEnabled                        types.Opt[bool]        `json:"autobackup_enabled,omitzero"`
+	AutobackupLocalPath                      types.Opt[string]      `json:"autobackup_local_path,omitzero"`
+	AutobackupMaxFiles                       types.Opt[int64]       `json:"autobackup_max_files,omitzero"`
+	AutobackupPostActions                    types.OptSlice[string] `json:"autobackup_post_actions,omitzero"` // copy_local|copy_cloud
+	AutobackupTimezone                       types.Opt[string]      `json:"autobackup_timezone,omitzero"`
+	BackupToCloudEnabled                     types.Opt[bool]        `json:"backup_to_cloud_enabled,omitzero"`
+	ContactInfoCity                          types.Opt[string]      `json:"contact_info_city,omitzero"`
+	ContactInfoCompanyName                   types.Opt[string]      `json:"contact_info_company_name,omitzero"`
+	ContactInfoCountry                       types.Opt[string]      `json:"contact_info_country,omitzero"`
+	ContactInfoFullName                      types.Opt[string]      `json:"contact_info_full_name,omitzero"`
+	ContactInfoPhoneNumber                   types.Opt[string]      `json:"contact_info_phone_number,omitzero"`
+	ContactInfoShippingAddress1              types.Opt[string]      `json:"contact_info_shipping_address_1,omitzero"`
+	ContactInfoShippingAddress2              types.Opt[string]      `json:"contact_info_shipping_address_2,omitzero"`
+	ContactInfoState                         types.Opt[string]      `json:"contact_info_state,omitzero"`
+	ContactInfoZip                           types.Opt[string]      `json:"contact_info_zip,omitzero"`
+	DataRetentionSettingPreference           types.Opt[string]      `json:"data_retention_setting_preference,omitzero"` // auto|manual
+	DataRetentionTimeInHoursFor5MinutesScale types.Opt[int64]       `json:"data_retention_time_in_hours_for_5minutes_scale,omitzero"`
+	DataRetentionTimeInHoursForDailyScale    types.Opt[int64]       `json:"data_retention_time_in_hours_for_daily_scale,omitzero"`
+	DataRetentionTimeInHoursForHourlyScale   types.Opt[int64]       `json:"data_retention_time_in_hours_for_hourly_scale,omitzero"`
+	DataRetentionTimeInHoursForMonthlyScale  types.Opt[int64]       `json:"data_retention_time_in_hours_for_monthly_scale,omitzero"`
+	DataRetentionTimeInHoursForOthers        types.Opt[int64]       `json:"data_retention_time_in_hours_for_others,omitzero"`
+	DefaultSiteDeviceAuthPasswordAlert       types.Opt[string]      `json:"default_site_device_auth_password_alert,omitzero"` // false
+	Discoverable                             types.Opt[bool]        `json:"discoverable,omitzero"`
+	EnableAnalytics                          types.Opt[bool]        `json:"enable_analytics,omitzero"`
+	GoogleMapsApiKey                         types.Opt[string]      `json:"google_maps_api_key,omitzero"`
+	ImageMapsUseGoogleEngine                 types.Opt[bool]        `json:"image_maps_use_google_engine,omitzero"`
+	LedEnabled                               types.Opt[bool]        `json:"led_enabled,omitzero"`
+	LiveChat                                 types.Opt[string]      `json:"live_chat,omitzero"` // disabled|super-only|everyone
+	MinimumUsableHdSpace                     types.Opt[int64]       `json:"minimum_usable_hd_space,omitzero"`
+	MinimumUsableSdSpace                     types.Opt[int64]       `json:"minimum_usable_sd_space,omitzero"`
+	MultipleSitesEnabled                     types.Opt[bool]        `json:"multiple_sites_enabled,omitzero"`
+	OverrideInformHost                       types.Opt[bool]        `json:"override_inform_host,omitzero"`
+	OverrideInformHostLocation               types.Opt[string]      `json:"override_inform_host_location,omitzero"`
+	SSHPassword                              types.Opt[string]      `json:"x_ssh_password,omitzero"`
+	SSHUsername                              types.Opt[string]      `json:"x_ssh_username,omitzero"`
+	StoreEnabled                             types.Opt[string]      `json:"store_enabled,omitzero"` // disabled|super-only|everyone
+	TimeSeriesPerClientStatsEnabled          types.Opt[bool]        `json:"time_series_per_client_stats_enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*SuperMgmtPatch) SettingKey() string { return "super_mgmt" }

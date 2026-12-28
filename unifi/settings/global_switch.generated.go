@@ -101,3 +101,27 @@ func (dst *SettingGlobalSwitchAclL3Isolation) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// GlobalSwitchPatch is a partial write of GlobalSwitch: unset fields are not sent.
+type GlobalSwitchPatch struct {
+	AclDeviceIsolation             types.OptSlice[string]                            `json:"acl_device_isolation,omitzero"`
+	AclL3Isolation                 types.OptSlice[SettingGlobalSwitchAclL3Isolation] `json:"acl_l3_isolation,omitzero"`
+	AutoStpEdgeDetectionEnabled    types.Opt[bool]                                   `json:"auto_stp_edge_detection_enabled,omitzero"`
+	DHCPSnoop                      types.Opt[bool]                                   `json:"dhcp_snoop,omitzero"`
+	Dot1XFallbackNetworkID         types.Opt[string]                                 `json:"dot1x_fallback_networkconf_id,omitzero"` // [\d\w-]+|
+	Dot1XPortctrlEnabled           types.Opt[bool]                                   `json:"dot1x_portctrl_enabled,omitzero"`
+	FloodKnownProtocols            types.Opt[bool]                                   `json:"flood_known_protocols,omitzero"`
+	FlowctrlEnabled                types.Opt[bool]                                   `json:"flowctrl_enabled,omitzero"`
+	ForwardUnknownMcastRouterPorts types.Opt[bool]                                   `json:"forward_unknown_mcast_router_ports,omitzero"`
+	JumboframeEnabled              types.Opt[bool]                                   `json:"jumboframe_enabled,omitzero"`
+	LinkDebounce                   types.Opt[int64]                                  `json:"link_debounce,omitzero"`          // 0|[1-9]00|[1-4][0-9]00|5000
+	PoeStagingDelayMsec            types.Opt[int64]                                  `json:"poe_staging_delay_msec,omitzero"` // 0|200|400|600|800|1000|1200|1400|1600|1800|2000
+	// Only on UniFi Network 11.1.61 and later.
+	PortAutomationIDentificationWaitMinutes types.Opt[int64]       `json:"port_automation_identification_wait_minutes,omitzero"` // [1-9]|[1-5][0-9]|60
+	RADIUSProfileID                         types.Opt[string]      `json:"radiusprofile_id,omitzero"`
+	StpVersion                              types.Opt[string]      `json:"stp_version,omitzero"`       // stp|rstp|disabled
+	SwitchExclusions                        types.OptSlice[string] `json:"switch_exclusions,omitzero"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+}
+
+// SettingKey implements Patch.
+func (*GlobalSwitchPatch) SettingKey() string { return "global_switch" }

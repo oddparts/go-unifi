@@ -67,3 +67,14 @@ func (dst *DeviceSupervision) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// DeviceSupervisionPatch is a partial write of DeviceSupervision: unset fields are not sent.
+type DeviceSupervisionPatch struct {
+	GlobalSupervisionEnabled types.Opt[bool]  `json:"global_supervision_enabled,omitzero"`
+	HeartbeatIntervalSeconds types.Opt[int64] `json:"heartbeat_interval_seconds,omitzero"` // ^([6-9][0-9]|[1-2][0-9][0-9]|300)$
+	PowerOffDurationSeconds  types.Opt[int64] `json:"power_off_duration_seconds,omitzero"` // ^([6-9][0-9]|[1-9][0-9]{2}|[1-8][0-9]{3}|9000)$
+	SilenceThresholdSeconds  types.Opt[int64] `json:"silence_threshold_seconds,omitzero"`  // ^(300|[3-9][0-9][0-9]|[1-8][0-9]{3}|9000)$
+}
+
+// SettingKey implements Patch.
+func (*DeviceSupervisionPatch) SettingKey() string { return "device_supervision" }

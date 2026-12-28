@@ -46,3 +46,11 @@ func (dst *Country) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// CountryPatch is a partial write of Country: unset fields are not sent.
+type CountryPatch struct {
+	Code types.Opt[int64] `json:"code,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*CountryPatch) SettingKey() string { return "country" }

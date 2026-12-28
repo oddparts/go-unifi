@@ -59,3 +59,15 @@ func (dst *Lcm) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// LcmPatch is a partial write of Lcm: unset fields are not sent.
+type LcmPatch struct {
+	Brightness  types.Opt[int64] `json:"brightness,omitzero"` // [1-9]|[1-9][0-9]|100
+	Enabled     types.Opt[bool]  `json:"enabled,omitzero"`
+	IDleTimeout types.Opt[int64] `json:"idle_timeout,omitzero"` // [1-9][0-9]|[1-9][0-9][0-9]|[1-2][0-9][0-9][0-9]|3[0-5][0-9][0-9]|3600
+	Sync        types.Opt[bool]  `json:"sync,omitzero"`
+	TouchEvent  types.Opt[bool]  `json:"touch_event,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*LcmPatch) SettingKey() string { return "lcm" }

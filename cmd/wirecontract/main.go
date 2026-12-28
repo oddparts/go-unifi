@@ -274,7 +274,8 @@ func wireTypes(file *ast.File, pkg string, generated bool) []wirecontract.Type {
 
 func isPatch(declared wirecontract.Type) bool {
 	return !slices.ContainsFunc(declared.Fields, func(f wirecontract.Field) bool {
-		return !strings.HasPrefix(f.GoType, "Opt[") && !strings.HasPrefix(f.GoType, "OptSlice[")
+		t := strings.TrimPrefix(f.GoType, "types.")
+		return !strings.HasPrefix(t, "Opt[") && !strings.HasPrefix(t, "OptSlice[")
 	})
 }
 

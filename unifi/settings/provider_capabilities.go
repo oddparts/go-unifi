@@ -1,5 +1,7 @@
 package settings
 
+import "oddparts.dev/go-unifi/unifi/types"
+
 // ProviderCapabilities is the site-level ISP capability setting (key
 // "provider_capabilities"): the advertised download/upload capacity of the
 // internet connection, used by the controller for utilization displays and
@@ -18,3 +20,12 @@ type ProviderCapabilities struct {
 	Download int64 `json:"download,omitempty"`
 	Upload   int64 `json:"upload,omitempty"`
 }
+
+// ProviderCapabilitiesPatch is a partial write of ProviderCapabilities: unset fields are not sent.
+type ProviderCapabilitiesPatch struct {
+	Download types.Opt[int64] `json:"download,omitzero"`
+	Upload   types.Opt[int64] `json:"upload,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*ProviderCapabilitiesPatch) SettingKey() string { return "provider_capabilities" }

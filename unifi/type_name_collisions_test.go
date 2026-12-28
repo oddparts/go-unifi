@@ -24,6 +24,7 @@ import (
 // Setting is the sharpest of the three: a struct here, an interface there.
 var knownTypeNameCollisions = []string{
 	"Dashboard",
+	"DashboardPatch",
 	"FieldConstraint",
 	"Setting",
 }

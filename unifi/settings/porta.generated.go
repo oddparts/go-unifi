@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Porta struct {
@@ -34,3 +36,11 @@ func (dst *Porta) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// PortaPatch is a partial write of Porta: unset fields are not sent.
+type PortaPatch struct {
+	Ugw3WAN2Enabled types.Opt[bool] `json:"ugw3_wan2_enabled,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*PortaPatch) SettingKey() string { return "porta" }

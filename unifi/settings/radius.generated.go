@@ -71,3 +71,18 @@ func (dst *Radius) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// RadiusPatch is a partial write of Radius: unset fields are not sent.
+type RadiusPatch struct {
+	AccountingEnabled     types.Opt[bool]   `json:"accounting_enabled,omitzero"`
+	AcctPort              types.Opt[int64]  `json:"acct_port,omitzero"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
+	AuthPort              types.Opt[int64]  `json:"auth_port,omitzero"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
+	ConfigureWholeNetwork types.Opt[bool]   `json:"configure_whole_network,omitzero"`
+	Enabled               types.Opt[bool]   `json:"enabled,omitzero"`
+	InterimUpdateInterval types.Opt[int64]  `json:"interim_update_interval,omitzero"` // ^([6-9][0-9]|[1-9][0-9]{2,3}|[1-7][0-9]{4}|8[0-5][0-9]{3}|86[0-3][0-9][0-9]|86400)$
+	Secret                types.Opt[string] `json:"x_secret,omitzero"`                // ^[^\\"' ]{1,48}$
+	TunneledReply         types.Opt[bool]   `json:"tunneled_reply,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*RadiusPatch) SettingKey() string { return "radius" }

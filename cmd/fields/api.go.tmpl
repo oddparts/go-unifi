@@ -256,6 +256,7 @@ func (c *ApiClient) {{ .Method "Update" }}(ctx context.Context, site string, d *
 {{- end }}
 }
 {{- end }}
+{{- end }}
 
 {{- range .PatchTypes }}
 
@@ -270,7 +271,10 @@ type {{ .Name }} struct {
 {{- end }}
 {{- if .Patches }}
 
-{{ if .IsV2 -}}
+{{ if .IsSetting -}}
+// SettingKey implements Patch.
+func (*{{ .CleanStructName }}Patch) SettingKey() string { return "{{ .ResourcePath }}" }
+{{- else if .IsV2 -}}
 // Patch{{ .StructName }} overlays p on the stored object and writes it back,
 // keeping keys this client does not model.
 {{- if .PatchReplacesElements }}
@@ -287,6 +291,5 @@ func (c *ApiClient) Patch{{ .StructName }}(ctx context.Context, site, id string,
 		return c.{{ .Method "Get" }}(ctx, site, id)
 	})
 }
-{{- end }}
 {{- end }}
 {{- end }}

@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type Connectivity struct {
@@ -40,3 +42,17 @@ func (dst *Connectivity) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// ConnectivityPatch is a partial write of Connectivity: unset fields are not sent.
+type ConnectivityPatch struct {
+	EnableIsolatedWLAN types.Opt[bool]   `json:"enable_isolated_wlan,omitzero"`
+	Enabled            types.Opt[bool]   `json:"enabled,omitzero"`
+	MeshEssid          types.Opt[string] `json:"x_mesh_essid,omitzero"`
+	MeshPsk            types.Opt[string] `json:"x_mesh_psk,omitzero"`
+	MloMeshEnabled     types.Opt[bool]   `json:"mlo_mesh_enabled,omitzero"`
+	UplinkHost         types.Opt[string] `json:"uplink_host,omitzero"`
+	UplinkType         types.Opt[string] `json:"uplink_type,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*ConnectivityPatch) SettingKey() string { return "connectivity" }

@@ -1,5 +1,7 @@
 package settings
 
+import "oddparts.dev/go-unifi/unifi/types"
+
 // Ipsec is the site-level IPsec setting (key "ipsec").
 //
 // Hand-maintained: the locked field spec does not define this
@@ -15,3 +17,11 @@ type Ipsec struct {
 
 	Ikev2ReauthenticationMethod string `json:"ikev2_reauthentication_method,omitempty"` // observed: make-before-break
 }
+
+// IpsecPatch is a partial write of Ipsec: unset fields are not sent.
+type IpsecPatch struct {
+	Ikev2ReauthenticationMethod types.Opt[string] `json:"ikev2_reauthentication_method,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*IpsecPatch) SettingKey() string { return "ipsec" }

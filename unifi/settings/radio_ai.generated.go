@@ -162,3 +162,28 @@ func (dst *SettingRadioAiRadiosConfiguration) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// RadioAiPatch is a partial write of RadioAi: unset fields are not sent.
+type RadioAiPatch struct {
+	AutoAdjustChannelsToCountry types.Opt[bool]                                   `json:"auto_adjust_channels_to_country,omitzero"`
+	AutoChannelPresetsType      types.Opt[string]                                 `json:"auto_channel_presets_type,omitzero"` // maximum_speed|conservative|custom
+	Channels6E                  types.OptSlice[int64]                             `json:"channels_6e,omitzero"`               // [1-9]|[1-2][0-9]|3[3-9]|[4-5][0-9]|6[0-1]|6[5-9]|[7-8][0-9]|9[0-3]|9[7-9]|1[0-1][0-9]|12[0-5]|129|1[3-4][0-9]|15[0-7]|16[1-9]|1[7-8][0-9]|19[3-9]|2[0-1][0-9]|22[0-1]|22[5-9]|233
+	ChannelsBlacklist           types.OptSlice[SettingRadioAiChannelsBlacklist]   `json:"channels_blacklist,omitzero"`
+	ChannelsNa                  types.OptSlice[int64]                             `json:"channels_na,omitzero"` // 34|36|38|40|42|44|46|48|52|56|60|64|100|104|108|112|116|120|124|128|132|136|140|144|149|153|157|161|165|169
+	ChannelsNg                  types.OptSlice[int64]                             `json:"channels_ng,omitzero"` // 1|2|3|4|5|6|7|8|9|10|11|12|13|14
+	CronExpr                    types.Opt[string]                                 `json:"cron_expr,omitzero"`
+	Default                     types.Opt[bool]                                   `json:"default,omitzero"`
+	Enabled                     types.Opt[bool]                                   `json:"enabled,omitzero"`
+	ExcludeDevices              types.OptSlice[string]                            `json:"exclude_devices,omitzero"`       // ([0-9a-z]{2}:){5}[0-9a-z]{2}
+	HighPriorityDevices         types.OptSlice[string]                            `json:"high_priority_devices,omitzero"` // ([0-9a-z]{2}:){5}[0-9a-z]{2}
+	HtModesNa                   types.OptSlice[int64]                             `json:"ht_modes_na,omitzero"`           // ^(20|40|80|160)$
+	HtModesNg                   types.OptSlice[int64]                             `json:"ht_modes_ng,omitzero"`           // ^(20|40)$
+	Optimize                    types.OptSlice[string]                            `json:"optimize,omitzero"`              // channel|power
+	Radios                      types.OptSlice[string]                            `json:"radios,omitzero"`                // na|ng|6e
+	RadiosConfiguration         types.OptSlice[SettingRadioAiRadiosConfiguration] `json:"radios_configuration,omitzero"`
+	SettingPreference           types.Opt[string]                                 `json:"setting_preference,omitzero"` // auto|manual
+	UseXy                       types.Opt[bool]                                   `json:"useXY,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*RadioAiPatch) SettingKey() string { return "radio_ai" }

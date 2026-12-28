@@ -197,3 +197,55 @@ func (dst *SettingUsgDNSVerification) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// UsgPatch is a partial write of Usg: unset fields are not sent.
+type UsgPatch struct {
+	ArpCacheBaseReachable    types.Opt[int64]                     `json:"arp_cache_base_reachable,omitzero"` // ^$|^[1-9]{1}[0-9]{0,4}$
+	ArpCacheTimeout          types.Opt[string]                    `json:"arp_cache_timeout,omitzero"`        // normal|min-dhcp-lease|custom
+	BroadcastPing            types.Opt[bool]                      `json:"broadcast_ping,omitzero"`
+	DHCPDHostfileUpdate      types.Opt[bool]                      `json:"dhcpd_hostfile_update,omitzero"`
+	DHCPDUseDNSmasq          types.Opt[bool]                      `json:"dhcpd_use_dnsmasq,omitzero"`
+	DHCPRelayAgentsPackets   types.Opt[string]                    `json:"dhcp_relay_agents_packets,omitzero"` // append|discard|forward|replace|^$
+	DHCPRelayHopCount        types.Opt[int64]                     `json:"dhcp_relay_hop_count,omitzero"`      // ([1-9]|[1-8][0-9]|9[0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])|^$
+	DHCPRelayMaxSize         types.Opt[int64]                     `json:"dhcp_relay_max_size,omitzero"`       // (6[4-9]|[7-9][0-9]|[1-8][0-9]{2}|9[0-8][0-9]|99[0-9]|1[0-3][0-9]{2}|1400)|^$
+	DHCPRelayPort            types.Opt[int64]                     `json:"dhcp_relay_port,omitzero"`           // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]|^$
+	DNSVerification          types.Opt[SettingUsgDNSVerification] `json:"dns_verification,omitzero"`
+	DNSmasqAllServers        types.Opt[bool]                      `json:"dnsmasq_all_servers,omitzero"`
+	EchoServer               types.Opt[string]                    `json:"echo_server,omitzero"` // [^\"\' ]{1,255}
+	FtpModule                types.Opt[bool]                      `json:"ftp_module,omitzero"`
+	GreModule                types.Opt[bool]                      `json:"gre_module,omitzero"`
+	H323Module               types.Opt[bool]                      `json:"h323_module,omitzero"`
+	ICMPTimeout              types.Opt[int64]                     `json:"icmp_timeout,omitzero"`
+	LldpEnableAll            types.Opt[bool]                      `json:"lldp_enable_all,omitzero"`
+	MssClamp                 types.Opt[string]                    `json:"mss_clamp,omitzero"`     // auto|custom|disabled
+	MssClampMss              types.Opt[int64]                     `json:"mss_clamp_mss,omitzero"` // [1-9][0-9]{2,3}
+	OffloadAccounting        types.Opt[bool]                      `json:"offload_accounting,omitzero"`
+	OffloadL2Blocking        types.Opt[bool]                      `json:"offload_l2_blocking,omitzero"`
+	OffloadSch               types.Opt[bool]                      `json:"offload_sch,omitzero"`
+	OtherTimeout             types.Opt[int64]                     `json:"other_timeout,omitzero"`
+	PptpModule               types.Opt[bool]                      `json:"pptp_module,omitzero"`
+	ReceiveRedirects         types.Opt[bool]                      `json:"receive_redirects,omitzero"`
+	SendRedirects            types.Opt[bool]                      `json:"send_redirects,omitzero"`
+	SipModule                types.Opt[bool]                      `json:"sip_module,omitzero"`
+	SynCookies               types.Opt[bool]                      `json:"syn_cookies,omitzero"`
+	TCPCloseTimeout          types.Opt[int64]                     `json:"tcp_close_timeout,omitzero"`
+	TCPCloseWaitTimeout      types.Opt[int64]                     `json:"tcp_close_wait_timeout,omitzero"`
+	TCPEstablishedTimeout    types.Opt[int64]                     `json:"tcp_established_timeout,omitzero"`
+	TCPFinWaitTimeout        types.Opt[int64]                     `json:"tcp_fin_wait_timeout,omitzero"`
+	TCPLastAckTimeout        types.Opt[int64]                     `json:"tcp_last_ack_timeout,omitzero"`
+	TCPSynRecvTimeout        types.Opt[int64]                     `json:"tcp_syn_recv_timeout,omitzero"`
+	TCPSynSentTimeout        types.Opt[int64]                     `json:"tcp_syn_sent_timeout,omitzero"`
+	TCPTimeWaitTimeout       types.Opt[int64]                     `json:"tcp_time_wait_timeout,omitzero"`
+	TFTPModule               types.Opt[bool]                      `json:"tftp_module,omitzero"`
+	TimeoutSettingPreference types.Opt[string]                    `json:"timeout_setting_preference,omitzero"` // auto|reduced|manual
+	UDPOtherTimeout          types.Opt[int64]                     `json:"udp_other_timeout,omitzero"`
+	UDPStreamTimeout         types.Opt[int64]                     `json:"udp_stream_timeout,omitzero"`
+	UPnPEnabled              types.Opt[bool]                      `json:"upnp_enabled,omitzero"`
+	UPnPNATPmpEnabled        types.Opt[bool]                      `json:"upnp_nat_pmp_enabled,omitzero"`
+	UPnPSecureMode           types.Opt[bool]                      `json:"upnp_secure_mode,omitzero"`
+	UPnPWANInterface         types.Opt[string]                    `json:"upnp_wan_interface,omitzero"` // WAN[2-9]?
+	UnbindWANMonitors        types.Opt[bool]                      `json:"unbind_wan_monitors,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*UsgPatch) SettingKey() string { return "usg" }

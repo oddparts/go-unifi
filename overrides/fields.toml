@@ -378,6 +378,13 @@ omitempty = true
 [WLAN.field.schedule_with_duration]
 omitempty = true
 
+# GetSettingKey has no case for these two, so a patch could not be written.
+[SettingSuperApplicationDegradation]
+patch = false
+
+[SettingTestAndCommit]
+patch = false
+
 # querier_addresses changed wire shape in 10.x: pre-10.x controllers (and
 # databases upgraded from them) carry an array of address strings, 10.x an
 # array of {mac, network_id, querier_address} objects. Decode elements

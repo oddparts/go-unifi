@@ -6,6 +6,8 @@ package settings
 import (
 	"encoding/json"
 	"fmt"
+
+	"oddparts.dev/go-unifi/unifi/types"
 )
 
 type GlobalNat struct {
@@ -35,3 +37,12 @@ func (dst *GlobalNat) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// GlobalNatPatch is a partial write of GlobalNat: unset fields are not sent.
+type GlobalNatPatch struct {
+	ExcludedNetworkIDs types.OptSlice[string] `json:"excluded_network_ids,omitzero"`
+	Mode               types.Opt[string]      `json:"mode,omitzero"` // auto|custom|off
+}
+
+// SettingKey implements Patch.
+func (*GlobalNatPatch) SettingKey() string { return "global_nat" }

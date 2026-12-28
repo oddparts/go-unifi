@@ -86,3 +86,25 @@ func (dst *SettingIgmpSnoopingQuerierAddresses) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// IgmpSnoopingPatch is a partial write of IgmpSnooping: unset fields are not sent.
+type IgmpSnoopingPatch struct {
+	AutoUnknownTrafficHandling         types.Opt[bool]                                     `json:"auto_unknown_traffic_handling,omitzero"`
+	Enabled                            types.Opt[bool]                                     `json:"enabled,omitzero"`
+	FailoverQuerier                    types.Opt[string]                                   `json:"failover_querier,omitzero"`
+	FastleaveForNetworkIDs             types.OptSlice[string]                              `json:"fastleave_for_network_ids,omitzero"`
+	FloodKnownProtocols                types.Opt[bool]                                     `json:"flood_known_protocols,omitzero"`
+	FloodUnknownMulticastForNetworkIDs types.OptSlice[string]                              `json:"flood_unknown_multicast_for_network_ids,omitzero"`
+	ForwardUnknownMcastRouterPorts     types.Opt[bool]                                     `json:"forward_unknown_mcast_router_ports,omitzero"`
+	NetworkIDs                         types.OptSlice[string]                              `json:"network_ids,omitzero"`
+	PrimaryQuerier                     types.Opt[string]                                   `json:"primary_querier,omitzero"`
+	QuerierAddresses                   types.OptSlice[SettingIgmpSnoopingQuerierAddresses] `json:"querier_addresses,omitzero"`
+	QuerierMode                        types.Opt[string]                                   `json:"querier_mode,omitzero"`              // PRIMARY_AND_FAILOVER|CUSTOM|OFF
+	QuerierSubscriptionMode            types.Opt[string]                                   `json:"querier_subscription_mode,omitzero"` // ALL|CUSTOM
+	QuerierSwitches                    types.OptSlice[string]                              `json:"querier_switches,omitzero"`
+	SubscriptionMode                   types.Opt[string]                                   `json:"subscription_mode,omitzero"` // ALL|CUSTOM
+	Switches                           types.OptSlice[string]                              `json:"switches,omitzero"`
+}
+
+// SettingKey implements Patch.
+func (*IgmpSnoopingPatch) SettingKey() string { return "igmp_snooping" }

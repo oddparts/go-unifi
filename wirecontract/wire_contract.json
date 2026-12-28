@@ -7930,6 +7930,567 @@
         }
       ]
     },
+    "unifi.LANCreate": {
+      "package": "unifi",
+      "go_name": "LANCreate",
+      "generated": true,
+      "schema_resource": "LANCreate",
+      "schema_source": "api/fields",
+      "fields": [
+        {
+          "wire": "auto_scale_enabled",
+          "go_name": "AutoScaleEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_boot_enabled",
+          "go_name": "DHCPDBootEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_boot_filename",
+          "go_name": "DHCPDBootFilename",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_boot_server",
+          "go_name": "DHCPDBootServer",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_conflict_checking",
+          "go_name": "DHCPDConflictChecking",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_dns_1",
+          "go_name": "DHCPDDNS1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_2",
+          "go_name": "DHCPDDNS2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_3",
+          "go_name": "DHCPDDNS3",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_4",
+          "go_name": "DHCPDDNS4",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_enabled",
+          "go_name": "DHCPDDNSEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_enabled",
+          "go_name": "DHCPDEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_gateway",
+          "go_name": "DHCPDGateway",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_gateway_enabled",
+          "go_name": "DHCPDGatewayEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_ip_1",
+          "go_name": "DHCPDIP1",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_ip_2",
+          "go_name": "DHCPDIP2",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_ip_3",
+          "go_name": "DHCPDIP3",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_leasetime",
+          "go_name": "DHCPDLeaseTime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_mac_1",
+          "go_name": "DHCPDMAC1",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_mac_2",
+          "go_name": "DHCPDMAC2",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_mac_3",
+          "go_name": "DHCPDMAC3",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_ntp_1",
+          "go_name": "DHCPDNtp1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_ntp_2",
+          "go_name": "DHCPDNtp2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_ntp_enabled",
+          "go_name": "DHCPDNtpEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_start",
+          "go_name": "DHCPDStart",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_stop",
+          "go_name": "DHCPDStop",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_tftp_server",
+          "go_name": "DHCPDTFTPServer",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_time_offset",
+          "go_name": "DHCPDTimeOffset",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_time_offset_enabled",
+          "go_name": "DHCPDTimeOffsetEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_unifi_controller",
+          "go_name": "DHCPDUnifiController",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_allow_slaac",
+          "go_name": "DHCPDV6AllowSlaac",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpdv6_dns_1",
+          "go_name": "DHCPDV6DNS1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_dns_2",
+          "go_name": "DHCPDV6DNS2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_dns_3",
+          "go_name": "DHCPDV6DNS3",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_dns_4",
+          "go_name": "DHCPDV6DNS4",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_dns_auto",
+          "go_name": "DHCPDV6DNSAuto",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpdv6_enabled",
+          "go_name": "DHCPDV6Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpdv6_leasetime",
+          "go_name": "DHCPDV6LeaseTime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_start",
+          "go_name": "DHCPDV6Start",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpdv6_stop",
+          "go_name": "DHCPDV6Stop",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_wpad_url",
+          "go_name": "DHCPDWPAdUrl",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_wins_1",
+          "go_name": "DHCPDWins1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_wins_2",
+          "go_name": "DHCPDWins2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_wins_enabled",
+          "go_name": "DHCPDWinsEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcp_relay_enabled",
+          "go_name": "DHCPRelayEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcp_relay_servers",
+          "go_name": "DHCPRelayServers",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpguard_enabled",
+          "go_name": "DHCPguardEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "domain_name",
+          "go_name": "DomainName",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "firewall_zone_id",
+          "go_name": "FirewallZoneID",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "gateway_type",
+          "go_name": "GatewayType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_fastleave",
+          "go_name": "IGMPFastleave",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "igmp_flood_unknown_multicast",
+          "go_name": "IGMPFloodUnknownMulticast",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "igmp_groupmembership",
+          "go_name": "IGMPGroupmembership",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_maxresponse",
+          "go_name": "IGMPMaxresponse",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_mcrtrexpiretime",
+          "go_name": "IGMPMcrtrexpiretime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_querier_switches",
+          "go_name": "IGMPQuerierSwitches",
+          "go_type": "[]NetworkIGMPQuerierSwitches",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_snooping",
+          "go_name": "IGMPSnooping",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "igmp_supression",
+          "go_name": "IGMPSuppression",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ip_aliases",
+          "go_name": "IPAliases",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "ip_subnet",
+          "go_name": "IPSubnet",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_aliases",
+          "go_name": "IPV6Aliases",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipv6_client_address_assignment",
+          "go_name": "IPV6ClientAddressAssignment",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_interface_type",
+          "go_name": "IPV6InterfaceType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_pd_auto_prefixid_enabled",
+          "go_name": "IPV6PDAutoPrefixidEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipv6_pd_interface",
+          "go_name": "IPV6PDInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_pd_prefixid",
+          "go_name": "IPV6PDPrefixid",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipv6_pd_start",
+          "go_name": "IPV6PDStart",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_pd_stop",
+          "go_name": "IPV6PDStop",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_ra_enabled",
+          "go_name": "IPV6RaEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipv6_ra_preferred_lifetime",
+          "go_name": "IPV6RaPreferredLifetime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_ra_priority",
+          "go_name": "IPV6RaPriority",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_ra_valid_lifetime",
+          "go_name": "IPV6RaValidLifetime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_setting_preference",
+          "go_name": "IPV6SettingPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_single_network_interface",
+          "go_name": "IPV6SingleNetworkInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_subnet",
+          "go_name": "IPV6Subnet",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "internet_access_enabled",
+          "go_name": "InternetAccessEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "l3_interface_type",
+          "go_name": "L3InterfaceType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "lte_lan_enabled",
+          "go_name": "LteLanEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "mac_override",
+          "go_name": "MACOverride",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mac_override_enabled",
+          "go_name": "MACOverrideEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "mdns_enabled",
+          "go_name": "MdnsEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "nat_outbound_ip_addresses",
+          "go_name": "NATOutboundIPAddresses",
+          "go_type": "[]NetworkNATOutboundIPAddresses",
+          "omit_empty": false
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "networkgroup",
+          "go_name": "NetworkGroup",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "network_isolation_enabled",
+          "go_name": "NetworkIsolationEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "routed_lag_idx",
+          "go_name": "RoutedLagIDX",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "routed_port_idx",
+          "go_name": "RoutedPortIDX",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "setting_preference",
+          "go_name": "SettingPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "single_network_lan",
+          "go_name": "SingleNetworkLan",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "upnp_lan_enabled",
+          "go_name": "UPnPLanEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "vlan",
+          "go_name": "VLAN",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "vlan_enabled",
+          "go_name": "VLANEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        }
+      ]
+    },
     "unifi.MediaFile": {
       "package": "unifi",
       "go_name": "MediaFile",
@@ -11962,6 +12523,213 @@
         }
       ]
     },
+    "unifi.SiteVPNCreate": {
+      "package": "unifi",
+      "go_name": "SiteVPNCreate",
+      "generated": true,
+      "schema_resource": "SiteVPNCreate",
+      "schema_source": "api/fields",
+      "fields": [
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipsec_dh_group",
+          "go_name": "IPSecDhGroup",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_dynamic_routing",
+          "go_name": "IPSecDynamicRouting",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipsec_encryption",
+          "go_name": "IPSecEncryption",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_esp_dh_group",
+          "go_name": "IPSecEspDhGroup",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_esp_encryption",
+          "go_name": "IPSecEspEncryption",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_esp_hash",
+          "go_name": "IPSecEspHash",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_esp_lifetime",
+          "go_name": "IPSecEspLifetime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_hash",
+          "go_name": "IPSecHash",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_ike_lifetime",
+          "go_name": "IPSecIkeLifetime",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_interface",
+          "go_name": "IPSecInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_key_exchange",
+          "go_name": "IPSecKeyExchange",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_local_identifier",
+          "go_name": "IPSecLocalIDentifier",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_local_identifier_enabled",
+          "go_name": "IPSecLocalIDentifierEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipsec_local_ip",
+          "go_name": "IPSecLocalIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_peer_ip",
+          "go_name": "IPSecPeerIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_pfs",
+          "go_name": "IPSecPfs",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "x_ipsec_pre_shared_key",
+          "go_name": "IPSecPreSharedKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_profile",
+          "go_name": "IPSecProfile",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_remote_identifier",
+          "go_name": "IPSecRemoteIDentifier",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_remote_identifier_enabled",
+          "go_name": "IPSecRemoteIDentifierEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipsec_separate_ikev2_networks",
+          "go_name": "IPSecSeparateIkev2Networks",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipsec_tunnel_ip",
+          "go_name": "IPSecTunnelIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_tunnel_ip_enabled",
+          "go_name": "IPSecTunnelIPEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "local_vpn_networkconf_ids",
+          "go_name": "LocalVPNNetworkIDs",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "local_vpn_subnets",
+          "go_name": "LocalVPNSubnets",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "local_vpn_subnets_mode",
+          "go_name": "LocalVPNSubnetsMode",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "remote_site_subnets",
+          "go_name": "RemoteSiteSubnets",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "remote_vpn_dynamic_subnets_enabled",
+          "go_name": "RemoteVPNDynamicSubnetsEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "remote_vpn_subnets",
+          "go_name": "RemoteVPNSubnets",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "route_distance",
+          "go_name": "RouteDistance",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "vpn_type",
+          "go_name": "VPNType",
+          "go_type": "*string",
+          "omit_empty": true
+        }
+      ]
+    },
     "unifi.SpatialRecord": {
       "package": "unifi",
       "go_name": "SpatialRecord",
@@ -12499,6 +13267,525 @@
         }
       ]
     },
+    "unifi.UserVPNCreate": {
+      "package": "unifi",
+      "go_name": "UserVPNCreate",
+      "generated": true,
+      "schema_resource": "UserVPNCreate",
+      "schema_source": "api/fields",
+      "fields": [
+        {
+          "wire": "x_auth_key",
+          "go_name": "AuthKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_ca_crt",
+          "go_name": "CaCrt",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_ca_key",
+          "go_name": "CaKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_1",
+          "go_name": "DHCPDDNS1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_2",
+          "go_name": "DHCPDDNS2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_3",
+          "go_name": "DHCPDDNS3",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_4",
+          "go_name": "DHCPDDNS4",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_enabled",
+          "go_name": "DHCPDDNSEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_start",
+          "go_name": "DHCPDStart",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_stop",
+          "go_name": "DHCPDStop",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_dh_key",
+          "go_name": "DhKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "firewall_zone_id",
+          "go_name": "FirewallZoneID",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_ipsec_pre_shared_key",
+          "go_name": "IPSecPreSharedKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ip_subnet",
+          "go_name": "IPSubnet",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "l2tp_allow_weak_ciphers",
+          "go_name": "L2TpAllowWeakCiphers",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "l2tp_interface",
+          "go_name": "L2TpInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "l2tp_local_wan_ip",
+          "go_name": "L2TpLocalWANIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "local_port",
+          "go_name": "LocalPort",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp",
+          "go_name": "MssClamp",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp_ipv6",
+          "go_name": "MssClampIPV6",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp_mss",
+          "go_name": "MssClampMss",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp_mss_ipv6",
+          "go_name": "MssClampMssIPV6",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "openvpn_compression_disabled",
+          "go_name": "OpenVPNCompressionDisabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "openvpn_encryption_cipher",
+          "go_name": "OpenVPNEncryptionCipher",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "openvpn_interface",
+          "go_name": "OpenVPNInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "openvpn_local_wan_ip",
+          "go_name": "OpenVPNLocalWANIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "openvpn_mode",
+          "go_name": "OpenVPNMode",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "radiusprofile_id",
+          "go_name": "RADIUSProfileID",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "require_mschapv2",
+          "go_name": "RequireMschapv2",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "x_server_crt",
+          "go_name": "ServerCrt",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_server_key",
+          "go_name": "ServerKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "setting_preference",
+          "go_name": "SettingPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_shared_client_crt",
+          "go_name": "SharedClientCrt",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_shared_client_key",
+          "go_name": "SharedClientKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "vpn_binding_mode",
+          "go_name": "VPNBindingMode",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "vpn_client_configuration_remote_ip_override",
+          "go_name": "VPNClientConfigurationRemoteIPOverride",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "vpn_client_configuration_remote_ip_override_enabled",
+          "go_name": "VPNClientConfigurationRemoteIPOverrideEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "vpn_protocol",
+          "go_name": "VPNProtocol",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "vpn_type",
+          "go_name": "VPNType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_interface",
+          "go_name": "WireguardInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_interface_binding_mode_ip_version",
+          "go_name": "WireguardInterfaceBindingModeIPVersion",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_local_wan_ip",
+          "go_name": "WireguardLocalWANIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_wireguard_private_key",
+          "go_name": "WireguardPrivateKey",
+          "go_type": "*string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.VLANCreate": {
+      "package": "unifi",
+      "go_name": "VLANCreate",
+      "generated": true,
+      "schema_resource": "VLANCreate",
+      "schema_source": "api/fields",
+      "fields": [
+        {
+          "wire": "dhcpd_ip_1",
+          "go_name": "DHCPDIP1",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_ip_2",
+          "go_name": "DHCPDIP2",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_ip_3",
+          "go_name": "DHCPDIP3",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_mac_1",
+          "go_name": "DHCPDMAC1",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_mac_2",
+          "go_name": "DHCPDMAC2",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpd_mac_3",
+          "go_name": "DHCPDMAC3",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "dhcpguard_enabled",
+          "go_name": "DHCPguardEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "igmp_snooping",
+          "go_name": "IGMPSnooping",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "mdns_enabled",
+          "go_name": "MdnsEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "networkgroup",
+          "go_name": "NetworkGroup",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "network_isolation_enabled",
+          "go_name": "NetworkIsolationEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "vlan",
+          "go_name": "VLAN",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "vlan_enabled",
+          "go_name": "VLANEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        }
+      ]
+    },
+    "unifi.VPNClientCreate": {
+      "package": "unifi",
+      "go_name": "VPNClientCreate",
+      "generated": true,
+      "schema_resource": "VPNClientCreate",
+      "schema_source": "api/fields",
+      "fields": [
+        {
+          "wire": "dhcpd_dns_1",
+          "go_name": "DHCPDDNS1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_2",
+          "go_name": "DHCPDDNS2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_3",
+          "go_name": "DHCPDDNS3",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_4",
+          "go_name": "DHCPDDNS4",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "dhcpd_dns_enabled",
+          "go_name": "DHCPDDNSEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "firewall_zone_id",
+          "go_name": "FirewallZoneID",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ip_subnet",
+          "go_name": "IPSubnet",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "vpn_client_default_route",
+          "go_name": "VPNClientDefaultRoute",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "vpn_client_pull_dns",
+          "go_name": "VPNClientPullDNS",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "vpn_type",
+          "go_name": "VPNType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_configuration_file",
+          "go_name": "WireguardClientConfigurationFile",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_configuration_filename",
+          "go_name": "WireguardClientConfigurationFilename",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_mode",
+          "go_name": "WireguardClientMode",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_peer_ip",
+          "go_name": "WireguardClientPeerIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_peer_port",
+          "go_name": "WireguardClientPeerPort",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_peer_public_key",
+          "go_name": "WireguardClientPeerPublicKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_preshared_key",
+          "go_name": "WireguardClientPresharedKey",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wireguard_client_preshared_key_enabled",
+          "go_name": "WireguardClientPresharedKeyEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wireguard_interface",
+          "go_name": "WireguardInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_wireguard_private_key",
+          "go_name": "WireguardPrivateKey",
+          "go_type": "*string",
+          "omit_empty": true
+        }
+      ]
+    },
     "unifi.ValidationError": {
       "package": "unifi",
       "go_name": "ValidationError",
@@ -12514,6 +13801,375 @@
           "wire": "pattern",
           "go_name": "Pattern",
           "go_type": "string",
+          "omit_empty": false
+        }
+      ]
+    },
+    "unifi.WANCreate": {
+      "package": "unifi",
+      "go_name": "WANCreate",
+      "generated": true,
+      "schema_resource": "WANCreate",
+      "schema_source": "api/fields",
+      "fields": [
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "firewall_zone_id",
+          "go_name": "FirewallZoneID",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_proxy_for",
+          "go_name": "IGMPProxyFor",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "igmp_proxy_upstream",
+          "go_name": "IGMPProxyUpstream",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "ipv6_setting_preference",
+          "go_name": "IPV6SettingPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipv6_wan_delegation_type",
+          "go_name": "IPV6WANDelegationType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "interface_mtu",
+          "go_name": "InterfaceMtu",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "interface_mtu_enabled",
+          "go_name": "InterfaceMtuEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "mss_clamp",
+          "go_name": "MssClamp",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp_ipv6",
+          "go_name": "MssClampIPV6",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp_mss",
+          "go_name": "MssClampMss",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "mss_clamp_mss_ipv6",
+          "go_name": "MssClampMssIPV6",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "report_wan_event",
+          "go_name": "ReportWANEvent",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "sdwan_underlay",
+          "go_name": "SdwanUnderlay",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "setting_preference",
+          "go_name": "SettingPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "upnp_enabled",
+          "go_name": "UPnPEnabled",
+          "go_type": "*bool",
+          "omit_empty": true
+        },
+        {
+          "wire": "upnp_nat_pmp_enabled",
+          "go_name": "UPnPNatPMPEnabled",
+          "go_type": "*bool",
+          "omit_empty": true
+        },
+        {
+          "wire": "upnp_secure_mode",
+          "go_name": "UPnPSecureMode",
+          "go_type": "*bool",
+          "omit_empty": true
+        },
+        {
+          "wire": "upnp_wan_interface",
+          "go_name": "UPnPWANInterface",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dhcp_cos",
+          "go_name": "WANDHCPCos",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dhcp_options",
+          "go_name": "WANDHCPOptions",
+          "go_type": "[]NetworkWANDHCPOptions",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_dhcpv6_cos",
+          "go_name": "WANDHCPv6Cos",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dhcpv6_options",
+          "go_name": "WANDHCPv6Options",
+          "go_type": "[]NetworkWANDHCPv6Options",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dhcpv6_pd_size",
+          "go_name": "WANDHCPv6PDSize",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dhcpv6_pd_size_auto",
+          "go_name": "WANDHCPv6PDSizeAuto",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_dns1",
+          "go_name": "WANDNS1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dns2",
+          "go_name": "WANDNS2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dns_preference",
+          "go_name": "WANDNSPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dslite_remote_host",
+          "go_name": "WANDsliteRemoteHost",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_dslite_remote_host_auto",
+          "go_name": "WANDsliteRemoteHostAuto",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_egress_qos",
+          "go_name": "WANEgressQOS",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_egress_qos_enabled",
+          "go_name": "WANEgressQOSEnabled",
+          "go_type": "*bool",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_failover_priority",
+          "go_name": "WANFailoverPriority",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_gateway",
+          "go_name": "WANGateway",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_gateway_v6",
+          "go_name": "WANGatewayV6",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_ip",
+          "go_name": "WANIP",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_ip_aliases",
+          "go_name": "WANIPAliases",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_ipv6",
+          "go_name": "WANIPV6",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_ipv6_dns1",
+          "go_name": "WANIPV6DNS1",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_ipv6_dns2",
+          "go_name": "WANIPV6DNS2",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_ipv6_dns_preference",
+          "go_name": "WANIPV6DNSPreference",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_load_balance_type",
+          "go_name": "WANLoadBalanceType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_load_balance_weight",
+          "go_name": "WANLoadBalanceWeight",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_netmask",
+          "go_name": "WANNetmask",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_networkgroup",
+          "go_name": "WANNetworkGroup",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "x_wan_password",
+          "go_name": "WANPassword",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_pppoe_password_enabled",
+          "go_name": "WANPppoePasswordEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_pppoe_rfc4638_enabled",
+          "go_name": "WANPppoeRfc4638Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_pppoe_username_enabled",
+          "go_name": "WANPppoeUsernameEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_prefixlen",
+          "go_name": "WANPrefixlen",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_provider_capabilities",
+          "go_name": "WANProviderCapabilities",
+          "go_type": "*NetworkWANProviderCapabilities",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_smartq_down_rate",
+          "go_name": "WANSmartQDownRate",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_smartq_enabled",
+          "go_name": "WANSmartQEnabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_smartq_up_rate",
+          "go_name": "WANSmartQUpRate",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_type",
+          "go_name": "WANType",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_type_v6",
+          "go_name": "WANTypeV6",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_username",
+          "go_name": "WANUsername",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "wan_vlan",
+          "go_name": "WANVLAN",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_vlan_enabled",
+          "go_name": "WANVLANEnabled",
+          "go_type": "bool",
           "omit_empty": false
         }
       ]

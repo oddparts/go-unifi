@@ -72,11 +72,7 @@ func (r *ResourceInfo) PatchTypes() []patchType {
 			var t string
 			switch {
 			case f.IsArray:
-				elem := f.FieldType
-				if f.OmitEmpty && f.IsPointer {
-					elem = "*" + elem
-				}
-				t = pkg + "OptSlice[" + elem + "]"
+				t = pkg + "OptSlice[" + f.elemType() + "]"
 			case merges && r.Types[f.FieldType] != nil:
 				add(f.FieldType, merges)
 				t = "Opt[" + f.FieldType + "Patch]"
@@ -99,6 +95,14 @@ func (r *ResourceInfo) PatchTypes() []patchType {
 		out = append(out, byName[name])
 	}
 	return out
+}
+
+// elemType is an array field's element type as the read struct declares it.
+func (f *FieldInfo) elemType() string {
+	if f.OmitEmpty && f.IsPointer {
+		return "*" + f.FieldType
+	}
+	return f.FieldType
 }
 
 // patchFields is the writable fields of one type, in the read struct's order.

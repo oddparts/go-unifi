@@ -174,6 +174,8 @@ type FieldInfo struct {
 	// NoPatch keeps the field out of the patch type, and KeyedPatch gives its
 	// element one; see fieldOverride.Patch.
 	NoPatch, KeyedPatch bool
+	// How a Network field is sent; see fieldOverride.
+	Clearable, DropEmpty, AlwaysArray bool
 }
 
 // HasReadOnly reports whether any of the type's fields is read-only, i.e.
@@ -1093,6 +1095,11 @@ func main() {
 		declared := slices.Collect(maps.Keys(resource.Types))
 		for _, p := range resource.PatchTypes() {
 			declared = append(declared, p.Name)
+		}
+		if network := resource.Network(); network != nil {
+			for _, p := range network.Types {
+				declared = append(declared, p.Name+"Create", p.Name+"Patch")
+			}
 		}
 		for _, typeName := range declared {
 			if declFile, ok := handWrittenTypes(targetDir)[typeName]; ok {

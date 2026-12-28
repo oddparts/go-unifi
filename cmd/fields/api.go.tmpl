@@ -81,6 +81,7 @@ runs the result through goimports, which drops the ones a given resource does
 not use. Add an import here when you add code that needs it.
 */}}
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -290,6 +291,101 @@ func (c *ApiClient) Patch{{ .StructName }}(ctx context.Context, site, id string,
 func (c *ApiClient) Patch{{ .StructName }}(ctx context.Context, site, id string, p *{{ .StructName }}Patch) (*{{ .StructName }}, error) {
 	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, id), p, func(ctx context.Context) (*{{ .StructName }}, error) {
 		return c.{{ .Method "Get" }}(ctx, site, id)
+	})
+}
+{{- end }}
+{{- end }}
+{{- with .Network }}{{ template "network" . }}{{ end }}
+
+{{- define "network" }}
+
+// The wire fields each purpose sends, in order, and the fields sent other
+// than as declared. overrides/fields.toml records why.
+var (
+	networkPurposeFields = map[string][]string{
+	{{- range .Lists }}
+		Purpose{{ .Purpose }}: { {{- range .Fields }}"{{ . }}", {{ end }}},
+	{{- end }}
+	}
+	networkClearableSlots = map[string]bool{ {{- range .Clearable }}"{{ . }}": true, {{ end }}}
+	networkEmptyStringOmitted = map[string]bool{ {{- range .DropEmpty }}"{{ . }}": true, {{ end }}}
+	networkAlwaysArrays = map[string]bool{ {{- range .AllArrays }}"{{ . }}": true, {{ end }}}
+)
+{{- range .Types }}
+
+// {{ .Name }}Create is a new{{ range $i, $p := .Purposes }}{{ if $i }} or{{ end }} Purpose{{ $p.Name }}{{ end }} network.
+type {{ .Name }}Create struct {
+	{{- range .Create }}
+	{{- if .Doc }}
+	// {{ .Doc }}{{ end }}
+	{{ .FieldName }} {{ .Type }} `json:"{{ .Tag }}"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }}
+	{{- end }}
+	{{- if gt (len .Purposes) 1 }}
+	// Purpose is{{ range $i, $p := .Purposes }}{{ if $i }} or{{ end }} Purpose{{ $p.Name }}{{ end }}; empty means the first.
+	Purpose string `json:"-"`
+	{{- end }}
+}
+
+// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+func (c {{ .Name }}Create) MarshalJSON() ([]byte, error) {
+	{{- if gt (len .Purposes) 1 }}
+	purpose := cmp.Or(c.Purpose, Purpose{{ (index .Purposes 0).Name }})
+	switch purpose {
+	{{- range .Purposes }}
+	case Purpose{{ .Name }}:
+		{{- range .Clear }}
+		c.{{ . }} = nil
+		{{- end }}
+	{{- end }}
+	default:
+		return nil, fmt.Errorf("{{ .Name }}Create cannot create a %q network", purpose)
+	}
+	{{- end }}
+	{{- if .Derive }}
+	c.derive()
+	{{- end }}
+	{{- range .DropEmpty }}
+	c.{{ . }} = nonEmpty(c.{{ . }})
+	{{- end }}
+	{{- range .EmptyArrays }}
+	c.{{ . }} = emptyIfNil(c.{{ . }})
+	{{- end }}
+	type alias {{ .Name }}Create
+	return json.Marshal(struct {
+		Purpose string `json:"purpose"`
+		{{- range .Synthetic }}
+		{{ .Name }} {{ .Type }} `json:"{{ .Wire }}"`
+		{{- end }}
+		alias
+	}{
+		Purpose: {{ if gt (len .Purposes) 1 }}purpose{{ else }}Purpose{{ (index .Purposes 0).Name }}{{ end }},
+		{{- range .Synthetic }}
+		{{ .Name }}: c.{{ .Create }}(),
+		{{- end }}
+		alias: alias(c),
+	})
+}
+
+// {{ .Name }}Patch is a partial write of {{ .Name }}Create's fields: unset
+// fields are not sent, and nothing is derived from the set ones.
+type {{ .Name }}Patch struct {
+	{{- range .Patch }}
+	{{- if .Doc }}
+	// {{ .Doc }}{{ end }}
+	{{ .FieldName }} {{ .Type }} `json:"{{ .JSONName }},omitzero"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }}
+	{{- end }}
+}
+
+// CreateNetwork{{ .Name }} creates a network from d.
+func (c *ApiClient) CreateNetwork{{ .Name }}(ctx context.Context, site string, d *{{ .Name }}Create) (*Network, error) {
+	return envelopeCreate(ctx, c, {{ if eq .Method "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("api/s/%s/rest/{{ .Path }}", site), d, func(v *Network) string { return v.ID })
+}
+
+// PatchNetwork{{ .Name }} writes only the fields set in p; the controller keeps
+// the rest. The caller must pass the id of a network of this type.
+func (c *ApiClient) PatchNetwork{{ .Name }}(ctx context.Context, site, id string, p *{{ .Name }}Patch) (*Network, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .Path }}/%s", site, id), p, func(ctx context.Context) (*Network, error) {
+		return c.GetNetwork(ctx, site, id)
 	})
 }
 {{- end }}

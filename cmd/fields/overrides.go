@@ -43,6 +43,11 @@ type fieldOverride struct {
 	// Patch false leaves the field out of the resource's patch type. "keyed"
 	// does too, and gives the array's element a patch type of its own.
 	Patch any `toml:"patch"`
+	// The three ways a Network field is sent other than as declared; see
+	// network.go.
+	Clearable   bool `toml:"clearable"`
+	DropEmpty   bool `toml:"drop_empty"`
+	AlwaysArray bool `toml:"always_array"`
 }
 
 // resourceOverride is one [Resource] table from overrides/fields.toml.
@@ -69,6 +74,10 @@ type resourceOverride struct {
 	// the type alone, for a resource whose client is hand-written.
 	Patch any                      `toml:"patch"`
 	Field map[string]fieldOverride `toml:"field"`
+	// The per-purpose field lists; only Network has them.
+	CommonFields []string                    `toml:"common_fields"`
+	Purpose      []networkPurpose            `toml:"purpose"`
+	Synthetic    map[string]networkSynthetic `toml:"synthetic"`
 }
 
 var (
@@ -228,6 +237,7 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 			if fo.NilAsEmpty {
 				f.NilAsEmpty = true
 			}
+			f.setNetworkFlags(fo)
 		case fo.Add:
 			if fo.Name == "" || fo.Type == "" {
 				return fmt.Errorf("%s field %q: add requires name and type", typeName, jsonName)
@@ -247,6 +257,7 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 				f.setPatch(fo.Patch)
 			}
 			f.CustomUnmarshalFunc = fo.UnmarshalFunc
+			f.setNetworkFlags(fo)
 			f.Doc = newlineRe.ReplaceAllString(fo.Doc, " ")
 			base.Fields[f.FieldName] = f
 			keysByJSON[jsonName] = f.FieldName

@@ -20,6 +20,9 @@
 # changing how the read struct encodes it. patch = "keyed" keeps an array out
 # too and emits a patch type for its element, for a write by element.
 #
+# Network alone takes common_fields, [[Network.purpose]] lists, synthetic wire
+# keys, and the field flags clearable, drop_empty and always_array.
+#
 # Preference ownership is not overridden here: every auto|manual measurement
 # lives in the ownership and uos_pins sections of schemas/behavior.json,
 # written by the probes under BEHAVIOR_WRITE=1.
@@ -257,6 +260,343 @@ nil_as_empty = true
 # Network writes differ by purpose, which one patch type cannot express.
 [Network]
 patch = false
+
+# Per-purpose field lists: Network.MarshalJSON and the per-purpose Create and
+# Patch types are both generated from them. type names those Go types, and
+# derive calls a hand-written method before encoding a create. Order is the
+# wire order, pinned by the corpus golden (testdata/network_encode_corpus.txt).
+#
+# common_fields is the controller envelope plus the identity every purpose
+# sends.
+common_fields = [
+  "_id", "site_id",
+  "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit",
+  "name", "purpose", "enabled",
+]
+
+# Corporate lists what a Corporate/LAN network sends.
+#
+# The dhcpd_ip_1..3 / dhcpd_mac_1..3 DHCP-guard slots ride along
+# unconditionally, exactly as the generated struct declares them (plain
+# string, no omitempty). Measured on 10.4.57: with dhcpguard_enabled true
+# the controller rejects any write whose dhcpd_ip_1 is absent with
+# api.err.MissingIPAddress, so omitting the slots made every PUT on a
+# guarded network fail, not just creates.
+[[Network.purpose]]
+name = "Corporate"
+type = "LAN"
+derive = true
+fields = [
+  "networkgroup", "ip_subnet", "vlan", "vlan_enabled",
+  "l3_interface_type", "routed_port_idx", "routed_lag_idx",
+  "domain_name", "auto_scale_enabled", "gateway_type",
+  "internet_access_enabled", "network_isolation_enabled",
+  "setting_preference", "firewall_zone_id",
+  "igmp_snooping", "igmp_fastleave", "igmp_flood_unknown_multicast",
+  "igmp_groupmembership", "igmp_maxresponse", "igmp_mcrtrexpiretime",
+  "igmp_querier_switches", "igmp_supression",
+  "dhcpguard_enabled",
+  "dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3",
+  "dhcpd_mac_1", "dhcpd_mac_2", "dhcpd_mac_3",
+  "mdns_enabled", "lte_lan_enabled", "upnp_lan_enabled",
+  "ip_aliases", "ipv6_aliases", "nat_outbound_ip_addresses",
+  "mac_override", "mac_override_enabled",
+
+  # DHCP server
+  "dhcpd_enabled", "dhcpd_start", "dhcpd_stop", "dhcpd_leasetime",
+  "dhcpd_dns_enabled", "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4",
+  "dhcpd_gateway_enabled", "dhcpd_gateway",
+  "dhcpd_ntp_enabled", "dhcpd_ntp_1", "dhcpd_ntp_2",
+  "dhcpd_wins_enabled", "dhcpd_wins_1", "dhcpd_wins_2",
+  "dhcpd_time_offset_enabled", "dhcpd_time_offset",
+  "dhcpd_conflict_checking",
+  "dhcpd_boot_enabled", "dhcpd_boot_server", "dhcpd_boot_filename",
+  "dhcpd_tftp_server", "dhcpd_wpad_url", "dhcpd_unifi_controller",
+
+  # DHCP relay
+  "dhcp_relay_enabled", "dhcp_relay_servers",
+
+  # IPv6
+  "ipv6_interface_type", "ipv6_client_address_assignment",
+  "ipv6_setting_preference", "ipv6_ra_priority", "ipv6_subnet",
+  "ipv6_ra_enabled", "ipv6_ra_preferred_lifetime", "ipv6_ra_valid_lifetime",
+  "ipv6_pd_interface", "ipv6_pd_prefixid", "ipv6_pd_start", "ipv6_pd_stop",
+  "ipv6_pd_auto_prefixid_enabled",
+  "ipv6_single_network_interface", "single_network_lan",
+
+  # DHCPv6
+  "dhcpdv6_enabled", "dhcpdv6_dns_auto",
+  "dhcpdv6_dns_1", "dhcpdv6_dns_2", "dhcpdv6_dns_3", "dhcpdv6_dns_4",
+  "dhcpdv6_allow_slaac", "dhcpdv6_start", "dhcpdv6_stop", "dhcpdv6_leasetime",
+]
+
+# Guest is derived rather than listed: the controller was
+# measured persisting the same advanced fields on a guest network as on a
+# corporate one, and the rt-guest seed in TestIntegrationNetworkRoundTrip
+# re-measures that on every run. The ipv6 single-network pair is the
+# exception -- it was never part of the guest measurement and is
+# corporate-specific ipv6 addressing.
+#
+# firewall_zone_id is the one field still here on weaker evidence than the
+# rest: a guest create that names a zone comes back with purpose rewritten to
+# corporate (rt-guest-zoned pins that), so nothing has yet shown what it does
+# on a network that stays a guest network. It is omitempty, so a caller who
+# sets no zone sends no key and is unaffected.
+[[Network.purpose]]
+name = "Guest"
+type = "LAN"
+without = ["ipv6_single_network_interface", "single_network_lan"]
+
+# VLANOnly lists what a VLAN-only network (Layer 2, no routing)
+# sends.
+[[Network.purpose]]
+name = "VLANOnly"
+type = "VLAN"
+derive = true
+fields = [
+  "networkgroup", "vlan", "vlan_enabled",
+  "igmp_snooping", "network_isolation_enabled", "mdns_enabled",
+  "dhcpguard_enabled",
+  "dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3",
+  "dhcpd_mac_1", "dhcpd_mac_2", "dhcpd_mac_3",
+]
+
+# WAN lists what a WAN network sends. ipv6_enabled exists nowhere
+# on the generated struct; it is synthesized from wan_type_v6 by the WAN
+# overrides below.
+#
+# firewall_zone_id: on 11.0.104 a WAN created without one is put in the
+# External zone, and one created naming another zone (DMZ was measured)
+# stores that zone. The same holds for VPN clients (default zone VPN) and
+# remote-user VPNs. It is omitempty, so a caller that names no zone sends no
+# key and the controller's default stands.
+[[Network.purpose]]
+name = "WAN"
+type = "WAN"
+fields = [
+  "setting_preference", "ipv6_setting_preference", "firewall_zone_id",
+  "wan_type", "wan_type_v6", "wan_networkgroup",
+
+  # Static addressing (wan_type "static" / wan_type_v6 "static")
+  "wan_ip", "wan_netmask", "wan_gateway",
+  "wan_ipv6", "wan_gateway_v6", "wan_prefixlen",
+
+  # PPPoE credentials (wan_type "pppoe")
+  "wan_username", "x_wan_password",
+  "wan_pppoe_username_enabled", "wan_pppoe_password_enabled",
+
+  # DS-Lite (wan_type "dslite")
+  "wan_dslite_remote_host", "wan_dslite_remote_host_auto",
+
+  "interface_mtu", "interface_mtu_enabled",
+  "wan_vlan_enabled", "wan_vlan",
+  "wan_dhcp_cos", "wan_dhcpv6_cos",
+  "wan_dns1", "wan_dns2", "wan_dns_preference",
+  "wan_ipv6_dns1", "wan_ipv6_dns2", "wan_ipv6_dns_preference",
+  "wan_dhcpv6_pd_size", "wan_dhcpv6_pd_size_auto", "wan_dhcpv6_options",
+  "ipv6_wan_delegation_type", "ipv6_enabled",
+  "wan_egress_qos_enabled", "wan_egress_qos",
+  "wan_smartq_enabled", "wan_smartq_up_rate", "wan_smartq_down_rate",
+  "mss_clamp", "mss_clamp_mss", "mss_clamp_ipv6", "mss_clamp_mss_ipv6",
+  "upnp_enabled", "upnp_wan_interface", "upnp_nat_pmp_enabled", "upnp_secure_mode",
+  "wan_load_balance_type", "wan_load_balance_weight", "wan_failover_priority",
+  # Measured PERSISTED on 11.0.104; the 10.6.101 simulator stripped both.
+  "wan_pppoe_rfc4638_enabled", "sdwan_underlay",
+  "igmp_proxy_for", "igmp_proxy_upstream",
+  "report_wan_event", "wan_ip_aliases", "wan_dhcp_options",
+  "wan_provider_capabilities",
+]
+
+# SiteVPN lists what a site-to-site IPsec VPN network sends. The
+# IKE phase-1 parameters go under the legacy names ipsec_encryption /
+# ipsec_hash / ipsec_dh_group, not the newer ipsec_ike_* spellings.
+[[Network.purpose]]
+name = "SiteVPN"
+type = "SiteVPN"
+fields = [
+  "vpn_type",
+  "ipsec_interface", "ipsec_peer_ip", "ipsec_local_ip",
+  "ipsec_key_exchange", "x_ipsec_pre_shared_key", "ipsec_profile",
+
+  # IKE (phase 1)
+  "ipsec_encryption", "ipsec_hash", "ipsec_dh_group", "ipsec_ike_lifetime",
+
+  # IKE peer identifiers and per-child-SA networks (policy-based mode)
+  "ipsec_local_identifier", "ipsec_local_identifier_enabled",
+  "ipsec_remote_identifier", "ipsec_remote_identifier_enabled",
+  "ipsec_separate_ikev2_networks",
+
+  # ESP (phase 2)
+  "ipsec_esp_encryption", "ipsec_esp_hash", "ipsec_esp_dh_group", "ipsec_esp_lifetime",
+
+  "ipsec_pfs", "ipsec_dynamic_routing",
+  "remote_vpn_subnets", "remote_site_subnets", "route_distance",
+
+  # Route-based tunnel addressing and the local side of the tunnel.
+  # Measured PERSISTED on 11.0.104 (seeded UniFi OS, no gateway); the
+  # three ipsec_tunnel/dynamic-subnet fields also on 10.4.57 with a static
+  # WAN. 10.6.101's simulator stripped the local_vpn ones, so on such a
+  # controller they are sent and dropped.
+  "ipsec_tunnel_ip", "ipsec_tunnel_ip_enabled", "remote_vpn_dynamic_subnets_enabled",
+  "local_vpn_subnets_mode", "local_vpn_subnets", "local_vpn_networkconf_ids",
+]
+
+# VPNClient lists what a VPN client (WireGuard client) network
+# sends. dhcpd_dns_enabled is a plain bool sent on every write like any
+# other: omitting it turned the flag off on every read-modify-write.
+[[Network.purpose]]
+name = "VPNClient"
+type = "VPNClient"
+fields = [
+  "ip_subnet", "vpn_type", "firewall_zone_id",
+  "vpn_client_default_route", "vpn_client_pull_dns",
+  "wireguard_client_mode",
+  "wireguard_client_configuration_file", "wireguard_client_configuration_filename",
+  "wireguard_client_peer_ip", "wireguard_client_peer_port",
+  "wireguard_client_peer_public_key",
+  "wireguard_client_preshared_key_enabled", "wireguard_client_preshared_key",
+  "wireguard_interface", "x_wireguard_private_key",
+  "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4", "dhcpd_dns_enabled",
+]
+
+# UserVPN lists what a remote-user VPN network sends. mss_clamp is
+# here because live 10.4.57 controllers report it on remote-user-vpn
+# networks (tunnel MTU), not only on WANs.
+[[Network.purpose]]
+name = "UserVPN"
+type = "UserVPN"
+fields = [
+  "setting_preference", "ip_subnet", "vpn_type", "firewall_zone_id",
+  "vpn_binding_mode",
+  "mss_clamp", "mss_clamp_mss", "mss_clamp_ipv6", "mss_clamp_mss_ipv6",
+  "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4", "dhcpd_dns_enabled",
+  "dhcpd_start", "dhcpd_stop",
+  "radiusprofile_id",
+
+  # WireGuard server
+  "wireguard_interface", "x_wireguard_private_key", "wireguard_local_wan_ip",
+  "local_port", "wireguard_interface_binding_mode_ip_version",
+  "vpn_client_configuration_remote_ip_override",
+  "vpn_client_configuration_remote_ip_override_enabled",
+
+  # L2TP server
+  "l2tp_interface", "l2tp_local_wan_ip", "l2tp_allow_weak_ciphers",
+  "x_ipsec_pre_shared_key", "require_mschapv2",
+
+  # OpenVPN server
+  "openvpn_interface", "openvpn_local_wan_ip", "openvpn_mode",
+  "openvpn_encryption_cipher", "vpn_protocol",
+  # Measured PERSISTED on 11.0.104; the 10.6.101 simulator stripped it.
+  "openvpn_compression_disabled",
+  "x_server_crt", "x_server_key", "x_dh_key",
+  "x_shared_client_key", "x_shared_client_crt",
+  "x_auth_key", "x_ca_crt", "x_ca_key",
+]
+
+# A wire key the struct does not have: create computes it, a patch sets it.
+[Network.synthetic.ipv6_enabled]
+name = "IPV6Enabled"
+type = "bool"
+create = "ipv6Enabled"
+
+# clearable marks the *string fields whose explicit "" must reach
+# the wire. The blanket rule is the opposite -- an optional string that is
+# empty is absent (see TestNetworkEncoderDropsEmptyStrings) -- but these
+# nine were measured on 10.6.101 to accept "" and clear on it, and omitting
+# one PRESERVES the stored value. Dropping the empty here is why a caller
+# could not empty a DHCP DNS, NTP or WINS list, or a network's search
+# domain, at all.
+#
+# The preserving half is not what makes them special: every field on every
+# collection the clearing probe sweeps preserves on omission. What makes
+# them special is only that they were measured and that "" clears them.
+#
+# Membership is safe precisely because the field is a *string: nil still
+# sends nothing, so only a caller who went out of their way to point at ""
+# clears anything. A plain string could not draw that line -- see
+# drop_empty.
+[Network.field.dhcpd_dns_1]
+clearable = true
+
+[Network.field.dhcpd_dns_2]
+clearable = true
+
+[Network.field.dhcpd_dns_3]
+clearable = true
+
+[Network.field.dhcpd_dns_4]
+clearable = true
+
+[Network.field.dhcpd_ntp_1]
+clearable = true
+
+[Network.field.dhcpd_ntp_2]
+clearable = true
+
+[Network.field.dhcpd_wins_1]
+clearable = true
+
+[Network.field.dhcpd_wins_2]
+clearable = true
+
+[Network.field.domain_name]
+clearable = true
+
+# drop_empty marks plain-string fields the generated struct
+# sends unconditionally but the encoder drops when empty. Both are measured
+# on 10.6.101 and both stay, for opposite reasons: dhcpd_boot_server rejects
+# "", so dropping it is what keeps the write from being refused;
+# mac_override accepts "" and clears on it, and the generated field is a
+# plain string, which cannot tell "the caller wants it empty" from "the
+# caller never set it" -- so sending "" unconditionally would clear
+# mac_override on every write, which is worse than not offering the clear.
+#
+# Not offering it here is not the same as not offering it at all.
+# UpdateNetworkFields(ctx, site, n, "mac_override") writes "" whatever the
+# encoder does, because a masked write force-sends the zero value of a field
+# it names; TestIntegrationClearingThroughTheClient measures that clearing
+# mac_override. Turning the field into a *string would let the unmasked
+# write express it too, at the price of a breaking change to an exported
+# struct field.
+# (TestKnownStringOmitemptyDriftIsUnchanged in network_encode_drift_test.go
+# keeps this list honest.)
+[Network.field.dhcpd_boot_server]
+drop_empty = true
+
+[Network.field.mac_override]
+drop_empty = true
+
+# always_array marks slice fields sent as [] even when the caller left
+# them nil, against their generated omitempty. The controller wants an
+# array for these, and for remote_vpn_subnets it is load-bearing twice
+# over, measured on 10.6.101: a site-to-site create without the key is
+# refused with api.err.Invalid, and an explicit [] is how
+# remote_site_subnets is cleared once it holds something. encoding/json
+# drops an empty slice exactly as it drops a nil one, so omitempty could
+# never send either.
+[Network.field.ip_aliases]
+always_array = true
+
+[Network.field.ipv6_aliases]
+always_array = true
+
+[Network.field.nat_outbound_ip_addresses]
+always_array = true
+
+[Network.field.dhcp_relay_servers]
+always_array = true
+
+[Network.field.wan_ip_aliases]
+always_array = true
+
+[Network.field.wan_dhcp_options]
+always_array = true
+
+[Network.field.remote_vpn_subnets]
+always_array = true
+
+[Network.field.remote_site_subnets]
+always_array = true
 
 # Fields the 10.x schema does not define but the controller still accepts
 # (or older controllers require).

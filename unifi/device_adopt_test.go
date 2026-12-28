@@ -290,6 +290,9 @@ func TestAdoptDeviceWithRetryTimesOut(t *testing.T) {
 	if timeout.Device == nil || timeout.Device.Adopted {
 		t.Errorf("record = %+v, want the pending record", timeout.Device)
 	}
+	// A request the deadline cut off can still be in its handler.
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.nAdopts < 2 {
 		t.Errorf("adopts = %d, want the adopt retried", f.nAdopts)
 	}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // v1DriftAllowlist names wire fields a live controller returns that the
@@ -183,20 +183,20 @@ var v1DriftProbes = []struct {
 	label string
 	path  string
 	model any
-	seed  func(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) map[string]any
+	seed  func(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) map[string]any
 }{
 	{label: "networkconf", path: "/rest/networkconf", model: &Network{}},
 	{label: "portconf", path: "/rest/portconf", model: &PortProfile{},
-		seed: func(context.Context, *testing.T, *controllertest.Controller, *controllertest.Session) map[string]any {
+		seed: func(context.Context, *testing.T, *livetest.Controller, *livetest.Session) map[string]any {
 			return map[string]any{"name": "drift-probe", "forward": "all", "autoneg": true}
 		}},
 	{label: "firewallgroup", path: "/rest/firewallgroup", model: &FirewallGroup{},
-		seed: func(context.Context, *testing.T, *controllertest.Controller, *controllertest.Session) map[string]any {
+		seed: func(context.Context, *testing.T, *livetest.Controller, *livetest.Session) map[string]any {
 			return map[string]any{"name": "drift-probe", "group_type": "address-group",
 				"group_members": []string{"10.0.0.1"}}
 		}},
 	{label: "wlanconf", path: "/rest/wlanconf", model: &WLAN{},
-		seed: func(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) map[string]any {
+		seed: func(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) map[string]any {
 			return map[string]any{
 				"name": "drift-probe", "enabled": true, "security": "wpapsk",
 				"x_passphrase": "probe-passphrase", "wpa_mode": "wpa2", "wpa_enc": "ccmp",
@@ -209,8 +209,8 @@ var v1DriftProbes = []struct {
 	// AdoptGateway skips on targets that cannot herd devices (UOS, no
 	// herder binary).
 	{label: "device", path: "/stat/device", model: &Device{},
-		seed: func(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) map[string]any {
-			controllertest.AdoptGateway(ctx, t, c, s)
+		seed: func(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) map[string]any {
+			livetest.AdoptGateway(ctx, t, c, s)
 			awaitDeviceStats(ctx, t, c, s)
 			return nil
 		}},
@@ -224,7 +224,7 @@ const deviceStatsTimeout = 3 * time.Minute
 // (system-stats, rx_bytes, lldp_table and the rest): on the seeded 11.0.104
 // lane a read straight after adoption carried none of them, and the drift
 // check read their absence as the controller having stopped reporting them.
-func awaitDeviceStats(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) {
+func awaitDeviceStats(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) {
 	t.Helper()
 	deadline := time.Now().Add(deviceStatsTimeout)
 	for {
@@ -268,7 +268,7 @@ func firstDataList(body any) any {
 // from the wire is ordinary: an option nobody set is simply absent. A wire
 // field missing from the schema is the discovery.
 func TestIntegrationV1Drift(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 20*time.Minute)
 
 	seen := map[string]bool{}
 	compared := 0

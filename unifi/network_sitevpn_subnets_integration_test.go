@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationSiteVPNRemoteSubnets pins the two facts that decide whether
@@ -30,9 +30,9 @@ func TestIntegrationSiteVPNRemoteSubnets(t *testing.T) {
 		t.Skip("mutating probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.HarnessBoot()+15*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.HarnessBoot()+15*time.Minute)
 	defer cancel()
-	c := controllertest.StartForHarness(ctx, t)
+	c := livetest.StartForHarness(ctx, t)
 	client := harnessClient(ctx, t, c)
 
 	base := func(name, peer string) *Network {
@@ -59,7 +59,7 @@ func TestIntegrationSiteVPNRemoteSubnets(t *testing.T) {
 		// controller accepts only one the site owns: a static WAN's wan_ip.
 		// Older releases take the network without one, and a static WAN
 		// changes nothing there.
-		wan, err := ensureStaticWAN(ctx, t, c.NewSession(ctx, t), c.Site)
+		wan, err := ensureStaticWAN(ctx, t, livetest.SessionFor(ctx, t, c), c.Site)
 		if err != nil {
 			t.Fatalf("seed a static WAN for the tunnel's local address: %v", err)
 		}

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationV2EnumsMatchTheController checks the enum constants the
@@ -30,7 +30,7 @@ import (
 // any site-state validation, so none of these probes needs seeding: a bare
 // controller answers them all.
 func TestIntegrationV2EnumsMatchTheController(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 
 	// Ask the controller to name an enum's constants by handing it one it
@@ -164,7 +164,7 @@ func TestIntegrationV2EnumsMatchTheController(t *testing.T) {
 // case is also the proof the write path exists: the value must survive a
 // create and read back verbatim.
 func TestIntegrationV2NatIidFormat(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
 	if wanID == "" {

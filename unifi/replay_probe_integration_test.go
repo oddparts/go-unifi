@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -33,7 +33,7 @@ import (
 //     and compare what each left -- the idempotency the retry policy
 //     leans on.
 func TestIntegrationWriteReplay(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 

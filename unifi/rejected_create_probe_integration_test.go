@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // rejectedCreateProbe is one endpoint and a create the controller rejects,
@@ -85,7 +85,7 @@ func rejectedCreateProbes(site string) []rejectedCreateProbe {
 // FirewallZone create is that case (rejected 404, stored), while the v1
 // validation rejection and the v2 unhandled 500 store nothing.
 func TestIntegrationRejectedCreatePersistence(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 

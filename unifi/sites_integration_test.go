@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // harnessClient builds the real client against the disposable controller,
 // so a test can drive a public method end to end rather than only the raw
 // request it is expected to make.
-func harnessClient(ctx context.Context, t *testing.T, c *controllertest.Controller) *ApiClient {
+func harnessClient(ctx context.Context, t *testing.T, c *livetest.Controller) *ApiClient {
 	t.Helper()
 	cfg := &Config{
 		BaseURL:       c.BaseURL,
@@ -45,9 +45,9 @@ func TestIntegrationUpdateSite(t *testing.T) {
 		t.Skip("mutating probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.HarnessBoot()+10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.HarnessBoot()+10*time.Minute)
 	defer cancel()
-	c := controllertest.StartForHarness(ctx, t)
+	c := livetest.StartForHarness(ctx, t)
 	client := harnessClient(ctx, t, c)
 
 	before, err := client.GetSiteByName(ctx, c.Site)

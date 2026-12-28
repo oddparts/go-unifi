@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationNetworkRoundTrip checks that decoding a controller's own
@@ -46,7 +46,7 @@ import (
 // field the encoder cannot express still gets set on the object and the
 // round trip has something to lose.
 func TestIntegrationNetworkRoundTrip(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	known := map[string]bool{}
 	for _, w := range networkWireNames(t) {

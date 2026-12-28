@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationClearingThroughTheClient asks whether a caller holding this
@@ -52,7 +52,7 @@ import (
 // This one adds the fields that are not: three of the four here are plain
 // strings, and their clear goes through the masked write instead.
 func TestIntegrationClearingThroughTheClient(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	client := harnessClient(ctx, t, c)
 
 	// domain_name is a *string, so the encoder can tell "the caller wants it
@@ -311,7 +311,7 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 func storedReader(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	site, collection, id string,
 ) func() map[string]any {
 	t.Helper()
@@ -331,7 +331,7 @@ func storedReader(
 func networkReader(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	site, id string,
 ) func() map[string]any {
 	t.Helper()

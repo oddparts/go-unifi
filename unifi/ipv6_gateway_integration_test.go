@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationIPV6InterfaceTypeWithGateway settles whether the encoder
@@ -34,9 +34,9 @@ import (
 // with a gateway adopted, since a documentation prefix is not deployable.
 // It was not needed: absent versus "none" answers the question on its own.
 func TestIntegrationIPV6InterfaceTypeWithGateway(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 
-	gw := controllertest.AdoptGateway(ctx, t, c, s)
+	gw := livetest.AdoptGateway(ctx, t, c, s)
 	t.Logf("adopted gateway %s (%s) state=%v", gw.MAC, gw.Model, gw.State)
 
 	// A gateway needs a WAN before it can deploy anything downstream.

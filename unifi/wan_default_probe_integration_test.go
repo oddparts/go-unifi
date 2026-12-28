@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationDefaultWANNetworkIdentity measures what actually marks one
@@ -38,7 +38,7 @@ import (
 //     it, so a human can check whether any OTHER field (attr_no_delete,
 //     attr_hidden_id, ...) also marks default-WAN status.
 func TestIntegrationDefaultWANNetworkIdentity(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	site := c.Site
 
 	// Step 1: wan_networkgroup omitted entirely. Each attempt below gets its
@@ -98,7 +98,7 @@ func TestIntegrationDefaultWANNetworkIdentity(t *testing.T) {
 // string omits the key entirely rather than sending it as ""). It does not
 // assert on the result: callers decide what a given status means for the
 // fact under measurement.
-func attemptStaticWANGroup(ctx context.Context, s *controllertest.Session, site, name string, octet int, group string) (int, any) {
+func attemptStaticWANGroup(ctx context.Context, s *livetest.Session, site, name string, octet int, group string) (int, any) {
 	base := fmt.Sprintf("203.0.%d.", octet)
 	doc := map[string]any{
 		"name":                  name,

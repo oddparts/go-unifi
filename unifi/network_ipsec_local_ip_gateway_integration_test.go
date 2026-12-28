@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationGatewayIPSecLocalIP measures whether an adopted gateway is a
@@ -41,13 +41,13 @@ func TestIntegrationGatewayIPSecLocalIP(t *testing.T) {
 		t.Skip("mutating probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.StandaloneBoot+20*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.StandaloneBoot+20*time.Minute)
 	defer cancel()
 
-	c := controllertest.Start(ctx, t)
-	s := c.NewSession(ctx, t)
+	c := livetest.Start(ctx, t)
+	s := livetest.SessionFor(ctx, t, c)
 
-	d := controllertest.AdoptGateway(ctx, t, c, s)
+	d := livetest.AdoptGateway(ctx, t, c, s)
 	t.Logf("gateway adopted: mac=%s model=%q type=%q state=%d adopted=%v", d.MAC, d.Model, d.Type, d.State, d.Adopted)
 
 	// Everything the site could offer as a local IP, before any of it is used.
@@ -154,7 +154,7 @@ func ipsecInterfaceForSlot(slot string) string {
 // wan1..wan9 sub-documents, keyed by slot. Those keys are the device-side
 // half of the controller's recognized local-IP set; a device that informs an
 // uplink without them contributes nothing to it.
-func gatewayWANAddresses(ctx context.Context, t *testing.T, s *controllertest.Session, site, mac string) map[string]string {
+func gatewayWANAddresses(ctx context.Context, t *testing.T, s *livetest.Session, site, mac string) map[string]string {
 	t.Helper()
 
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device")

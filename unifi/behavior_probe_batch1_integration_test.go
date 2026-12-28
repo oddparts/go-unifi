@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -44,7 +44,7 @@ func lanHostIP(t *testing.T, cidr string, host byte) string {
 // real, adopted AP, which this probe measures by herding and adopting one
 // rather than leaving the branch unmeasured.
 func TestIntegrationAPGroupWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	path := "/v2/api/site/" + c.Site + "/apgroups"
@@ -166,12 +166,12 @@ func TestIntegrationAPGroupWriteContract(t *testing.T) {
 	// The for_wlanconf=true branch: real per findings, but only measurable
 	// with an adopted AP on the site. Herd and adopt a U7PRO so this branch
 	// is asserted rather than left as a documented gap.
-	devices := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "U7PRO"})
+	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "U7PRO"})
 	if len(devices) != 1 {
 		t.Log("no emulated AP available on this target; for_wlanconf=true stays unmeasured " +
 			"(nothing here contradicts the base-branch contract above)")
 	} else {
-		adopted := c.AdoptDevice(ctx, t, s, devices[0].MAC)
+		adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
 		if status, body, created := post(map[string]any{
 			"name": "apgroup-wlanconf-ok", "for_wlanconf": true, "device_macs": []any{adopted.MAC},
@@ -224,7 +224,7 @@ func TestIntegrationAPGroupWriteContract(t *testing.T) {
 // Each branch is swept in isolation rather than from one body carrying every
 // flag true, which would confound the three rules into one flat list.
 func TestIntegrationClientWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	path := "/api/s/" + c.Site + "/rest/user"
@@ -429,7 +429,7 @@ func TestIntegrationClientWriteContract(t *testing.T) {
 // (api/s/{site}/rest/usergroup): three scalar fields, all optional on
 // create, a merging PUT.
 func TestIntegrationClientGroupWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -459,7 +459,7 @@ func TestIntegrationClientGroupWriteContract(t *testing.T) {
 // controller default is false and a seeding trap would make a re-defaulted
 // value unreadable as a clear.
 func TestIntegrationDpiAppWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -519,7 +519,7 @@ func TestIntegrationDpiAppWriteContract(t *testing.T) {
 // documents, so this seeds one live rather than trusting an opaque id
 // string.
 func TestIntegrationDpiGroupWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	appPath := "/api/s/" + c.Site + "/rest/dpiapp"
@@ -557,7 +557,7 @@ func TestIntegrationDpiGroupWriteContract(t *testing.T) {
 // TestIntegrationHotspotOpWriteContract measures the hotspot operator
 // (api/s/{site}/rest/hotspotop): three scalar fields, all optional.
 func TestIntegrationHotspotOpWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{

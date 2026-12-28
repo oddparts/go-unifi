@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationDevicePortOverridePreference measures the last of the
@@ -27,9 +27,9 @@ import (
 // The mode is per element. Each override carries its own, governing that
 // port, which is why the preference table addresses it relatively.
 func TestIntegrationDevicePortOverridePreference(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 20*time.Minute)
 
-	device := controllertest.AdoptGateway(ctx, t, c, s)
+	device := livetest.AdoptGateway(ctx, t, c, s)
 
 	// The harness identifies a device by MAC; the REST collection wants the
 	// controller's own id.
@@ -209,7 +209,7 @@ func firstPortOverrideMode(device map[string]any) string {
 }
 
 // deviceIDForMAC resolves an adopted device's controller id.
-func deviceIDForMAC(ctx context.Context, t *testing.T, s *controllertest.Session, site, mac string) string {
+func deviceIDForMAC(ctx context.Context, t *testing.T, s *livetest.Session, site, mac string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device")
 	if err != nil || status != 200 {

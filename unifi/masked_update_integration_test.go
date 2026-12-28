@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 
@@ -18,7 +18,7 @@ import (
 // Measured on ntp, mgmt and radius when the method was written; ntp is the
 // one pinned here because every field is a scalar with an obvious non-default.
 func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	seed := map[string]any{
 		"key": "ntp", "setting_preference": "manual",
@@ -65,7 +65,7 @@ func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
 // nothing is stored, so the mask can only be honoured by writing the whole
 // peer back. The second half proves the method does exactly that.
 func TestIntegrationWireGuardPeerPartialWriteRejected(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", map[string]any{
 		"name": "masked-wg", "purpose": PurposeUserVPN, "enabled": true,

@@ -1,6 +1,6 @@
 //go:build integration
 
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"oddparts.dev/unifi-containers/testkit"
 )
 
 // TestIntegrationSharedSitesAreIsolated is what shared mode rests on: a probe
@@ -30,13 +32,12 @@ func TestIntegrationSharedSitesAreIsolated(t *testing.T) {
 	if strings.EqualFold(os.Getenv("UNIFI_TEST_HARNESS"), "uos") {
 		t.Skip("UniFi OS in network-direct mode never grants a site created after login to the session, even after logging in again")
 	}
-	t.Setenv(sharedEnv, "1")
-	c, s := sharedController(t)
+	t.Setenv(testkit.SharedEnv, "1")
+	c, s := sharedSite(t)
+	other, _ := sharedSite(t)
+	a, b := c.Site, other.Site
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-
-	a := freshSite(ctx, t, s)
-	b := freshSite(ctx, t, s)
 
 	reads := []string{
 		"/api/s/%s/get/setting",

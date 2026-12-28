@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // These probes measure the write rules a Terraform provider hit on Network
@@ -31,7 +31,7 @@ import (
 // It records what each create stores, so a consumer can fill the field only
 // where the running release needs it.
 func TestIntegrationWANLoadBalanceOnCreate(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 
 	cases := []struct {
@@ -105,7 +105,7 @@ func TestIntegrationWANLoadBalanceOnCreate(t *testing.T) {
 // provider sends (enabled and network_ids only), one naming querier_mode
 // OFF, and PRIMARY_AND_FAILOVER without a primary querier.
 func TestIntegrationIgmpSnoopingQuerier(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	getPath := "/api/s/" + c.Site + "/get/setting/igmp_snooping"
 	putPath := "/api/s/" + c.Site + "/set/setting/igmp_snooping"
@@ -189,7 +189,7 @@ func TestIntegrationIgmpSnoopingQuerier(t *testing.T) {
 // TestIntegrationLocaleWrite measures whether the locale setting accepts a
 // timezone write, and whether its read carries attr_no_edit.
 func TestIntegrationLocaleWrite(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	getPath := "/api/s/" + c.Site + "/get/setting/locale"
 	putPath := "/api/s/" + c.Site + "/set/setting/locale"
@@ -253,7 +253,7 @@ func TestIntegrationLocaleWrite(t *testing.T) {
 // IPsec site-to-site create needs as its local address: none, "any", an
 // address the site does not own, and the site's own static WAN address.
 func TestIntegrationSiteVPNDynamicRoutingLocalIP(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 
 	wan, err := ensureStaticWAN(ctx, t, s, c.Site)
@@ -372,7 +372,7 @@ func TestIntegrationSiteVPNDynamicRoutingLocalIP(t *testing.T) {
 // on a site with no gateway, which decides whether a consumer can expect an
 // error or a document.
 func TestIntegrationBGPConfigServed(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/bgp/config"
 
@@ -397,7 +397,7 @@ func TestIntegrationBGPConfigServed(t *testing.T) {
 // distinct explicit indexes, and the site's rules before any of them, to see
 // whether the site starts with some.
 func TestIntegrationNatCreateCollision(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/nat"
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
@@ -473,7 +473,7 @@ func TestIntegrationNatCreateCollision(t *testing.T) {
 }
 
 // firstCorporateNetworkID returns the site's first corporate network.
-func firstCorporateNetworkID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func firstCorporateNetworkID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	nets, err := listNetworks(ctx, s, site)
 	if err != nil {
@@ -496,7 +496,7 @@ func firstCorporateNetworkID(ctx context.Context, t *testing.T, s *controllertes
 // [0-9]+, was written by hand, so a consumer that allocates indexes needs
 // the measured range instead.
 func TestIntegrationNatRuleIndexRange(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/nat"
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
@@ -692,7 +692,7 @@ func TestIntegrationNatRuleIndexRange(t *testing.T) {
 // omitted index is never assigned into the running release's artifact. An
 // edge is recorded only when it was stored as written and its neighbour
 // outside was measured and refused; anything less is not an edge.
-func recordNatRuleIndex(t *testing.T, ctx context.Context, s *controllertest.Session, site, running string,
+func recordNatRuleIndex(t *testing.T, ctx context.Context, s *livetest.Session, site, running string,
 	accepted map[int64]bool, neverAssigned bool,
 ) {
 	t.Helper()
@@ -736,7 +736,7 @@ func recordNatRuleIndex(t *testing.T, ctx context.Context, s *controllertest.Ses
 // left at or set to PRIMARY_AND_FAILOVER. A release that stored those
 // writes records the branch with nothing required, so "not required" reads
 // as measured rather than missing. An unset default is recorded as "".
-func recordIgmpQuerier(t *testing.T, ctx context.Context, s *controllertest.Session, site, running string,
+func recordIgmpQuerier(t *testing.T, ctx context.Context, s *livetest.Session, site, running string,
 	original map[string]any, requiresPrimary bool,
 ) {
 	t.Helper()
@@ -767,7 +767,7 @@ func recordIgmpQuerier(t *testing.T, ctx context.Context, s *controllertest.Sess
 
 // corporateSubnet returns the site's first corporate network's ip_subnet,
 // the LAN gateway address with its prefix length.
-func corporateSubnet(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func corporateSubnet(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	nets, err := listNetworks(ctx, s, site)
 	if err != nil {
@@ -790,7 +790,7 @@ func corporateSubnet(ctx context.Context, t *testing.T, s *controllertest.Sessio
 // reports udapi_version and the UNIFI_UDAPI_CAP_ROUTES_BGP bit (1<<22), as
 // the real one does on firmware 4.1.8 and later.
 func TestIntegrationBGPConfigGate(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 20*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/bgp/config"
 	write := func() string {
@@ -806,7 +806,7 @@ func TestIntegrationBGPConfigGate(t *testing.T) {
 
 	got := map[string]string{"POST with no gateway": write()}
 
-	device := controllertest.AdoptGateway(ctx, t, c, s)
+	device := livetest.AdoptGateway(ctx, t, c, s)
 	caps := storedUdapiCaps(ctx, t, s, c.Site, device.MAC)
 	got["gateway udapi_caps routing bit"] = fmt.Sprint(caps&(1<<22) != 0)
 	got["POST with the gateway adopted"] = write()
@@ -852,7 +852,7 @@ func TestIntegrationBGPConfigGate(t *testing.T) {
 // storedUdapiCaps waits for the controller to store an adopted device's
 // udapi_caps and returns it. The capability set lands with an inform after
 // adoption, so an immediate read can show none.
-func storedUdapiCaps(ctx context.Context, t *testing.T, s *controllertest.Session, site, mac string) int64 {
+func storedUdapiCaps(ctx context.Context, t *testing.T, s *livetest.Session, site, mac string) int64 {
 	t.Helper()
 	deadline := time.Now().Add(3 * time.Minute)
 	for {
@@ -877,7 +877,7 @@ func storedUdapiCaps(ctx context.Context, t *testing.T, s *controllertest.Sessio
 
 // secondStaticWAN seeds a static WAN in slot WAN2 on its own /24 and returns
 // its stored address and interface spelling.
-func secondStaticWAN(ctx context.Context, t *testing.T, s *controllertest.Session, site string) staticWANInfo {
+func secondStaticWAN(ctx context.Context, t *testing.T, s *livetest.Session, site string) staticWANInfo {
 	t.Helper()
 	status, body := attemptStaticWANGroup(ctx, s, site, "dynroute-wan2", 150, "WAN2")
 	if status/100 != 2 {

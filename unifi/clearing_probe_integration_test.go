@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationClearingSemantics answers the question the empty-string rule
@@ -61,7 +61,7 @@ import (
 // default user group and EMPTY-REPLACED-default from any other, because ""
 // silently reassigns the WLAN to the default group.
 func TestIntegrationClearingSemantics(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	setSiteRadiusEnabled(ctx, t, s, c.Site, true)
 
@@ -220,7 +220,7 @@ func TestIntegrationClearingSemantics(t *testing.T) {
 func clearingProbeDefaults(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	collection string,
 	res clearingProbeResource,
 ) (map[string]any, string) {
@@ -333,7 +333,7 @@ type clearingProbeResource struct {
 
 // clearingProbeResources returns one richly-populated seed per resource under
 // test, so there is something for the probe to try clearing.
-func clearingProbeResources(t *testing.T, ctx context.Context, s *controllertest.Session, site string) []clearingProbeResource {
+func clearingProbeResources(t *testing.T, ctx context.Context, s *livetest.Session, site string) []clearingProbeResource {
 	t.Helper()
 
 	// Resolved before the alternates below exist: the stock user group is
@@ -444,7 +444,7 @@ func clearingProbeResources(t *testing.T, ctx context.Context, s *controllertest
 // clearingProbeAltNetwork creates a corporate network nothing else on the site
 // references, so the fields that default to the site's own LAN can be measured
 // from a network the controller would not have chosen.
-func clearingProbeAltNetwork(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func clearingProbeAltNetwork(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	path := "/api/s/" + site + "/rest/networkconf"
 	body, status, err := s.PostJSON(ctx, path, map[string]any{
@@ -464,7 +464,7 @@ func clearingProbeAltNetwork(ctx context.Context, t *testing.T, s *controllertes
 
 // clearingProbeAltUsergroup is clearingProbeAltNetwork for usergroup_id, which
 // defaults to the group every site ships.
-func clearingProbeAltUsergroup(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func clearingProbeAltUsergroup(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	path := "/api/s/" + site + "/rest/usergroup"
 	body, status, err := s.PostJSON(ctx, path, map[string]any{
@@ -485,7 +485,7 @@ func clearingProbeAltUsergroup(ctx context.Context, t *testing.T, s *controllert
 // without one: creating a WLAN with no AP group is api.err.ApGroupMissing, so
 // a sweep that carried on would measure that rejection instead of the field it
 // came to measure. firstAPGroupID has already logged the status it got.
-func requiredAPGroupID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func requiredAPGroupID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	id := firstAPGroupID(ctx, t, s, site)
 	if id == "" {
@@ -494,7 +494,7 @@ func requiredAPGroupID(ctx context.Context, t *testing.T, s *controllertest.Sess
 	return id
 }
 
-func firstObjectID(ctx context.Context, t *testing.T, s *controllertest.Session, site, collection string) string {
+func firstObjectID(ctx context.Context, t *testing.T, s *livetest.Session, site, collection string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/"+collection)
 	if err != nil || status != 200 {

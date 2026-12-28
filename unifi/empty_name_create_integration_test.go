@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationEmptyNameOnCreate measures what a create does with name
@@ -28,7 +28,7 @@ import (
 // The verdicts are "stored" (created, with the name read back alongside),
 // "rejected <code>", or "no-id" (acknowledged and not stored).
 func TestIntegrationEmptyNameOnCreate(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 
 	const (

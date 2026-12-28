@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationFirewallZoneUpdateAfterRead checks the SDK's half of
@@ -36,7 +36,7 @@ import (
 // It sends the marshalled struct over the raw session rather than through
 // ApiClient so the subject is the encoder's bytes, which is where the bug was.
 func TestIntegrationFirewallZoneUpdateAfterRead(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	path := fmt.Sprintf("/v2/api/site/%s/firewall/zone", c.Site)
 
 	// Seed a zone to edit. The POST must be this site's FIRST request to the

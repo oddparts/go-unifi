@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -30,14 +30,14 @@ import (
 // answers a hard 404 -- so this only measures the update side, on a real
 // adopted gateway.
 func TestIntegrationDeviceWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
-	devices := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: controllertest.GatewayModel})
+	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
 		t.Skip("no emulated gateway available for this controller target")
 	}
-	adopted := c.AdoptDevice(ctx, t, s, devices[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
 		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
@@ -172,14 +172,14 @@ func TestIntegrationDeviceWriteContract(t *testing.T) {
 // probe and a replace on the next until the read was retried across a
 // settle window instead of taken once.
 func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
 		t.Skip("no emulated switch available for this controller target")
 	}
-	adopted := c.AdoptDevice(ctx, t, s, emulated[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
 		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
@@ -377,7 +377,7 @@ func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
 // dot1x_ctrl's empty-vs-omit pair is added to the portconf Empty section
 // alongside what a prior probe already measured there.
 func TestIntegrationPortProfileWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	networkID := defaultLANNetworkID(ctx, t, s, c.Site)
@@ -526,7 +526,7 @@ func TestIntegrationPortProfileWriteContract(t *testing.T) {
 // so both are seeded with sentinel values before the empty-vs-omit pass, or
 // a re-defaulted value could not be told from a preserved one.
 func TestIntegrationSettingMgmtWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	getPath := "/api/s/" + c.Site + "/get/setting/mgmt"
@@ -610,7 +610,7 @@ func TestIntegrationSettingMgmtWriteContract(t *testing.T) {
 // create, since a prior finding about this field's write behaviour turned
 // out to depend on layout_preference and not on write order at all.
 func TestIntegrationSettingDashboardWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	getPath := "/api/s/" + c.Site + "/get/setting/dashboard"
@@ -743,7 +743,7 @@ func TestIntegrationSettingDashboardWriteContract(t *testing.T) {
 // optional on both -- add-site with no desc gets the controller's own
 // default, and update-site with no desc key clears it exactly like "" does.
 func TestIntegrationSiteWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	cmdPath := "/api/s/" + c.Site + "/cmd/sitemgr"
@@ -880,7 +880,7 @@ func TestIntegrationSiteWriteContract(t *testing.T) {
 // site is missing entirely -- a caller checking desc after a write needs the
 // site to still exist, and a silent "" for "not found" would be
 // indistinguishable from a genuinely cleared desc.
-func siteDescByID(ctx context.Context, t *testing.T, c *controllertest.Controller, id string) string {
+func siteDescByID(ctx context.Context, t *testing.T, c *livetest.Controller, id string) string {
 	t.Helper()
 	sites, err := harnessClient(ctx, t, c).ListSites(ctx)
 	if err != nil {

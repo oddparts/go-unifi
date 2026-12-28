@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationNetworkMembersGroupCRUD exercises every verb against a live
@@ -28,9 +28,9 @@ func TestIntegrationNetworkMembersGroupCRUD(t *testing.T) {
 		t.Skip("mutating probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.HarnessBoot()+10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.HarnessBoot()+10*time.Minute)
 	defer cancel()
-	c := controllertest.StartForHarness(ctx, t)
+	c := livetest.StartForHarness(ctx, t)
 
 	api := harnessClient(ctx, t, c)
 

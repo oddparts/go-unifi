@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationUpdateDevicePortOverrides drives the keyed overlay against
@@ -21,13 +21,13 @@ import (
 // every other port and every other member of that port -- including members
 // this client does not model, which is why the merge is done on raw JSON.
 func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 25*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 25*time.Minute)
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
 		t.Skip("no emulated switch available for this controller target")
 	}
-	adopted := c.AdoptDevice(ctx, t, s, emulated[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 
 	client := harnessClient(ctx, t, c)
 	device, err := client.GetDeviceByMAC(ctx, c.Site, adopted.MAC)

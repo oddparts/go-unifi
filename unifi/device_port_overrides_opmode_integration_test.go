@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationDevicePortOverridesOpModeSweep measures a provisional claim
@@ -26,19 +26,19 @@ import (
 // out of it, which is the one place "switch, the default" is a deliberate
 // transition rather than an initial value.
 func TestIntegrationDevicePortOverridesOpModeSweep(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
 		t.Skip("no emulated switch available for this controller target")
 	}
-	sw := c.AdoptDevice(ctx, t, s, emulated[0].MAC)
+	sw := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	swID := deviceIDForMAC(ctx, t, s, c.Site, sw.MAC)
 	if swID == "" {
 		t.Skipf("adopted %s but the controller lists no device with that MAC", sw.MAC)
 	}
 
-	gw := controllertest.AdoptGateway(ctx, t, c, s)
+	gw := livetest.AdoptGateway(ctx, t, c, s)
 	gwID := deviceIDForMAC(ctx, t, s, c.Site, gw.MAC)
 	if gwID == "" {
 		t.Skipf("adopted %s but the controller lists no device with that MAC", gw.MAC)

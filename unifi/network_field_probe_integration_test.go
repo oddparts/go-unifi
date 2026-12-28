@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationNetworkFieldProbe classifies every candidate field by
@@ -22,7 +22,7 @@ import (
 //	STRIPPED:  create succeeded, field absent/zero on read-back
 //	REJECTED:  create failed with the field present
 func TestIntegrationNetworkFieldProbe(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	// Record what the site's devices contribute to the controller's set of
 	// recognized local IPs before anything is created. The networkconf
@@ -264,7 +264,7 @@ func jsonText(v any) string {
 	return string(raw)
 }
 
-func firstZoneID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func firstZoneID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/v2/api/site/"+site+"/firewall/zone")
 	if err != nil || status != 200 {
@@ -286,7 +286,7 @@ func firstZoneID(ctx context.Context, t *testing.T, s *controllertest.Session, s
 // candidates (e.g. require_mschapv2, vpn_protocol on l2tp/openvpn-server
 // remote-user-vpn networks) can reference an object the controller actually
 // recognizes instead of a well-formed but nonexistent id.
-func firstRadiusProfileID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func firstRadiusProfileID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/radiusprofile")
 	if err != nil || status != 200 {
@@ -343,7 +343,7 @@ var wanNetworkGroups = []string{"WAN", "WAN2", "WAN3", "WAN4", "WAN5", "WAN6", "
 // ensureStaticWAN creates a static WAN network on the site and returns its
 // stored address. The returned error is the honest signal that the probe's
 // prerequisite is unmet: callers must not record field verdicts against it.
-func ensureStaticWAN(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (staticWANInfo, error) {
+func ensureStaticWAN(ctx context.Context, t *testing.T, s *livetest.Session, site string) (staticWANInfo, error) {
 	t.Helper()
 
 	nets, err := listNetworks(ctx, s, site)
@@ -440,7 +440,7 @@ func ensureStaticWAN(ctx context.Context, t *testing.T, s *controllertest.Sessio
 }
 
 // listNetworks returns the site's networkconf documents.
-func listNetworks(ctx context.Context, s *controllertest.Session, site string) ([]map[string]any, error) {
+func listNetworks(ctx context.Context, s *livetest.Session, site string) ([]map[string]any, error) {
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/networkconf")
 	if err != nil {
 		return nil, err
@@ -469,7 +469,7 @@ func listNetworks(ctx context.Context, s *controllertest.Session, site string) (
 // The _id of what comes back is checked either way. A per-id GET that ignores
 // the id and answers with the whole collection would otherwise hand back some
 // other network's document and have its fields classified as the candidate's.
-func fetchNetwork(ctx context.Context, t *testing.T, s *controllertest.Session, site, id string) map[string]any {
+func fetchNetwork(ctx context.Context, t *testing.T, s *livetest.Session, site, id string) map[string]any {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/networkconf/"+id)
 	if err == nil && status == 200 {
@@ -498,7 +498,7 @@ func fetchNetwork(ctx context.Context, t *testing.T, s *controllertest.Session, 
 // deleteNetwork removes a probe network and reports a failure to do so. A
 // leaked site-vpn network collides with the next candidate on peer IP
 // (api.err.IpsecPeerIpOverlapped), which would masquerade as a field verdict.
-func deleteNetwork(ctx context.Context, t *testing.T, s *controllertest.Session, site, id string) {
+func deleteNetwork(ctx context.Context, t *testing.T, s *livetest.Session, site, id string) {
 	t.Helper()
 	body, status, err := s.DeleteJSON(ctx, "/api/s/"+site+"/rest/networkconf/"+id)
 	if err != nil || status != 200 {
@@ -511,7 +511,7 @@ func deleteNetwork(ctx context.Context, t *testing.T, s *controllertest.Session,
 // ipsec_local_ip check, so whether an adopted gateway supplies one decides
 // whether hardware is a second route past api.err.UnrecognizedLocalIp.
 // Measuring beats inferring it from the emulator's inform payload.
-func logDeviceWANSlots(ctx context.Context, t *testing.T, s *controllertest.Session, site string) {
+func logDeviceWANSlots(ctx context.Context, t *testing.T, s *livetest.Session, site string) {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device")
 	if err != nil || status != 200 {

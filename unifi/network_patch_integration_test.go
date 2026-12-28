@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // A guarded network rejects a write that names no dhcpd_ip_1; a patch names
 // only what it changes, so this asks whether the stored slot satisfies that.
 func TestIntegrationPatchGuardedNetwork(t *testing.T) {
-	ctx, c, _ := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, _ := livetest.MutatingHarness(t, 10*time.Minute)
 
 	const trusted = "10.98.93.2"
 	api := harnessClient(ctx, t, c)

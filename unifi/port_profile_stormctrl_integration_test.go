@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // stormctrlCase is one storm-control payload: whether a level, a rate, or
@@ -61,7 +61,7 @@ var networkStormctrlRules = []stormctrlCase{
 // with -v: the log lines are the point, since what the table should say is
 // exactly what this measures.
 func TestIntegrationPortProfileStormctrlRules(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	for i, tc := range networkStormctrlRules {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1,10 +1,9 @@
 //go:build integration
 
-package controllertest
+package livetest
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -34,21 +33,20 @@ func TestIntegrationSeededUOSSurvivesRestart(t *testing.T) {
 	defer cancel()
 
 	c := StartUOSSeeded(ctx, t)
-	if err := c.container.Stop(ctx, &stop); err != nil {
+	key := c.APIKey
+	if err := c.Container.Stop(ctx, &stop); err != nil {
 		t.Fatalf("stop console: %v", err)
 	}
-	if err := c.container.Start(ctx); err != nil {
-		// Start re-runs the health wait, which the stale probe result above
-		// can fail. The API check below is the verdict either way.
+	if err := c.Container.Start(ctx); err != nil {
 		t.Logf("start console: %v (checking the API directly)", err)
 	}
-
 	// The host port is ephemeral and may move across a restart.
-	host, port := mappedHostPort(ctx, t, c.container, uosConsolePort)
-	root := fmt.Sprintf("https://%s:%s", host, port)
-	s := NewSession(root + uosNetworkPrefix)
-	s.rootURL = root
-	s.apiKey = c.APIKey
+	if err := c.Refresh(ctx); err != nil {
+		t.Fatalf("console after restart: %v", err)
+	}
+	s := NewSession(c.BaseURL)
+	s.rootURL = c.RootURL
+	s.apiKey = key
 
 	deadline := time.Now().Add(10 * time.Minute)
 	for {
@@ -62,7 +60,7 @@ func TestIntegrationSeededUOSSurvivesRestart(t *testing.T) {
 		time.Sleep(5 * time.Second)
 	}
 
-	code, out, err := c.container.Exec(ctx, []string{"touch", "/etc/.restart-rw-probe"})
+	code, out, err := c.Container.Exec(ctx, []string{"touch", "/etc/.restart-rw-probe"})
 	if err != nil || code != 0 {
 		var msg []byte
 		if out != nil {

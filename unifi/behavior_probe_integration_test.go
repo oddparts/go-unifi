@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -70,7 +70,7 @@ import (
 // rather than coercion), re-reads, and records every field the controller
 // refused to store verbatim.
 func TestIntegrationCoercionFloors(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -292,7 +292,7 @@ func renderStoredValue(v any) string {
 // owns the artifact entry outright: two probes replacing the same key would
 // each erase the other's measured facts.
 func TestIntegrationWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -349,7 +349,7 @@ func TestIntegrationWriteContract(t *testing.T) {
 // that rather than trusting it, and asserts the collection POST is still
 // 405 so a controller that grows one is noticed instead of silently
 // leaving the generated client on the longer path.
-func measureContentFilteringContract(ctx context.Context, t *testing.T, s *controllertest.Session, site string) behavior.WriteContract {
+func measureContentFilteringContract(ctx context.Context, t *testing.T, s *livetest.Session, site string) behavior.WriteContract {
 	t.Helper()
 
 	const (
@@ -495,7 +495,7 @@ const probeUnknownKey = "go_unifi_unknown_probe_key"
 // answering 200 would prove no more than a v1 one does, and the
 // required-on-create sweeps that read a 200 as "the field is optional" would
 // be reading a stripped payload instead of an accepted one.
-func unknownKeyRejected(ctx context.Context, t *testing.T, s *controllertest.Session, path string, doc map[string]any) {
+func unknownKeyRejected(ctx context.Context, t *testing.T, s *livetest.Session, path string, doc map[string]any) {
 	t.Helper()
 	payload := clone(doc)
 	payload[probeUnknownKey] = "x"
@@ -525,7 +525,7 @@ func unknownKeyRejected(ctx context.Context, t *testing.T, s *controllertest.Ses
 // body carrying an unrecognised key and stores the document without it. That
 // is why a v1 probe cannot read a 200 as "the controller took what I sent"
 // and has to compare the re-read against what it asked for.
-func unknownKeyStripped(ctx context.Context, t *testing.T, s *controllertest.Session, path string, doc map[string]any) {
+func unknownKeyStripped(ctx context.Context, t *testing.T, s *livetest.Session, path string, doc map[string]any) {
 	t.Helper()
 	payload := clone(doc)
 	payload[probeUnknownKey] = "x"
@@ -556,7 +556,7 @@ func unknownKeyStripped(ctx context.Context, t *testing.T, s *controllertest.Ses
 // of the fields the struct marks optional are actually load-bearing: the
 // controller answers a create missing them with an error (an unhandled 500,
 // measured), so they belong in RequiredOnCreate.
-func measureNatContract(ctx context.Context, t *testing.T, s *controllertest.Session, site string) behavior.WriteContract {
+func measureNatContract(ctx context.Context, t *testing.T, s *livetest.Session, site string) behavior.WriteContract {
 	t.Helper()
 
 	wanID := ensureWANNetwork(ctx, t, s, site)
@@ -629,7 +629,7 @@ func measureNatContract(ctx context.Context, t *testing.T, s *controllertest.Ses
 // create cannot omit. The jar marks source.zone_id and destination.zone_id
 // @NotNull on the write DTO; only what the controller actually rejects is
 // recorded, spelled by dotted path.
-func measureFirewallPolicyContract(ctx context.Context, t *testing.T, s *controllertest.Session, site string) behavior.WriteContract {
+func measureFirewallPolicyContract(ctx context.Context, t *testing.T, s *livetest.Session, site string) behavior.WriteContract {
 	t.Helper()
 
 	src, dst := firewallZonePair(ctx, t, s, site)
@@ -744,7 +744,7 @@ func compareWriteContract(t *testing.T, resource string, pinned map[string]behav
 // directly. The paid branch is measured and NOT recorded: see the loud log
 // below and the comment on paidHotspotPackage.
 func TestIntegrationHotspotPackageWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -952,7 +952,7 @@ func TestIntegrationHotspotPackageWriteContract(t *testing.T) {
 // one anyway would publish a shape nothing here observed the controller
 // accept, so the probe logs what it saw and the artifact stays silent about
 // paid packages.
-func paidHotspotPackage(ctx context.Context, t *testing.T, s *controllertest.Session, path string) {
+func paidHotspotPackage(ctx context.Context, t *testing.T, s *livetest.Session, path string) {
 	t.Helper()
 	paid := map[string]any{
 		"name": "hotspot-package-paid-probe", "amount": 5.0,
@@ -995,7 +995,7 @@ func paidHotspotPackage(ctx context.Context, t *testing.T, s *controllertest.Ses
 // min_items, a distinct fact from required_on_create, which can only say
 // whether the key may be omitted at all.
 func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -1170,15 +1170,15 @@ func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
 // it as discarded would tell the encoder to stop sending a field the
 // controller does keep.
 func TestIntegrationDevicePortOverridesDiscard(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
 		t.Skip("no emulated switch available for this controller target")
 	}
-	adopted := c.AdoptDevice(ctx, t, s, emulated[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
@@ -1317,7 +1317,7 @@ func TestIntegrationDevicePortOverridesDiscard(t *testing.T) {
 // whole list or only its head, so it cannot tell "kept" from "kept the
 // first element" -- the same requirement portconf's tagged_networkconf_ids
 // measurement named. Two ids can.
-func taggedNetworkProbeIDs(ctx context.Context, t *testing.T, s *controllertest.Session, site string) []string {
+func taggedNetworkProbeIDs(ctx context.Context, t *testing.T, s *livetest.Session, site string) []string {
 	t.Helper()
 	nets, err := listNetworks(ctx, s, site)
 	if err != nil {
@@ -1377,15 +1377,15 @@ func taggedNetworkProbeIDs(ctx context.Context, t *testing.T, s *controllertest.
 // would have to do the same, and these two verdicts are what says whether it
 // does.
 func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "U7PRO"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "U7PRO"})
 	if len(emulated) != 1 {
 		t.Skip("no emulated access point available for this controller target")
 	}
-	adopted := c.AdoptDevice(ctx, t, s, emulated[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
 		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
@@ -1736,7 +1736,7 @@ func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
 //     with the rest of the tree: its PUT merges, so leaving a key out preserves
 //     the stored value rather than clearing it.
 func TestIntegrationFirewallGroupWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -1973,7 +1973,7 @@ func TestIntegrationFirewallGroupWriteContract(t *testing.T) {
 func firewallGroupSourceBranches(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	path string,
 	base func(string) map[string]any,
 ) {
@@ -2083,7 +2083,7 @@ func compareEmptySemantics(t *testing.T, section string, pinned, got map[string]
 // matching_target selects which filter list has to be non-empty, and a flat
 // list naming any of them would tell a caller addressing IPs to send domains.
 func TestIntegrationTrafficRouteWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -2379,7 +2379,7 @@ func TestIntegrationTrafficRouteWriteContract(t *testing.T) {
 func trafficRouteMatchingBranches(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	path, wanID, lanID string,
 ) {
 	t.Helper()
@@ -2459,7 +2459,7 @@ func trafficRouteMatchingBranches(
 func trafficRouteBranchRequiredFields(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	path, wanID, lanID string,
 ) {
 	t.Helper()
@@ -2549,7 +2549,7 @@ func trafficRouteBranchRequiredFields(
 func trafficRouteEmptyTargetKeys(
 	ctx context.Context,
 	t *testing.T,
-	s *controllertest.Session,
+	s *livetest.Session,
 	path, wanID, lanID string,
 ) {
 	t.Helper()
@@ -2646,7 +2646,7 @@ func trafficRouteEmptyTargetKeys(
 // always rewrites this", which is false and would tell a caller to stop
 // sending a value the controller does honour. It is asserted below instead.
 func TestIntegrationPortForwardWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -2804,7 +2804,7 @@ func TestIntegrationPortForwardWriteContract(t *testing.T) {
 // only way to get a value into src_firewall_group_id, and a rule naming a
 // well-formed but nonexistent id measures the rejection rather than the
 // field.
-func portForwardSourceGroup(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func portForwardSourceGroup(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	groups := "/api/s/" + site + "/rest/firewallgroup"
 	body, status, err := s.PostJSON(ctx, groups, map[string]any{
@@ -2826,7 +2826,7 @@ func portForwardSourceGroup(ctx context.Context, t *testing.T, s *controllertest
 // caller already created: the read the generated client uses, and the write
 // it uses. Neither had ever been exercised.
 func measurePortForwardUpdate(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path, id string, stored map[string]any,
+	ctx context.Context, t *testing.T, s *livetest.Session, path, id string, stored map[string]any,
 ) (verb, rel string) {
 	t.Helper()
 	edited := clone(stored)
@@ -2853,7 +2853,7 @@ func measurePortForwardUpdate(
 // one-at-a-time sweep cannot see an at-least-one-of rule, because every
 // other field is still there to satisfy it.
 func portForwardRequiredOnCreate(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path string,
+	ctx context.Context, t *testing.T, s *livetest.Session, path string,
 	base func(string, string) map[string]any,
 	post func(map[string]any) (int, any, string),
 	read func(string) map[string]any,
@@ -2963,7 +2963,7 @@ func portForwardRequiredOnCreate(
 // map can express: a rule limiting by address must carry one, and an address
 // in src overrides the limiting type the caller asked for.
 func portForwardSourceLimiting(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path string,
+	ctx context.Context, t *testing.T, s *livetest.Session, path string,
 	base func(string, string) map[string]any,
 	post func(map[string]any) (int, any, string),
 	read func(string) map[string]any,
@@ -3020,7 +3020,7 @@ func portForwardSourceLimiting(
 // below rather than carried over from the collections it was first seen on,
 // so a controller that starts echoing the document is noticed.
 func portForwardClearing(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path, id string,
+	ctx context.Context, t *testing.T, s *livetest.Session, path, id string,
 	stored map[string]any, read func() map[string]any,
 ) map[string]behavior.EmptySemantics {
 	t.Helper()
@@ -3146,7 +3146,7 @@ func portForwardClearing(
 // vanishing from the request rather than turning every write into a
 // rejection.
 func TestIntegrationDNSRecordWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -3353,7 +3353,7 @@ func TestIntegrationDNSRecordWriteContract(t *testing.T) {
 // sets, and refusing to record anything the three disagree about, is what
 // makes the recorded set a fact about static DNS rather than about A records.
 func dnsRecordRequiredOnCreate(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path string,
+	ctx context.Context, t *testing.T, s *livetest.Session, path string,
 	branches []dnsRecordBranch,
 	post func(map[string]any) (int, any, string),
 ) []string {
@@ -3432,7 +3432,7 @@ func dnsRecordTypeNames(branches []dnsRecordBranch) []string {
 }
 
 // dnsRecordByKey returns the id of the record with the given key, or "".
-func dnsRecordByKey(ctx context.Context, t *testing.T, s *controllertest.Session, path, key string) string {
+func dnsRecordByKey(ctx context.Context, t *testing.T, s *livetest.Session, path, key string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, path)
 	if status != 200 {
@@ -3463,7 +3463,7 @@ func dnsRecordByKey(ctx context.Context, t *testing.T, s *controllertest.Session
 // the wire; if zero were refused in these slots, a caller writing an A record
 // through the generated client would be rejected by the controller.
 func dnsRecordTypeParameters(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path string,
+	ctx context.Context, t *testing.T, s *livetest.Session, path string,
 	branches []dnsRecordBranch,
 	post func(map[string]any) (int, any, string),
 ) {
@@ -3525,7 +3525,7 @@ func dnsRecordTypeParameters(
 // what the clearing vocabulary means by empty, and the controller coerces it
 // during binding rather than refusing it.
 func dnsRecordClearing(
-	ctx context.Context, t *testing.T, s *controllertest.Session, path, id string,
+	ctx context.Context, t *testing.T, s *livetest.Session, path, id string,
 	stored map[string]any, read func() map[string]any,
 ) map[string]behavior.EmptySemantics {
 	t.Helper()
@@ -3583,7 +3583,7 @@ func dnsRecordClearing(
 // dhcpd_start while dhcpd_enabled is present, and the second can once it is
 // not. A pass that removes nothing is the answer.
 type createSweep struct {
-	s      *controllertest.Session
+	s      *livetest.Session
 	path   string // the collection, e.g. /api/s/default/rest/networkconf
 	prefix string // name prefix; every attempt gets its own
 	n      int
@@ -3628,7 +3628,7 @@ func (c *createSweep) post(ctx context.Context, t *testing.T, doc map[string]any
 // A v1 rest read of an id that is not there answers HTTP 200 with an empty
 // data array rather than a 404, so presence is the envelope's doing and not
 // the status line's.
-func v1Read(ctx context.Context, t *testing.T, s *controllertest.Session, path, id string) map[string]any {
+func v1Read(ctx context.Context, t *testing.T, s *livetest.Session, path, id string) map[string]any {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, path+"/"+id)
 	if status != 200 {
@@ -3832,7 +3832,7 @@ func sortedWireNames[V any](m map[string]V) []string {
 // the {id} one rather than the collection: an update body carries its own
 // _id, so it could plausibly go either way, and only the controller settles
 // which.
-func v1UpdateContract(ctx context.Context, t *testing.T, s *controllertest.Session, path, relPath string, seed map[string]any) (verb, updatePath string, required []string) {
+func v1UpdateContract(ctx context.Context, t *testing.T, s *livetest.Session, path, relPath string, seed map[string]any) (verb, updatePath string, required []string) {
 	t.Helper()
 
 	body, status, err := s.PostJSON(ctx, path, seed)
@@ -3942,7 +3942,7 @@ func listMinItems(ctx context.Context, t *testing.T, sweep *createSweep, seed ma
 // VLAN nor deleted -- which is what makes the requirement hold on every site
 // rather than only on this one.
 func TestIntegrationNetworkWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 60*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 60*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -4159,7 +4159,7 @@ func networkCreateBranches(radiusProfile string, wan staticWANInfo) []createBran
 // the SDK's Network.MarshalJSON dispatches on Purpose and refuses a value it
 // does not know, so an object created this way -- or by any other client --
 // can be read by the SDK and never written back.
-func networkPurposeless(ctx context.Context, t *testing.T, s *controllertest.Session, path string) {
+func networkPurposeless(ctx context.Context, t *testing.T, s *livetest.Session, path string) {
 	t.Helper()
 	body, status, err := s.PostJSON(ctx, path, map[string]any{
 		"name": "write-contract-no-purpose", "vlan_enabled": true, "vlan": 3903,
@@ -4204,7 +4204,7 @@ func networkPurposeless(ctx context.Context, t *testing.T, s *controllertest.Ses
 //   - the occupant: the site's default LAN is untagged, refuses to be moved
 //     onto a VLAN, and refuses to be deleted. Which is what turns "this
 //     site's untagged slot is taken" into a rule that holds on every site.
-func networkUntaggedSlotIsTaken(ctx context.Context, t *testing.T, s *controllertest.Session, site string) {
+func networkUntaggedSlotIsTaken(ctx context.Context, t *testing.T, s *livetest.Session, site string) {
 	t.Helper()
 	path := "/api/s/" + site + "/rest/networkconf"
 	sweep := &createSweep{s: s, path: path, prefix: "vlan-matrix"}
@@ -4315,7 +4315,7 @@ func networkUntaggedSlotIsTaken(ctx context.Context, t *testing.T, s *controller
 // surprise: a WPA-PSK SSID with no passphrase creates, and so does an SSID
 // with no security and no name.
 func TestIntegrationWLANWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
@@ -4451,7 +4451,7 @@ func wlanCreateBranches(apGroup, radiusProfile string) []createBranch {
 // rather than recorded, for the same reason as the purposeless network: the
 // artifact's required_on_create can say a create was refused and nothing
 // else, and this one was not.
-func wlanPassphraseless(ctx context.Context, t *testing.T, s *controllertest.Session, path, apGroup string) {
+func wlanPassphraseless(ctx context.Context, t *testing.T, s *livetest.Session, path, apGroup string) {
 	t.Helper()
 	body, status, err := s.PostJSON(ctx, path, map[string]any{
 		"name": "write-contract-no-passphrase", "security": "wpapsk",
@@ -4502,7 +4502,7 @@ func wlanPassphraseless(ctx context.Context, t *testing.T, s *controllertest.Ses
 // Reading the list off the controller's definitions rather than naming the
 // types here is the point: a controller that grows a tunnel type puts it in
 // this log on the next run instead of waiting for someone to remember.
-func networkVPNBranchesUnmeasured(ctx context.Context, t *testing.T, s *controllertest.Session, site, radiusProfile string) {
+func networkVPNBranchesUnmeasured(ctx context.Context, t *testing.T, s *livetest.Session, site, radiusProfile string) {
 	t.Helper()
 	path := "/api/s/" + site + "/rest/networkconf"
 	sweep := &createSweep{s: s, path: path, prefix: "vpn-type"}

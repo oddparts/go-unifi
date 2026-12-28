@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationAPGroupRoundTrip checks that an AP group read through the
@@ -27,7 +27,7 @@ import (
 // one that carries the envelope fields, and a group created by the test would
 // not exercise them.
 func TestIntegrationAPGroupRoundTrip(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	api := harnessClient(ctx, t, c)
 

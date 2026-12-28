@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // nullWriteCase is one field the client serializes unconditionally whose zero
@@ -21,7 +21,7 @@ type nullWriteCase struct {
 	// the controller stores it. An empty path means this resource cannot be
 	// exercised on a bare harness, which is reported rather than skipped
 	// silently.
-	prepare func(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (string, map[string]any)
+	prepare func(ctx context.Context, t *testing.T, s *livetest.Session, site string) (string, map[string]any)
 
 	// want is the measured outcome: "accepted" or "rejected". Empty means
 	// unmeasured, and the test reports it rather than passing quietly.
@@ -41,7 +41,7 @@ type nullWriteCase struct {
 // with the rest of the device work in
 // TestIntegrationDevicePortOverridePreference.
 func TestIntegrationNullWrites(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	// A 10.6 site has no zones until it is migrated to the zone-based
 	// firewall, and without them the zone and policy cases had nothing to
@@ -96,7 +96,7 @@ func nullWriteCases(zones map[string]string) []nullWriteCase {
 			// requires attr_hidden_id to be absent and attr_no_delete to be
 			// false, and the default carries both.
 			field: "APGroup.device_macs", wire: "device_macs", want: "rejected",
-			prepare: func(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (string, map[string]any) {
+			prepare: func(ctx context.Context, t *testing.T, s *livetest.Session, site string) (string, map[string]any) {
 				base := "/v2/api/site/" + site + "/apgroups"
 				body, status, err := s.PostJSON(ctx, base, map[string]any{
 					"name": "null-write", "device_macs": []string{},
@@ -132,7 +132,7 @@ func nullWriteCases(zones map[string]string) []nullWriteCase {
 			// ("Cannot invoke Iterable.iterator() because <parameter1> is
 			// null"), which is why the SDK always sends the list.
 			field: "FirewallPolicy.connection_states", wire: "connection_states", want: "rejected",
-			prepare: func(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (string, map[string]any) {
+			prepare: func(ctx context.Context, t *testing.T, s *livetest.Session, site string) (string, map[string]any) {
 				base := "/v2/api/site/" + site + "/firewall-policies"
 				// Internal to external may not create its own respond rule
 				// (api.err.FirewallPolicyCreateRespondTrafficPolicyNotAllowed).
@@ -159,7 +159,7 @@ func nullWriteCases(zones map[string]string) []nullWriteCase {
 			// family -- the controller names the accepted values when a
 			// wrong one is sent, which is how this was found.
 			field: "NetworkMembersGroup.members", wire: "members", want: "rejected",
-			prepare: func(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (string, map[string]any) {
+			prepare: func(ctx context.Context, t *testing.T, s *livetest.Session, site string) (string, map[string]any) {
 				base := "/v2/api/site/" + site + "/network-members-group"
 				body, status, err := s.PostJSON(ctx, base, map[string]any{
 					"name": "null-write", "type": "CLIENTS", "members": []string{},
@@ -185,8 +185,8 @@ func nullWriteCases(zones map[string]string) []nullWriteCase {
 // existingV2Object writes against whatever the controller already has in a v2
 // collection, since these resources are gateway-gated and cannot be created
 // on a bare harness.
-func existingV2Object(collection string) func(context.Context, *testing.T, *controllertest.Session, string) (string, map[string]any) {
-	return func(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (string, map[string]any) {
+func existingV2Object(collection string) func(context.Context, *testing.T, *livetest.Session, string) (string, map[string]any) {
+	return func(ctx context.Context, t *testing.T, s *livetest.Session, site string) (string, map[string]any) {
 		base := "/v2/api/site/" + site + "/" + collection
 		body, status, err := s.GetJSON(ctx, base)
 		if err != nil || status != 200 {
@@ -226,10 +226,10 @@ func clone(m map[string]any) map[string]any {
 // withoutStoredKeys drops keys from the object prepare returns, for a
 // resource whose write refuses fields its read reports.
 func withoutStoredKeys(
-	prepare func(context.Context, *testing.T, *controllertest.Session, string) (string, map[string]any),
+	prepare func(context.Context, *testing.T, *livetest.Session, string) (string, map[string]any),
 	keys []string,
-) func(context.Context, *testing.T, *controllertest.Session, string) (string, map[string]any) {
-	return func(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (string, map[string]any) {
+) func(context.Context, *testing.T, *livetest.Session, string) (string, map[string]any) {
+	return func(ctx context.Context, t *testing.T, s *livetest.Session, site string) (string, map[string]any) {
 		path, stored := prepare(ctx, t, s, site)
 		for _, k := range keys {
 			delete(stored, k)

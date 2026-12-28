@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationSeededUOSZoneMigration runs the zone-based-firewall migration
@@ -58,15 +58,15 @@ func TestIntegrationSeededUOSZoneMigration(t *testing.T) {
 		t.Skip("mutating probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.UOSBoot+25*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.UOSBoot+25*time.Minute)
 	defer cancel()
 
-	c := controllertest.StartUOSSeeded(ctx, t)
+	c := livetest.StartUOSSeeded(ctx, t)
 	// One login for the whole test: UniFi OS rate-limits its login endpoint.
-	s := c.NewSession(ctx, t)
+	s := livetest.SessionFor(ctx, t, c)
 	t.Logf("seeded UOS up at %s (network API %s)", c.RootURL, c.BaseURL)
 
-	d := controllertest.AdoptGateway(ctx, t, c, s)
+	d := livetest.AdoptGateway(ctx, t, c, s)
 	t.Logf("gateway adopted: mac=%s model=%q type=%q state=%d", d.MAC, d.Model, d.Type, d.State)
 
 	// Creates the six default zones and asserts they are actually there.
@@ -149,7 +149,7 @@ func TestIntegrationSeededUOSZoneMigration(t *testing.T) {
 		t.Fatalf("firewall-policies is empty after migrating a site with an adopted %s. "+
 			"The migration created the zones but no policies, so either the predefined policy set moved "+
 			"behind another gate or the migration was deferred to the async task: %s",
-			controllertest.GatewayModel, jsonString(policies))
+			livetest.GatewayModel, jsonString(policies))
 	}
 	t.Logf("migration created %d firewall policies", len(plist))
 }
@@ -192,13 +192,13 @@ func TestIntegrationSeededUOSBgpConfig(t *testing.T) {
 		t.Skip("mutating probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.UOSBoot+25*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.UOSBoot+25*time.Minute)
 	defer cancel()
 
-	c := controllertest.StartUOSSeeded(ctx, t)
-	s := c.NewSession(ctx, t)
+	c := livetest.StartUOSSeeded(ctx, t)
+	s := livetest.SessionFor(ctx, t, c)
 
-	d := controllertest.AdoptGateway(ctx, t, c, s)
+	d := livetest.AdoptGateway(ctx, t, c, s)
 	t.Logf("gateway adopted on seeded UOS: mac=%s model=%q type=%q state=%d", d.MAC, d.Model, d.Type, d.State)
 
 	body, status, err := s.PostJSON(ctx, "/v2/api/site/"+c.Site+"/bgp/config", map[string]any{
@@ -213,7 +213,7 @@ func TestIntegrationSeededUOSBgpConfig(t *testing.T) {
 	if status >= 300 {
 		t.Fatalf("bgp/config POST: HTTP %d %s — the adopted %s no longer clears the BGP capability gate; "+
 			"check that the emulator still reports udapi_caps AND udapi_version",
-			status, jsonString(body), controllertest.GatewayModel)
+			status, jsonString(body), livetest.GatewayModel)
 	}
 	t.Logf("bgp/config accepted: HTTP %d %s", status, jsonString(body))
 

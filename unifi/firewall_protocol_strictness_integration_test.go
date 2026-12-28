@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationFirewallProtocolStrictness measures how strict each firewall
@@ -31,7 +31,7 @@ import (
 // nominal constraint. This pins that, so nobody "finishes the job" later and
 // silently starts rejecting what v1 accepts.
 func TestIntegrationFirewallProtocolStrictness(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 
 	// v2 policies: strict. A name that only matches because a dot is a
 	// wildcard is refused by name.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationFirewallRuleIndexBuckets asks whether the controller
@@ -41,7 +41,7 @@ import (
 // exactly the mistake that made 40 verdicts in this artifact wrong for
 // months.
 func TestIntegrationFirewallRuleIndexBuckets(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	site := c.Site
 	skipWhereNotServed(ctx, t, s, site, "FirewallRule")
 
@@ -111,7 +111,7 @@ func TestIntegrationFirewallRuleIndexBuckets(t *testing.T) {
 	}
 }
 
-func createFirewallRuleRaw(ctx context.Context, s *controllertest.Session, site, ruleset string, index int64) (int, any) {
+func createFirewallRuleRaw(ctx context.Context, s *livetest.Session, site, ruleset string, index int64) (int, any) {
 	doc := map[string]any{
 		"name": "probe-rule-index", "ruleset": ruleset,
 		"rule_index": index, "action": "accept", "protocol": "all", "enabled": true,

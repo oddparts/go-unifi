@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
 	"oddparts.dev/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // enumClassRe pulls the accepted values out of the controller's own
@@ -173,7 +173,7 @@ func checkEnumNames(t *testing.T, release, name, document, path string, listed [
 // enum class and every constant in it, which is the list this compares
 // against.
 func TestIntegrationFirewallPolicyEnumsMatchTheController(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/firewall-policies"
 

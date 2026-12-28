@@ -20,8 +20,8 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
 	"oddparts.dev/go-unifi/internal/fields"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -65,7 +65,7 @@ type probeDeps struct {
 
 // firstAPGroupID resolves the site's default AP group. Every site ships one,
 // and a WLAN cannot be created without naming a real group.
-func firstAPGroupID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func firstAPGroupID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/v2/api/site/"+site+"/apgroups")
 	if err != nil || status != 200 {
@@ -86,7 +86,7 @@ func firstAPGroupID(ctx context.Context, t *testing.T, s *controllertest.Session
 // A demo site ships without one, and adoption does not create it either. The
 // v2 collections reference it, and a request that names nothing is answered
 // with a non-JSON HTTP 500 rather than a rejection.
-func ensureWANNetwork(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func ensureWANNetwork(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+site+"/rest/networkconf", map[string]any{
@@ -112,7 +112,7 @@ func ensureWANNetwork(ctx context.Context, t *testing.T, s *controllertest.Sessi
 // policy's source and destination with. Empty ids mean the controller
 // offered no zones at all; each caller decides whether that is a skip or a
 // failure. Three tests used to carry this block each.
-func firewallZonePair(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (src, dst string) {
+func firewallZonePair(ctx context.Context, t *testing.T, s *livetest.Session, site string) (src, dst string) {
 	t.Helper()
 	for _, name := range []string{"probe-zone-src", "probe-zone-dst"} {
 		s.PostJSON(ctx, "/v2/api/site/"+site+"/firewall/zone", //nolint:errcheck
@@ -198,7 +198,7 @@ func wlanBase(name string, deps probeDeps) map[string]any {
 //
 // It reads the zone collection, so it must not run before a test's own first
 // zone POST on a pre-11 site; see seedFirewallZone.
-func hotspotZoneID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func hotspotZoneID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	return zoneIDByKey(ctx, t, s, site, "hotspot")
 }
@@ -222,7 +222,7 @@ func asGuest(seed map[string]any, hotspotZone string) {
 //
 // Each value stays strict. This picks which measured outcome to hold the
 // controller to; it never accepts either.
-func forRelease[T any](ctx context.Context, t *testing.T, s *controllertest.Session, site string, floor, captured T) T {
+func forRelease[T any](ctx context.Context, t *testing.T, s *livetest.Session, site string, floor, captured T) T {
 	t.Helper()
 	root, capturedVersion := capturedBehaviorVersion(t)
 	running := runningControllerVersion(ctx, t, s, site)
@@ -251,7 +251,7 @@ func statusAsMeasured(got, want int) bool {
 // zoneIDByKey returns the id of the site's built-in zone with zone_key key,
 // or "" on a site that has none. It reads the zone collection, so on a pre-11
 // site it must not run before a test's own first zone POST.
-func zoneIDByKey(ctx context.Context, t *testing.T, s *controllertest.Session, site, key string) string {
+func zoneIDByKey(ctx context.Context, t *testing.T, s *livetest.Session, site, key string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/v2/api/site/"+site+"/firewall/zone")
 	if err != nil || status != 200 {
@@ -337,7 +337,7 @@ func capturedBehaviorVersion(t *testing.T) (root, version string) {
 // runningControllerVersion asks the booted controller what build it actually
 // is, because the artifact must never be written from -- or compared against
 // -- a controller other than the one it names.
-func runningControllerVersion(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func runningControllerVersion(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/sysinfo")
 	if err != nil || status != 200 {
@@ -358,7 +358,7 @@ func runningControllerVersion(ctx context.Context, t *testing.T, s *controllerte
 //
 // The release a probe records for is the running one, whichever artifact
 // that selects, so the second result is the running version too.
-func behaviorGate(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (root, recordAs, running string) {
+func behaviorGate(ctx context.Context, t *testing.T, s *livetest.Session, site string) (root, recordAs, running string) {
 	t.Helper()
 	root, _ = capturedBehaviorVersion(t)
 	running = runningControllerVersion(ctx, t, s, site)
@@ -442,7 +442,7 @@ func v1ErrCode(body any) string {
 
 // defaultLANNetworkID returns the site's stock corporate network, which is
 // what an OSPF area can safely name.
-func defaultLANNetworkID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func defaultLANNetworkID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	nets, err := listNetworks(ctx, s, site)
 	if err != nil {
@@ -460,7 +460,7 @@ func defaultLANNetworkID(ctx context.Context, t *testing.T, s *controllertest.Se
 
 // storedPortOverride reads the stored override entry for one port off
 // stat/device, or nil while none is stored yet.
-func storedPortOverride(ctx context.Context, t *testing.T, s *controllertest.Session, site, mac string, portIdx int) map[string]any {
+func storedPortOverride(ctx context.Context, t *testing.T, s *livetest.Session, site, mac string, portIdx int) map[string]any {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device/"+mac)
 	if err != nil || status != 200 {
@@ -831,7 +831,7 @@ func intValues(pattern string) ([]any, string) {
 // contract. Otherwise it compares against what the artifact recorded, fails
 // when the release used to serve the collection or the reply changed, and
 // stops the test when the recorded outcome repeated.
-func notServed(ctx context.Context, t *testing.T, s *controllertest.Session, site, resource, observed string) {
+func notServed(ctx context.Context, t *testing.T, s *livetest.Session, site, resource, observed string) {
 	t.Helper()
 	root := fields.ModuleRoot()
 	running := runningControllerVersion(ctx, t, s, site)
@@ -864,7 +864,7 @@ func notServed(ctx context.Context, t *testing.T, s *controllertest.Session, sit
 // records the collection as not served. It reads the artifact for the
 // release actually running, so a test that measures firewall rules still
 // runs everywhere they exist.
-func skipWhereNotServed(ctx context.Context, t *testing.T, s *controllertest.Session, site, resource string) {
+func skipWhereNotServed(ctx context.Context, t *testing.T, s *livetest.Session, site, resource string) {
 	t.Helper()
 	root := fields.ModuleRoot()
 	running := runningControllerVersion(ctx, t, s, site)

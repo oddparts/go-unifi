@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // On 10.6.109 and 11.0.104 a firewall policy whose source matching_target is
@@ -88,7 +88,7 @@ var externalSourceBreaksListingFacts = func() map[string]map[string]string {
 }()
 
 func TestIntegrationFirewallPolicyExternalSourceBreaksListing(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	zones := migrateToZoneBasedFirewall(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/firewall-policies"

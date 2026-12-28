@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationUpdateDeviceRadioTable drives the masked radio write against
@@ -28,11 +28,11 @@ import (
 // which replaces on both levels in the same document -- so the two writers
 // differ, and this is what says the difference is real.
 func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 
-	emulated := controllertest.StartDevices(ctx, t, c,
-		controllertest.DeviceRequest{Model: "U7PRO"},
-		controllertest.DeviceRequest{Model: "U6M"},
+	emulated := livetest.StartDevices(ctx, t, c,
+		livetest.DeviceRequest{Model: "U7PRO"},
+		livetest.DeviceRequest{Model: "U6M"},
 	)
 	if len(emulated) != 2 {
 		t.Skip("no emulated access points available for this controller target")
@@ -80,7 +80,7 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 
 	var target *Device
 	for _, e := range emulated {
-		adopted := c.AdoptDevice(ctx, t, s, e.MAC)
+		adopted := livetest.AdoptDevice(ctx, t, c, s, e.MAC)
 		device, err := client.GetDeviceByMAC(ctx, c.Site, adopted.MAC)
 		if err != nil {
 			t.Fatalf("resolve the adopted %s: %v", e.Model, err)

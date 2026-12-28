@@ -6,7 +6,7 @@
 // each field as kept, changed or dropped. This is that, once.
 //
 // It carries no controller-start or session logic; callers pass an already
-// logged-in Session (from internal/controllertest). It is deliberately test-
+// logged-in Session (from internal/livetest). It is deliberately test-
 // and capture-only: nothing in the shipped SDK imports it.
 package probe
 

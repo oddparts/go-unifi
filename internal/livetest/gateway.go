@@ -1,4 +1,4 @@
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -49,5 +49,5 @@ func AdoptGateway(ctx context.Context, t *testing.T, c *Controller, s *Session) 
 	// lives inside its container, and the herder already holds it to the
 	// container contract — a device that died or went unhealthy after ready
 	// ends the run with a failed event, which the fixture reports at cleanup.
-	return c.AdoptDevice(ctx, t, s, mac)
+	return AdoptDevice(ctx, t, c, s, mac)
 }

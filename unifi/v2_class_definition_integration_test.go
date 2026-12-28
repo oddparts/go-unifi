@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // These probes measure what changed when the v2 definitions stopped being
@@ -142,7 +142,7 @@ var v2ClassDroppedFirewallFields = []struct {
 func TestIntegrationV2ClassFieldsStored(t *testing.T) {
 	// About 500 creates, each read back and deleted: every field the
 	// classes declare on a side, on every target whose control stores.
-	ctx, c, s := controllertest.MutatingHarness(t, 45*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 45*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/firewall-policies"
 
@@ -456,7 +456,7 @@ func TestIntegrationV2ClassFieldsStored(t *testing.T) {
 // id for the JSON type it carries. A control rule with the filter set up but
 // no port at all says whether a refusal of both forms is about the port.
 func TestIntegrationV2ClassTypesNat(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/nat"
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
@@ -552,7 +552,7 @@ func TestIntegrationV2ClassTypesNat(t *testing.T) {
 // record is read back from the list (there is no by-id read) for the JSON
 // type of each field.
 func TestIntegrationV2ClassTypesDnsRecord(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/static-dns"
 
@@ -628,7 +628,7 @@ func TestIntegrationV2ClassTypesDnsRecord(t *testing.T) {
 // failed delete stops the test rather than let every later case measure "one
 // already exists".
 func TestIntegrationV2ClassTypesOSPFRouter(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	running := runningControllerVersion(ctx, t, s, c.Site)
 
 	lanID := defaultLANNetworkID(ctx, t, s, c.Site)

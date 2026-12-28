@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // The v2 definitions are read from the controller's classes, which declare
@@ -118,7 +118,7 @@ func measurePorts(t *testing.T, fields []v2PortField) (map[string]string, map[st
 
 // v2CreateRead posts doc to create, finds what was stored in list, deletes
 // it, and returns the verdict and the value at wire.
-func v2CreateRead(ctx context.Context, t *testing.T, s *controllertest.Session, create, list, item string,
+func v2CreateRead(ctx context.Context, t *testing.T, s *livetest.Session, create, list, item string,
 	doc map[string]any, wire string,
 ) (string, any) {
 	t.Helper()
@@ -152,7 +152,7 @@ func v2CreateRead(ctx context.Context, t *testing.T, s *controllertest.Session, 
 // strings), the DNS SRV record's port, the traffic route's port lists, and
 // the firewall policy's source and destination ports (decimal strings).
 func TestIntegrationV2ValidatorPortRanges(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 25*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 25*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
 	if wanID == "" {
@@ -280,7 +280,7 @@ func TestIntegrationV2ValidatorPortRanges(t *testing.T) {
 
 // v2PolicyAction returns the action spelling a firewall policy base body is
 // stored with, trying the class candidates in turn.
-func v2PolicyAction(ctx context.Context, t *testing.T, s *controllertest.Session, running, path, src, dst string) string {
+func v2PolicyAction(ctx context.Context, t *testing.T, s *livetest.Session, running, path, src, dst string) string {
 	t.Helper()
 	n := 0
 	return v2AcceptedSpelling(t, running, "FirewallPolicy", "action", "", func(spelling string) bool {
@@ -296,7 +296,7 @@ func v2PolicyAction(ctx context.Context, t *testing.T, s *controllertest.Session
 // a user firewall policy is stored with, across the decades where a reserved
 // block would show, up to the int boundary.
 func TestIntegrationV2ValidatorFirewallPolicyIndex(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	src, dst := firewallZonePair(ctx, t, s, c.Site)
 	if src == "" {
@@ -343,7 +343,7 @@ func TestIntegrationV2ValidatorFirewallPolicyIndex(t *testing.T) {
 // no number takes a closed vocabulary, recorded as an enum for the generator
 // to publish.
 func TestIntegrationV2ValidatorNatProtocol(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
 	if wanID == "" {

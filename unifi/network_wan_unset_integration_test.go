@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationWANEncoderUnset verifies a live controller accepts the
@@ -20,7 +20,7 @@ import (
 // A rejection here would mean one of those always-emitted fields should be
 // omitempty instead.
 func TestIntegrationWANEncoderUnset(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	// A plain DHCP WAN with no static/PPPoE/DS-Lite settings: every
 	// credential and address field marshalWAN emits is left at its zero

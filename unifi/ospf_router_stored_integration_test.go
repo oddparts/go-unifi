@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationOSPFRouterStoredWhenWritten measures which OSPF router
@@ -28,7 +28,7 @@ import (
 // It runs only in record runs until its facts are recorded by one; after
 // that, every sweep compares against the artifact.
 func TestIntegrationOSPFRouterStoredWhenWritten(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	if !behaviorWriteRequested() {
 		art, _, err := behavior.Load(root)

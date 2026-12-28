@@ -1,8 +1,4 @@
-// Package controllertest boots a disposable UniFi Network controller in simulation
-// mode and provides a raw HTTP session against it. The session deliberately
-// returns undecoded JSON: its consumers are probes looking for fields the
-// SDK's generated structs do NOT know about yet.
-package controllertest
+package livetest
 
 import (
 	"bytes"
@@ -27,7 +23,10 @@ import (
 var ErrNotJSON = errors.New("response body is not JSON")
 
 // Session is a cookie-authenticated raw client for a UniFi controller
-// (self-signed TLS accepted). It speaks both auth dialects: the classic
+// (self-signed TLS accepted). It deliberately returns undecoded JSON: its
+// consumers probe for fields the SDK's generated structs do not know yet.
+//
+// It speaks both auth dialects: the classic
 // controller's /api/login, and UniFi OS's SSO, which additionally requires a
 // CSRF header on every write.
 type Session struct {
@@ -250,9 +249,9 @@ func (s *Session) loginAgain(ctx context.Context) error {
 	if _, status, _ := s.send(ctx, http.MethodGet, "/api/self", nil); status == http.StatusOK {
 		return nil
 	}
-	log.Printf("controllertest: %s stopped honouring the session (api.err.LoginRequired); logging in again", s.baseURL)
+	log.Printf("livetest: %s stopped honouring the session (api.err.LoginRequired); logging in again", s.baseURL)
 	if err := s.Login(ctx, s.username, s.password); err != nil {
-		log.Printf("controllertest: logging in again to %s: %v", s.baseURL, err)
+		log.Printf("livetest: logging in again to %s: %v", s.baseURL, err)
 		return err
 	}
 	return nil

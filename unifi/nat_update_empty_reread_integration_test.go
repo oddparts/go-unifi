@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationNatUpdateEmptyVsAbsentReread re-measures the three nat
@@ -92,7 +92,7 @@ import (
 //     reader at EmptyWhen for the real answer, rather than repeating the
 //     original mistake with a different single branch's number.
 func TestIntegrationNatUpdateEmptyVsAbsentReread(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 

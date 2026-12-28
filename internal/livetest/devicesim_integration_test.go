@@ -1,6 +1,6 @@
 //go:build integration
 
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -20,7 +20,7 @@ func TestIntegrationDeviceSimAdoption(t *testing.T) {
 	defer cancel()
 
 	c := Start(ctx, t)
-	s := c.NewSession(ctx, t)
+	s := SessionFor(ctx, t, c)
 
 	devices := StartDevices(ctx, t, c, DeviceRequest{Model: "USM8P"})
 	if devices == nil {
@@ -34,7 +34,7 @@ func TestIntegrationDeviceSimAdoption(t *testing.T) {
 	pending := awaitPendingDevice(ctx, t, c, s, mac)
 	t.Logf("pending doc: %+v", pending)
 
-	d := c.AdoptDevice(ctx, t, s, mac)
+	d := AdoptDevice(ctx, t, c, s, mac)
 	if d.State != 1 || !d.Adopted {
 		t.Fatalf("device %s: state=%d adopted=%v, want state=1 adopted=true", mac, d.State, d.Adopted)
 	}

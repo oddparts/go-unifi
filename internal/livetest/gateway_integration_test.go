@@ -1,6 +1,6 @@
 //go:build integration
 
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -24,7 +24,7 @@ func TestIntegrationAdoptGateway(t *testing.T) {
 	defer cancel()
 
 	c := Start(ctx, t)
-	s := c.NewSession(ctx, t)
+	s := SessionFor(ctx, t, c)
 
 	d := AdoptGateway(ctx, t, c, s)
 	if d.Type != GatewayType || d.State != 1 || !d.Adopted {

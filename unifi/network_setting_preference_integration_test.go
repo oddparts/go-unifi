@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationSettingPreferenceUnset checks that a caller who sets the
@@ -20,7 +20,7 @@ import (
 // time-offset toggles. Omitting the key instead makes the controller store
 // "manual", inferred from the settings it was given, and keep all of them.
 func TestIntegrationSettingPreferenceUnset(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	vlan := int64(181)
 	offset := int64(3600)

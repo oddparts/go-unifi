@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationWireGuardPeerPresharedKey measures the peer's pre-shared
@@ -29,7 +29,7 @@ import (
 // reduced to its shape (absent, null, empty, verbatim, or a different value
 // of some length) or to the controller's error code.
 func TestIntegrationWireGuardPeerPresharedKey(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", map[string]any{

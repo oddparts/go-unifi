@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // openVPNRadiusCase is one openvpn-server precondition: which RADIUS profile
@@ -58,7 +58,7 @@ var networkOpenVPNRadiusRules = []openVPNRadiusCase{
 // a live controller. The cases mutate a site-wide setting, so they run in
 // sequence rather than in parallel.
 func TestIntegrationNetworkOpenVPNRadiusRules(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	builtin := builtinRadiusProfileID(ctx, t, s, c.Site)
 	external := createExternalRadiusProfile(ctx, t, s, c.Site)
@@ -114,7 +114,7 @@ func TestIntegrationNetworkOpenVPNRadiusRules(t *testing.T) {
 // builtinRadiusProfileID returns the id of the stock profile that
 // authenticates against the controller's own RADIUS server -- the "local
 // credentials" path. Every site ships one.
-func builtinRadiusProfileID(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func builtinRadiusProfileID(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/radiusprofile")
@@ -144,7 +144,7 @@ func builtinRadiusProfileID(ctx context.Context, t *testing.T, s *controllertest
 // createExternalRadiusProfile makes a profile pointing at a RADIUS server
 // that is not the controller's own. Nothing ever authenticates against it --
 // the point is only that the network references a non-built-in profile.
-func createExternalRadiusProfile(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func createExternalRadiusProfile(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+site+"/rest/radiusprofile", map[string]any{
@@ -170,7 +170,7 @@ func createExternalRadiusProfile(ctx context.Context, t *testing.T, s *controlle
 }
 
 // setSiteRadiusEnabled turns the site's built-in RADIUS server on or off.
-func setSiteRadiusEnabled(ctx context.Context, t *testing.T, s *controllertest.Session, site string, enabled bool) {
+func setSiteRadiusEnabled(ctx context.Context, t *testing.T, s *livetest.Session, site string, enabled bool) {
 	t.Helper()
 
 	body, status, err := s.PutJSON(ctx, "/api/s/"+site+"/set/setting/radius", map[string]any{

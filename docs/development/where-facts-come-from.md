@@ -148,7 +148,7 @@ Facts are recorded by the integration workflow
 (`.github/workflows/integration.yaml`).
 
 1. Write or extend a probe in `unifi/*_integration_test.go`. It measures
-   through the raw session (`controllertest.Session`), not the typed client,
+   through the raw session (`livetest.Session`), not the typed client,
    so the SDK's own encoding cannot hide what the controller does. It reduces
    each outcome to a verdict: stored, stripped, or the controller's error code.
 2. In record mode (`behaviorWriteRequested()`), the probe merges its verdicts

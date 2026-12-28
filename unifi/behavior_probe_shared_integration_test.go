@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -58,7 +58,7 @@ func requiredFieldSweep(t *testing.T, fields []string, attempt func(field string
 // This logs what actually happened and returns a short tag for the test's
 // own log line; it asserts nothing, because nothing has been measured yet to
 // assert against.
-func unknownKeyObserve(ctx context.Context, t *testing.T, s *controllertest.Session, path string, doc map[string]any) string {
+func unknownKeyObserve(ctx context.Context, t *testing.T, s *livetest.Session, path string, doc map[string]any) string {
 	t.Helper()
 	payload := clone(doc)
 	payload[probeUnknownKey] = "x"
@@ -120,7 +120,7 @@ type simpleV1Spec struct {
 // decide how to file them, since some resources (Client, FirewallRule) layer
 // extra branch-specific measurement on top before recording anything.
 func measureSimpleV1Contract(
-	ctx context.Context, t *testing.T, s *controllertest.Session, site string, spec simpleV1Spec,
+	ctx context.Context, t *testing.T, s *livetest.Session, site string, spec simpleV1Spec,
 ) (behavior.WriteContract, []string, map[string]behavior.EmptySemantics) {
 	t.Helper()
 	path := "/api/s/" + site + "/rest/" + spec.collection

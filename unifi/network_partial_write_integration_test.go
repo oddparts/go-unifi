@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationPartialWriteMerges pins the controller as merging a PUT
@@ -24,7 +24,7 @@ import (
 // Measured on networkconf, a v1 REST collection. The v2 collections are not
 // covered here and should not be assumed to agree.
 func TestIntegrationPartialWriteMerges(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	seed := map[string]any{
 		"name": "partial-write", "purpose": PurposeCorporate, "enabled": true,

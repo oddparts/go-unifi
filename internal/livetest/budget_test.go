@@ -1,4 +1,4 @@
-package controllertest
+package livetest
 
 import (
 	"fmt"
@@ -15,21 +15,24 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+	"oddparts.dev/unifi-containers/testkit"
 )
 
 // TestHarnessBootHoldsTheStartupWait pins each harness's boot budget above
 // the health-check wait its container is started with, so the budget a test
 // context is built from is never shorter than the wait it contains.
 func TestHarnessBootHoldsTheStartupWait(t *testing.T) {
+	// The longest health windows of the pinned images.
+	const standalone, console = 5 * time.Minute, 33 * time.Minute
 	for harness, startup := range map[string]time.Duration{
-		"":           standaloneStartup,
-		"uos":        uosStartup,
-		"uos-seeded": uosStartup,
-		"UOS-Seeded": uosStartup,
+		"":           standalone,
+		"uos":        console,
+		"uos-seeded": console,
+		"UOS-Seeded": console,
 	} {
 		t.Setenv("UNIFI_TEST_HARNESS", harness)
-		if got := HarnessBoot(); got < startup+imagePullAllowance {
-			t.Errorf("UNIFI_TEST_HARNESS=%q: boot budget %v holds less than the %v startup wait and the %v pull", harness, got, startup, imagePullAllowance)
+		if got := HarnessBoot(); got < startup+testkit.PullAllowance {
+			t.Errorf("UNIFI_TEST_HARNESS=%q: boot budget %v holds less than the %v startup wait and the %v pull", harness, got, startup, testkit.PullAllowance)
 		}
 	}
 }
@@ -72,9 +75,9 @@ func TestHarnessContextsHoldTheirBoots(t *testing.T) {
 // binaryTimeouts names, per package directory, the integration workflow
 // value that sets that package's go test -timeout.
 var binaryTimeouts = map[string]*regexp.Regexp{
-	"internal/controllertest": regexp.MustCompile(`OTHER_TIMEOUT: (\S+)`),
-	"cmd/fields":              regexp.MustCompile(`OTHER_TIMEOUT: (\S+)`),
-	"unifi":                   regexp.MustCompile(`unifi_timeout: (\S+)`),
+	"internal/livetest": regexp.MustCompile(`OTHER_TIMEOUT: (\S+)`),
+	"cmd/fields":        regexp.MustCompile(`OTHER_TIMEOUT: (\S+)`),
+	"unifi":             regexp.MustCompile(`unifi_timeout: (\S+)`),
 }
 
 // binaryMargin is how far a package's -timeout must clear the longest
@@ -198,7 +201,7 @@ func (l integrationLeg) limitProblems(otherTimeout time.Duration) []string {
 	need := int(timeout/time.Minute) + jobSetupMinutes
 	if l.WithOther {
 		if l.OtherMeasuredMinutes <= 0 {
-			problems = append(problems, "runs internal/controllertest and cmd/fields but has no other_measured_minutes")
+			problems = append(problems, "runs internal/livetest and cmd/fields but has no other_measured_minutes")
 		} else if otherTimeout < time.Duration(headroom(l.OtherMeasuredMinutes))*time.Minute {
 			problems = append(problems, fmt.Sprintf("OTHER_TIMEOUT %v is under 1.5x the %dm the other packages measured (%dm)",
 				otherTimeout, l.OtherMeasuredMinutes, headroom(l.OtherMeasuredMinutes)))
@@ -333,7 +336,7 @@ func checkBudgets(fn *ast.FuncDecl) ([]string, time.Duration) {
 			}
 		case *ast.CallExpr:
 			name := calleeName(n)
-			if i := strings.LastIndex(name, "."); i >= 0 && strings.HasPrefix(name, "controllertest.") {
+			if i := strings.LastIndex(name, "."); i >= 0 && strings.HasPrefix(name, "livetest.") {
 				name = name[i+1:]
 			}
 			switch name {
@@ -374,7 +377,7 @@ func checkBudgets(fn *ast.FuncDecl) ([]string, time.Duration) {
 		want := bootBudgets[b.fn]
 		rest, found := []ast.Expr{}, false
 		for _, term := range terms {
-			if !found && strings.TrimPrefix(exprString(term), "controllertest.") == want {
+			if !found && strings.TrimPrefix(exprString(term), "livetest.") == want {
 				found = true
 				continue
 			}
@@ -466,7 +469,7 @@ func evalDuration(e ast.Expr, locals map[string]ast.Expr) (time.Duration, string
 	case *ast.SelectorExpr:
 		if v, ok := map[string]time.Duration{
 			"time.Millisecond": time.Millisecond, "time.Second": time.Second, "time.Minute": time.Minute, "time.Hour": time.Hour,
-			"controllertest.StandaloneBoot": StandaloneBoot, "controllertest.UOSBoot": UOSBoot,
+			"livetest.StandaloneBoot": StandaloneBoot, "livetest.UOSBoot": UOSBoot,
 		}[exprString(e)]; ok {
 			return v, ""
 		}

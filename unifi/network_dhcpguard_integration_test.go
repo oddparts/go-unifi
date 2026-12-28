@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationDHCPGuard posts the real encoder output for a DHCP
@@ -24,7 +24,7 @@ import (
 // the SDK. Neither failure is visible to a unit test -- only the controller
 // enforces the pairing.
 func TestIntegrationDHCPGuard(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	for i, purpose := range []string{PurposeCorporate, PurposeGuest} {
 		t.Run(purpose, func(t *testing.T) {

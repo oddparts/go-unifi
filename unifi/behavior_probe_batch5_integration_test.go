@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // Batch 5 of the write-contract re-measurement: BGPConfig, FirewallZone and
@@ -36,7 +36,7 @@ import (
 // plain JSON POST despite uploaded_file_name's name: no multipart upload is
 // involved.
 func TestIntegrationBGPConfigWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	path := "/v2/api/site/" + c.Site + "/bgp/config"
@@ -56,11 +56,11 @@ func TestIntegrationBGPConfigWriteContract(t *testing.T) {
 		t.Logf("POST %s without a gateway answered HTTP %d (%v), not the previously measured 404", path, status, err)
 	}
 
-	devices := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: controllertest.GatewayModel})
+	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
 		t.Skip("no emulated gateway available for this controller target")
 	}
-	c.AdoptDevice(ctx, t, s, devices[0].MAC)
+	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
 	asked := base()
 	body, status, err := s.PostJSON(ctx, path, asked)
@@ -148,7 +148,7 @@ func TestIntegrationBGPConfigWriteContract(t *testing.T) {
 // does, and records nothing beyond the create/update verb and path if it
 // does -- there is nothing else this controller lets it measure.
 func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	path := "/v2/api/site/" + c.Site + "/firewall/zone"
@@ -157,11 +157,11 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 	preBody, preStatus, _ := s.PostJSON(ctx, path, base)
 	t.Logf("POST %s before any gateway is adopted: HTTP %d (%v)", path, preStatus, v2ErrCode(preBody))
 
-	devices := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: controllertest.GatewayModel})
+	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
 		t.Skip("no emulated gateway available for this controller target")
 	}
-	c.AdoptDevice(ctx, t, s, devices[0].MAC)
+	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
 	postBody, postStatus, _ := s.PostJSON(ctx, path, base)
 	t.Logf("POST %s after a gateway is adopted: HTTP %d (%v)", path, postStatus, v2ErrCode(postBody))
@@ -207,7 +207,7 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 }
 
 func TestIntegrationWireGuardPeerWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", map[string]any{
@@ -480,7 +480,7 @@ func deviceTagByName(body any, name string) map[string]any {
 // once UOS's create is known to persist, it already answers the "does
 // anything persist" question this command exists to probe.
 func TestIntegrationDeviceTagWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 20*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	path := "/v2/api/site/" + c.Site + "/device-tags"
@@ -511,7 +511,7 @@ func TestIntegrationDeviceTagWriteContract(t *testing.T) {
 	// crashes the controller rather than answering a rejection, so this
 	// checks for that specific crash and refuses to file a "required on
 	// create" verdict from it either way.
-	if _, status, err := s.PostJSON(ctx, path, map[string]any{"name": "devicetag-nomacs-probe"}); status == 500 && errors.Is(err, controllertest.ErrNotJSON) {
+	if _, status, err := s.PostJSON(ctx, path, map[string]any{"name": "devicetag-nomacs-probe"}); status == 500 && errors.Is(err, livetest.ErrNotJSON) {
 		t.Logf("POST %s without member_device_macs crashes the controller (HTTP 500, non-JSON body) -- "+
 			"a defect, not a validation result; member_device_macs's required-on-create is left "+
 			"unmeasured rather than filed from it", path)
@@ -593,7 +593,7 @@ func TestIntegrationDeviceTagWriteContract(t *testing.T) {
 
 		noMacsBody, noMacsStatus, noMacsErr := s.PutJSON(ctx, path+"/"+id, map[string]any{"name": probeName + "-renamed"})
 		switch {
-		case noMacsStatus == 500 && errors.Is(noMacsErr, controllertest.ErrNotJSON):
+		case noMacsStatus == 500 && errors.Is(noMacsErr, livetest.ErrNotJSON):
 			t.Logf("PUT %s/%s without member_device_macs crashes the controller (HTTP 500, non-JSON "+
 				"body) -- a defect; no update body shape this probe tried lands, so update-by-id is "+
 				"recorded as no working path rather than untried", path, id)
@@ -639,12 +639,12 @@ func TestIntegrationDeviceTagWriteContract(t *testing.T) {
 
 	// The assignment command, against a real adopted device: does either
 	// shape of a never-before-seen addition auto-create a tag?
-	devices := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(devices) != 1 {
 		t.Log("no emulated device available for this controller target; assignment-create probe skipped")
 		return
 	}
-	adopted := c.AdoptDevice(ctx, t, s, devices[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 	assignPath := "/v2/api/site/" + c.Site + "/device-tags/device-tag-assignment/" + adopted.MAC
 	for _, addition := range []string{"devicetag-via-assignment-probe", "68c00000000000000000abcd"} {
 		asBody, asStatus, asErr := s.PostJSON(ctx, assignPath, map[string]any{
@@ -676,7 +676,7 @@ func TestIntegrationDeviceTagWriteContract(t *testing.T) {
 // Nothing here is recorded into the artifact: there is nothing new to
 // record, only a check that the reason nothing can be recorded still holds.
 func TestIntegrationUnmeasurableResourcesRecheck(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 20*time.Minute)
 	_, _, _ = behaviorGate(ctx, t, s, c.Site)
 
 	for _, collection := range []string{"broadcastgroup", "mediafile"} {
@@ -704,12 +704,12 @@ func TestIntegrationUnmeasurableResourcesRecheck(t *testing.T) {
 		}
 	}
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
 		t.Log("no emulated switch available for this controller target; PowerSupervisor recheck skipped")
 		return
 	}
-	adopted := c.AdoptDevice(ctx, t, s, emulated[0].MAC)
+	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 
 	// Raw JSON rather than the typed client, so a rejection's body is
 	// visible directly instead of folded into a wrapped Go error string.

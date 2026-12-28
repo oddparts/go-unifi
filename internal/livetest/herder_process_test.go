@@ -1,4 +1,4 @@
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -215,8 +215,8 @@ func readReport(t *testing.T, path string) fakeHerderReport {
 
 func testController() *Controller {
 	return &Controller{
-		BaseURL: "https://127.0.0.1:8443", Username: demoUsername, Password: demoPassword,
-		Site: demoSite, Network: "controllertest-net", InformURL: "http://172.28.0.2:8080/inform",
+		BaseURL: "https://127.0.0.1:8443", Username: "admin", Password: "admin",
+		Site: "default", Network: "livetest-net", InformURL: "http://172.28.0.2:8080/inform",
 	}
 }
 

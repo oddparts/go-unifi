@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationNetworkFactoryDefaults measures what the controller fills
@@ -27,7 +27,7 @@ import (
 // Only corporate, guest, vlan-only, and wan are measured; the rest are
 // named, not guessed at.
 func TestIntegrationNetworkFactoryDefaults(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	site := c.Site
 
 	cases := []struct {
@@ -124,7 +124,7 @@ func TestIntegrationNetworkFactoryDefaults(t *testing.T) {
 // nothing extra to keep in sync because there is nothing extra: the struct
 // tag IS the fact.
 func TestIntegrationNetworkZeroValueReachesTheFactoryDefault(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	site := c.Site
 	client := harnessClient(ctx, t, c)
 
@@ -169,7 +169,7 @@ func TestIntegrationNetworkZeroValueReachesTheFactoryDefault(t *testing.T) {
 
 // createRaw POSTs a raw document to a v1 rest collection and returns the
 // controller's answer without asserting on it.
-func createRaw(ctx context.Context, s *controllertest.Session, site, collection string, doc map[string]any) (int, any) {
+func createRaw(ctx context.Context, s *livetest.Session, site, collection string, doc map[string]any) (int, any) {
 	body, status, err := s.PostJSON(ctx, "/api/s/"+site+"/rest/"+collection, doc)
 	if err != nil {
 		return 0, map[string]any{"transport_error": err.Error()}

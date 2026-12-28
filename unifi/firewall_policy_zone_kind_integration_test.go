@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // migrateToZoneBasedFirewall switches site onto zone-based firewalling,
@@ -47,7 +47,7 @@ import (
 // measured, so a site that comes back without all six zone_keys is a hard
 // failure, not a skip -- consistent with this artifact's rule that
 // zone-kind coverage must say UNSWEPT out loud rather than look covered.
-func migrateToZoneBasedFirewall(ctx context.Context, t *testing.T, s *controllertest.Session, site string) map[string]string {
+func migrateToZoneBasedFirewall(ctx context.Context, t *testing.T, s *livetest.Session, site string) map[string]string {
 	t.Helper()
 
 	_, status, err := s.PostJSON(ctx, "/v2/api/site/"+site+"/firewall/migrate", nil)
@@ -151,7 +151,7 @@ func migrateToZoneBasedFirewall(ctx context.Context, t *testing.T, s *controller
 // TestIntegrationFirewallPolicyCapabilityMatrix's own Capabilities entries,
 // and a second writer of the same keys would erase whichever ran second.
 func TestIntegrationFirewallPolicyZoneKindSpotCheck(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 
 	art, ok, err := behavior.Load(root)

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationAdoptDeviceWithRetry drives the client's adopt helpers
@@ -17,9 +17,9 @@ import (
 // the wrong side of an adoption: a connected device is still a seen one, and
 // is no longer a pending one.
 func TestIntegrationAdoptDeviceWithRetry(t *testing.T) {
-	ctx, c, _ := controllertest.PrivateMutatingHarness(t, 25*time.Minute)
+	ctx, c, _ := livetest.PrivateMutatingHarness(t, 25*time.Minute)
 
-	emulated := controllertest.StartDevices(ctx, t, c, controllertest.DeviceRequest{Model: "USM8P"})
+	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
 		t.Skip("no emulated switch available for this controller target")
 	}

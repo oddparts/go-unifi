@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // preferenceProbe is one auto|manual mode field and a payload rich enough to
@@ -198,7 +198,7 @@ var networkPreferenceProbes = []preferenceProbe{
 // disagrees with the controller fails -- either the controller changed or
 // the record was wrong, and both are worth stopping for.
 func TestIntegrationPreferenceOwnership(t *testing.T) {
-	ctx, c, s := controllertest.PrivateMutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.PrivateMutatingHarness(t, 20*time.Minute)
 
 	// BEHAVIOR_WRITE=1 re-measures the artifact. The standalone harness
 	// records each mode's owns; the UOS harness records uos_pins -- the
@@ -334,13 +334,13 @@ func TestIntegrationPreferenceOwnership(t *testing.T) {
 			target := &a.Ownership
 			if onUOSHarness() {
 				target = &a.UOSPins
-				a.UOSPinsUOSVersion = c.UOSVersion
+				a.UOSPinsUOSVersion = livetest.UOSVersion(c)
 			} else if onSeededHarness() {
 				// The seeded console is the only harness for a release with
 				// no standalone build, so its ownership is the release's
 				// own, measured inside UniFi OS, and says so.
 				a.OwnershipPlatform = "unifi-os"
-				a.OwnershipUOSVersion = c.UOSVersion
+				a.OwnershipUOSVersion = livetest.UOSVersion(c)
 			} else {
 				a.OwnershipPlatform = "standalone"
 			}
@@ -359,7 +359,7 @@ func TestIntegrationPreferenceOwnership(t *testing.T) {
 }
 
 // measure writes one arm and returns what the controller refused to store.
-func (p preferenceProbe) measure(ctx context.Context, t *testing.T, s *controllertest.Session, site string, n int, mode string, deps probeDeps) map[string]string {
+func (p preferenceProbe) measure(ctx context.Context, t *testing.T, s *livetest.Session, site string, n int, mode string, deps probeDeps) map[string]string {
 	t.Helper()
 
 	name := fmt.Sprintf("pref-%d-%s", n, mode)
@@ -454,7 +454,7 @@ func descend(t *testing.T, obj map[string]any, path, label string) map[string]an
 // controllerVersion reads the running controller's build off /status, so a
 // recorded measurement names the build it came from rather than whatever the
 // schema cache happens to hold.
-func controllerVersion(ctx context.Context, t *testing.T, s *controllertest.Session) string {
+func controllerVersion(ctx context.Context, t *testing.T, s *livetest.Session) string {
 	t.Helper()
 
 	// /status carries server_version on classic controllers only. Network

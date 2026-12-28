@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationSettingRadioAiDefaultDoesNotTrackCustomisation pins a
@@ -32,7 +32,7 @@ import (
 // knowing -- go tell the consumer -- so this fails loudly instead of
 // passing silently through the change.
 func TestIntegrationSettingRadioAiDefaultDoesNotTrackCustomisation(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	read := func() map[string]any {
 		body, status, err := s.GetJSON(ctx, "/api/s/"+c.Site+"/get/setting/radio_ai")

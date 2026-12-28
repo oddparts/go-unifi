@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // The v2 objects are read from the controller's classes, which name each
@@ -261,7 +261,7 @@ func unreadableValue(body map[string]any) bool {
 type v2EnumRun struct {
 	ctx     context.Context
 	t       *testing.T
-	s       *controllertest.Session
+	s       *livetest.Session
 	running string
 	c       v2EnumCollection
 	n       int
@@ -290,7 +290,7 @@ type v2EnumAttempt struct {
 	listing string
 }
 
-func newV2EnumRun(ctx context.Context, t *testing.T, s *controllertest.Session, running string, c v2EnumCollection) *v2EnumRun {
+func newV2EnumRun(ctx context.Context, t *testing.T, s *livetest.Session, running string, c v2EnumCollection) *v2EnumRun {
 	return &v2EnumRun{
 		ctx: ctx, t: t, s: s, running: running, c: c,
 		facts: map[string]string{}, vocab: map[string]behavior.EnumVocabulary{},
@@ -676,7 +676,7 @@ func firstConstant(t *testing.T, running, document, path string) string {
 // writes the source EXTERNAL_SOURCE create's outcome into FirewallPolicy
 // value_verdicts (see externalSourceVerdict).
 func TestIntegrationV2EnumFirewallPolicy(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 40*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 40*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	zones := migrateToZoneBasedFirewall(ctx, t, s, c.Site)
 	internal, external := zones["internal"], zones["external"]
@@ -837,7 +837,7 @@ func TestIntegrationV2EnumFirewallPolicy(t *testing.T) {
 // rule carries, address_matching_type included on a release whose classes
 // or controller name it.
 func TestIntegrationV2EnumNat(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 25*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 25*time.Minute)
 	_, _, running := behaviorGate(ctx, t, s, c.Site)
 	wanID := ensureWANNetwork(ctx, t, s, c.Site)
 	if wanID == "" {
@@ -921,7 +921,7 @@ func TestIntegrationV2EnumNat(t *testing.T) {
 
 // seedAddressGroup creates a v1 address group for a filter that matches on
 // firewall groups, and removes it when the test ends.
-func seedAddressGroup(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func seedAddressGroup(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	body, status, err := s.PostJSON(ctx, "/api/s/"+site+"/rest/firewallgroup", map[string]any{
 		"name": "enum-spelling-group", "group_type": "address-group", "group_members": []string{"192.0.2.1"},
@@ -944,7 +944,7 @@ func seedAddressGroup(ctx context.Context, t *testing.T, s *controllertest.Sessi
 // two labels must name a service and a protocol, each starting with an
 // underscore.
 func TestIntegrationV2EnumDNSRecord(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	_, _, running := behaviorGate(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/static-dns"
 
@@ -981,7 +981,7 @@ func TestIntegrationV2EnumDNSRecord(t *testing.T) {
 // spellings on the body the write-contract probe creates, which carries a
 // value in every filter list.
 func TestIntegrationV2EnumTrafficRoute(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	_, _, running := behaviorGate(ctx, t, s, c.Site)
 	wanID := seedTrafficRouteWAN(ctx, t, s, c.Site)
 	lanID := firstNetworkIDForPurpose(ctx, t, s, c.Site, PurposeCorporate)
@@ -1062,7 +1062,7 @@ func TestIntegrationV2EnumTrafficRoute(t *testing.T) {
 // The controller allows one router per site, so each create is deleted
 // before the next, and a failed delete stops the run.
 func TestIntegrationV2EnumOSPFRouter(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	_, _, running := behaviorGate(ctx, t, s, c.Site)
 	lanID := defaultLANNetworkID(ctx, t, s, c.Site)
 	if lanID == "" {
@@ -1131,7 +1131,7 @@ func TestIntegrationV2EnumOSPFRouter(t *testing.T) {
 // spellings. The group is created on the singular path and listed on the
 // plural one.
 func TestIntegrationV2EnumNetworkMembersGroup(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	_, _, running := behaviorGate(ctx, t, s, c.Site)
 	single := "/v2/api/site/" + c.Site + "/network-members-group"
 
@@ -1154,7 +1154,7 @@ func TestIntegrationV2EnumNetworkMembersGroup(t *testing.T) {
 // rule's enum spellings, every category included. The create lives on a
 // /create sub-path; the collection serves the read and the delete.
 func TestIntegrationV2EnumContentFiltering(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	_, _, running := behaviorGate(ctx, t, s, c.Site)
 	lanID := defaultLANNetworkID(ctx, t, s, c.Site)
 	if lanID == "" {

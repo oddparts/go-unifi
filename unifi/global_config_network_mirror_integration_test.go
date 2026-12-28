@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // globalConfigNetworkV1Sections are the v1 settings that could hold the same
@@ -60,7 +60,7 @@ var globalConfigNetworkScopeFields = []string{
 //
 // It runs only in record runs until its side effects are recorded by one.
 func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	if !behaviorWriteRequested() {
 		art, _, err := behavior.Load(root)

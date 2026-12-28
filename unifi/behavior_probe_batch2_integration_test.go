@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // Batch 2 of the write-contract re-measurement: Hotspot2Conf, WLANGroup,
@@ -26,7 +26,7 @@ import (
 // venue_type, network_type) are seeded away from 0, which blankValue reads
 // as empty -- the seeding trap.
 func TestIntegrationHotspot2ConfWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -74,7 +74,7 @@ func TestIntegrationHotspot2ConfWriteContract(t *testing.T) {
 // (api/s/{site}/rest/wlangroup): a single field, optional on create despite
 // its .{1,128} pattern -- that pattern only bites once a value is supplied.
 func TestIntegrationWLANGroupWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -100,7 +100,7 @@ func TestIntegrationWLANGroupWriteContract(t *testing.T) {
 // optional on create despite carrying no omitempty on the generated struct's
 // Date field.
 func TestIntegrationChannelPlanWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -136,7 +136,7 @@ func TestIntegrationChannelPlanWriteContract(t *testing.T) {
 // "wan2" instead (the pattern is wan[2-9]?, so "wan" alone is not
 // distinguishable as a non-default write).
 func TestIntegrationDynamicDNSWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -236,7 +236,7 @@ func TestIntegrationDynamicDNSWriteContract(t *testing.T) {
 // the 6-field Quartz form some other UniFi endpoints accept -- found by
 // trying both rather than assumed from either.
 func TestIntegrationScheduleTaskWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{
@@ -293,7 +293,7 @@ func TestIntegrationScheduleTaskWriteContract(t *testing.T) {
 // into required_on_create since it depends on the code chosen, not on
 // whether type is present at all.
 func TestIntegrationDHCPOptionWriteContract(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	spec := simpleV1Spec{

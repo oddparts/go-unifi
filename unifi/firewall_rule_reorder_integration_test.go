@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationReorderFirewallRules drives the reorder through the public
@@ -25,7 +25,7 @@ import (
 // That is why the client keeps a command for this rather than a masked
 // update per rule.
 func TestIntegrationReorderFirewallRules(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	skipWhereNotServed(ctx, t, s, c.Site, "FirewallRule")
 	client := harnessClient(ctx, t, c)
 	base := "/api/s/" + c.Site + "/rest/firewallrule"
@@ -108,7 +108,7 @@ func TestIntegrationReorderFirewallRules(t *testing.T) {
 // HTTP 200 and rc ok, so a caller that discards the body cannot tell a
 // performed command from an ignored one.
 func TestIntegrationFirewallCommandAcceptsAnythingItDoesNotKnow(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/cmd/firewall",
 		map[string]any{"cmd": "definitely-not-a-command", "ruleset": "LAN_IN"})

@@ -1,6 +1,6 @@
 //go:build integration
 
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/testcontainers/testcontainers-go"
+	"oddparts.dev/unifi-containers/testkit"
 )
 
 // TestIntegrationControllerBoots proves the harness end to end: container
@@ -24,8 +24,8 @@ func TestIntegrationControllerBoots(t *testing.T) {
 	defer cancel()
 
 	c := StartForHarness(ctx, t)
-	s := c.NewSession(ctx, t)
-	checkImageHealthWindow(ctx, t)
+	s := SessionFor(ctx, t, c)
+	checkImageHealthWindow(ctx, t, c)
 
 	// On the seeded lane every request below must ride on the API key alone.
 	// A session cookie in the jar would mean an SSO login happened and the
@@ -124,43 +124,23 @@ func sysinfoVersion(body map[string]any) string {
 	return version
 }
 
-// checkImageHealthWindow compares the booted UniFi OS image's own HEALTHCHECK
-// with the settings uos.go copies from it. Every boot budget derives from
-// those settings, so an image whose health window grew would otherwise have
-// its slow boots cut off before Docker's own verdict, by budgets that look
-// generous in the code.
-func checkImageHealthWindow(ctx context.Context, t *testing.T) {
+// checkImageHealthWindow fails when a UniFi OS image's HEALTHCHECK window
+// outgrows the boot budget, which would cut a slow boot off early.
+func checkImageHealthWindow(ctx context.Context, t *testing.T, c *Controller) {
 	t.Helper()
-	var (
-		image                               string
-		startPeriod, interval, probeTimeout time.Duration
-		retries                             int
-	)
-	switch harness := os.Getenv("UNIFI_TEST_HARNESS"); {
-	case strings.EqualFold(harness, "uos"):
-		image = uosImageFromEnv()
-		startPeriod, interval, probeTimeout, retries = uosSimStartPeriod, uosSimProbeInterval, uosSimProbeTimeout, uosSimProbeRetries
-	case strings.EqualFold(harness, "uos-seeded"):
-		image = uosSeededImageFromEnv()
-		startPeriod, interval, probeTimeout, retries = uosSeededStartPeriod, uosSeededProbeInterval, uosSeededProbeTimeout, uosSeededProbeRetries
-	default:
+	if !harnessIs("uos") && !harnessIs("uos-seeded") {
 		return
 	}
-	cli, err := testcontainers.NewDockerClientWithOpts(ctx)
+	info, err := c.Container.Inspect(ctx)
 	if err != nil {
-		t.Fatalf("docker client: %v", err)
+		t.Fatalf("inspect %s: %v", c.Image, err)
 	}
-	defer cli.Close()
-	res, err := cli.ImageInspect(ctx, image)
-	if err != nil {
-		t.Fatalf("inspect %s: %v", image, err)
+	if info.Config == nil || info.Config.Healthcheck == nil {
+		t.Fatalf("%s declares no HEALTHCHECK, but the boot budget is derived from one", c.Image)
 	}
-	if res.Config == nil || res.Config.Healthcheck == nil {
-		t.Fatalf("%s declares no HEALTHCHECK, but the boot budget is derived from one", image)
-	}
-	hc := res.Config.Healthcheck
-	if hc.StartPeriod != startPeriod || hc.Interval != interval || hc.Timeout != probeTimeout || hc.Retries != retries {
-		t.Errorf("%s declares HEALTHCHECK start-period=%v interval=%v timeout=%v retries=%d; uos.go copies start-period=%v interval=%v timeout=%v retries=%d. Update the constants beside the pin.",
-			image, hc.StartPeriod, hc.Interval, hc.Timeout, hc.Retries, startPeriod, interval, probeTimeout, retries)
+	hc := info.Config.Healthcheck
+	window := hc.StartPeriod + time.Duration(hc.Retries)*(hc.Interval+hc.Timeout)
+	if most := UOSBoot - testkit.PullAllowance; window > most {
+		t.Errorf("%s allows itself %v to become healthy, over the %v a UniFi OS boot budget holds", c.Image, window, most)
 	}
 }

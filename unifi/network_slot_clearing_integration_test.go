@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationDHCPSlotsClearWithAnEmptyString pins the behaviour the
@@ -29,7 +29,7 @@ import (
 // What still singles them out is the second fact -- most fields reject ""
 // rather than clearing on it.
 func TestIntegrationDHCPSlotsClearWithAnEmptyString(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	client := harnessClient(ctx, t, c)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", map[string]any{

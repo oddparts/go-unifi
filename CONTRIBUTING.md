@@ -17,9 +17,10 @@ has the commands.
 
 `go test ./...` runs the unit and schema tests. It needs no controller or Docker.
 
-`go test -tags integration ./...` boots a real controller. The
-`internal/controllertest` harness starts a disposable simulation-mode controller
-from the published `ghcr.io/oddparts/unifi-network` image. The drift probe in
+`go test -tags integration ./...` boots a real controller:
+[testkit](https://github.com/oddparts/unifi-containers/tree/main/testkit) starts
+a disposable simulation-mode controller from the published
+`ghcr.io/oddparts/unifi-network` image, pinned in `internal/livetest`. The drift probe in
 `cmd/fields` compares the v2 definitions read from the controller's classes
 with the live API. Set
 `UNIFI_TEST_URL` to reuse an existing controller, or `UNIFI_TEST_IMAGE` to pin a

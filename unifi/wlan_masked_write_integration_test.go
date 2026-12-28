@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationMaskedWritePreservesUnnamedFields shows what the masked
@@ -23,7 +23,7 @@ import (
 // The masked write names only the field it means, so the controller keeps its
 // own value for the rest.
 func TestIntegrationMaskedWritePreservesUnnamedFields(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	deps := probeDeps{apGroupID: firstAPGroupID(ctx, t, s, c.Site)}
 

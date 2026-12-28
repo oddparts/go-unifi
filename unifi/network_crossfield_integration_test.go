@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // crossFieldCase is one "*_enabled flag turned on without the value it
@@ -83,7 +83,7 @@ var networkCrossFieldRules = []crossFieldCase{
 // of these pairings, so this is where they are written down; a change in the
 // table means the controller changed, which is worth knowing.
 func TestIntegrationNetworkCrossFieldRules(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	for i, tc := range networkCrossFieldRules {
 		t.Run(tc.flag, func(t *testing.T) {

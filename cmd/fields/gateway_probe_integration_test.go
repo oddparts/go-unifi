@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // deviceGateMarkers are the controller error codes that mean "no device here
@@ -66,7 +66,7 @@ func jsonString(v any) string {
 // dumpDevice logs the controller's stat/device document for one MAC. A model
 // the controller does not recognize carries no feature capabilities, so this
 // separates "the gate says no" from "the controller has no idea what this is".
-func dumpDevice(ctx context.Context, t *testing.T, s *controllertest.Session, site, mac string) {
+func dumpDevice(ctx context.Context, t *testing.T, s *livetest.Session, site, mac string) {
 	t.Helper()
 
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device")
@@ -101,7 +101,7 @@ func dumpDevice(ctx context.Context, t *testing.T, s *controllertest.Session, si
 
 // siteNetworks returns the site's networkconf documents, so probe payloads can
 // name real network ids instead of guesses.
-func siteNetworks(ctx context.Context, t *testing.T, s *controllertest.Session, site string) []map[string]any {
+func siteNetworks(ctx context.Context, t *testing.T, s *livetest.Session, site string) []map[string]any {
 	t.Helper()
 
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/networkconf")
@@ -138,7 +138,7 @@ func networkID(nets []map[string]any, purpose string) string {
 // gateway does not add a WAN, but NAT rules and traffic routes must name a WAN
 // network — without one they fail on the payload before any device check, which
 // would masquerade as a device gate.
-func ensureWAN(ctx context.Context, t *testing.T, s *controllertest.Session, site string) (lanID, wanID string) {
+func ensureWAN(ctx context.Context, t *testing.T, s *livetest.Session, site string) (lanID, wanID string) {
 	t.Helper()
 
 	nets := siteNetworks(ctx, t, s, site)
@@ -270,7 +270,7 @@ func gatewayProbes(lanID, wanID string) []gatewayProbe {
 // called twice — once with a gateway adopted, once without — because a site
 // change made along the way (the seeded WAN network) could otherwise be
 // mistaken for the gateway's doing.
-func sweepGatewayEndpoints(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) {
+func sweepGatewayEndpoints(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) {
 	t.Helper()
 
 	lanID, wanID := ensureWAN(ctx, t, s, c.Site)
@@ -291,7 +291,7 @@ func sweepGatewayEndpoints(ctx context.Context, t *testing.T, c *controllertest.
 					body, status, err = s.PostJSON(ctx, full, p.payload)
 				}
 				switch {
-				case errors.Is(err, controllertest.ErrNotJSON):
+				case errors.Is(err, livetest.ErrNotJSON):
 					// Still a verdict: the v2 API answers a wrong-method
 					// request with an empty body rather than a JSON error.
 					t.Logf("NON-JSON %s %s: HTTP %d", method, p.path, status)
@@ -375,13 +375,13 @@ func TestIntegrationGatewayFeatureGate(t *testing.T) {
 		t.Skip("mutating gateway probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.StandaloneBoot+20*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.StandaloneBoot+20*time.Minute)
 	defer cancel()
 
-	c := controllertest.Start(ctx, t)
-	s := c.NewSession(ctx, t)
+	c := livetest.Start(ctx, t)
+	s := livetest.SessionFor(ctx, t, c)
 
-	d := controllertest.AdoptGateway(ctx, t, c, s)
+	d := livetest.AdoptGateway(ctx, t, c, s)
 	t.Logf("gateway adopted: mac=%s model=%q type=%q state=%d adopted=%v",
 		d.MAC, d.Model, d.Type, d.State, d.Adopted)
 
@@ -412,11 +412,11 @@ func TestIntegrationGatewayFeatureGateNoDevice(t *testing.T) {
 		t.Skip("mutating gateway probe only runs against the disposable container")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.StandaloneBoot+15*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.StandaloneBoot+15*time.Minute)
 	defer cancel()
 
-	c := controllertest.Start(ctx, t)
-	s := c.NewSession(ctx, t)
+	c := livetest.Start(ctx, t)
+	s := livetest.SessionFor(ctx, t, c)
 	t.Log("control run: no gateway adopted")
 
 	sweepGatewayEndpoints(ctx, t, c, s)

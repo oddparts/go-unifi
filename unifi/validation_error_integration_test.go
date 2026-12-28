@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationValidationErrorShape pins the controller's field-level
@@ -28,7 +28,7 @@ import (
 // or renames its keys, the log says what the new shape is instead of leaving
 // a bare assertion failure.
 func TestIntegrationValidationErrorShape(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", map[string]any{
 		"name":                      "validation-error-probe",

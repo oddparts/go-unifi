@@ -17,7 +17,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
 )
 
@@ -83,7 +83,7 @@ type applicabilityBranch struct {
 type applicabilityRun struct {
 	ctx        context.Context
 	t          *testing.T
-	s          *controllertest.Session
+	s          *livetest.Session
 	site       string
 	path       string
 	root       string
@@ -94,7 +94,7 @@ type applicabilityRun struct {
 	summary    []string
 }
 
-func newApplicabilityRun(ctx context.Context, t *testing.T, s *controllertest.Session, site string) *applicabilityRun {
+func newApplicabilityRun(ctx context.Context, t *testing.T, s *livetest.Session, site string) *applicabilityRun {
 	t.Helper()
 	root, _, running := behaviorGate(ctx, t, s, site)
 	r := &applicabilityRun{
@@ -653,7 +653,7 @@ func createBranchSeed(t *testing.T, branches []createBranch, selector map[string
 // with no file, then with a configuration as plain text and as base64, and
 // leaves the branch unmeasured if the controller wants an upload instead.
 func TestIntegrationApplicabilityNetworkWireGuardClient(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 60*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 60*time.Minute)
 	run := newApplicabilityRun(ctx, t, s, c.Site)
 
 	// A key of its own: the public key the controller derives from it
@@ -712,7 +712,7 @@ func TestIntegrationApplicabilityNetworkWireGuardClient(t *testing.T) {
 // server, from the base body the WireGuardPeer probes create their server
 // with.
 func TestIntegrationApplicabilityNetworkWireGuardServer(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	run := newApplicabilityRun(ctx, t, s, c.Site)
 	run.branch(applicabilityBranch{
 		selector: map[string]string{"purpose": PurposeUserVPN, "vpn_type": "wireguard-server"},
@@ -729,7 +729,7 @@ func TestIntegrationApplicabilityNetworkWireGuardServer(t *testing.T) {
 // branches, from the bases the network write-contract probe creates them
 // with.
 func TestIntegrationApplicabilityNetworkLAN(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 60*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 60*time.Minute)
 	run := newApplicabilityRun(ctx, t, s, c.Site)
 	seeds := networkCreateBranches("", staticWANInfo{})
 	hotspot := hotspotZoneID(ctx, t, s, c.Site)
@@ -746,7 +746,7 @@ func TestIntegrationApplicabilityNetworkLAN(t *testing.T) {
 // and WAN branches, from the bases the network write-contract probe
 // creates them with. The WAN base takes the first free WAN slot.
 func TestIntegrationApplicabilityNetworkVLANOnlyAndWAN(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 60*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 60*time.Minute)
 	run := newApplicabilityRun(ctx, t, s, c.Site)
 	seeds := networkCreateBranches("", staticWANInfo{})
 
@@ -777,7 +777,7 @@ func TestIntegrationApplicabilityNetworkVLANOnlyAndWAN(t *testing.T) {
 // the OpenVPN server, so the conditions they are measured under are the
 // same.
 func TestIntegrationApplicabilityNetworkSiteVPN(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 60*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 60*time.Minute)
 	run := newApplicabilityRun(ctx, t, s, c.Site)
 	setSiteRadiusEnabled(ctx, t, s, c.Site, true)
 	wan, err := ensureStaticWAN(ctx, t, s, c.Site)
@@ -799,7 +799,7 @@ func TestIntegrationApplicabilityNetworkSiteVPN(t *testing.T) {
 // from the base the network write-contract probe creates it with, which
 // needs the site's RADIUS server on.
 func TestIntegrationApplicabilityNetworkOpenVPN(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 30*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 30*time.Minute)
 	run := newApplicabilityRun(ctx, t, s, c.Site)
 	setSiteRadiusEnabled(ctx, t, s, c.Site, true)
 	selector := map[string]string{"purpose": PurposeUserVPN, "vpn_type": "openvpn-server"}
@@ -810,7 +810,7 @@ func TestIntegrationApplicabilityNetworkOpenVPN(t *testing.T) {
 
 // freeWANSlot returns the first wan_networkgroup after WAN no network on
 // the site holds, or "".
-func freeWANSlot(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func freeWANSlot(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 	nets, err := listNetworks(ctx, s, site)
 	if err != nil {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // trafficRouteMatchCase is one traffic route carrying some combination of
@@ -58,7 +58,7 @@ var networkTrafficRouteMatchingRules = []trafficRouteMatchCase{
 
 // TestIntegrationTrafficRouteMatchingRules measures each combination.
 func TestIntegrationTrafficRouteMatchingRules(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 20*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	// A traffic route routes one network's traffic via another, so it needs
 	// both to exist. The demo site ships a LAN but no WAN.
@@ -134,7 +134,7 @@ func TestIntegrationTrafficRouteMatchingRules(t *testing.T) {
 
 // seedTrafficRouteWAN creates the WAN a traffic route routes via. The demo
 // site has none, and adoption does not create one.
-func seedTrafficRouteWAN(ctx context.Context, t *testing.T, s *controllertest.Session, site string) string {
+func seedTrafficRouteWAN(ctx context.Context, t *testing.T, s *livetest.Session, site string) string {
 	t.Helper()
 
 	body, status, err := s.PostJSON(ctx, "/api/s/"+site+"/rest/networkconf", map[string]any{
@@ -157,7 +157,7 @@ func seedTrafficRouteWAN(ctx context.Context, t *testing.T, s *controllertest.Se
 }
 
 // firstNetworkIDForPurpose returns an existing network of the given purpose.
-func firstNetworkIDForPurpose(ctx context.Context, t *testing.T, s *controllertest.Session, site, purpose string) string {
+func firstNetworkIDForPurpose(ctx context.Context, t *testing.T, s *livetest.Session, site, purpose string) string {
 	t.Helper()
 
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/networkconf")

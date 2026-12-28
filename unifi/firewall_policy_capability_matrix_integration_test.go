@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // firewallPolicyProtocolDomain returns the protocol names the published
@@ -225,10 +225,10 @@ func v2ErrMessage(body map[string]any) string {
 // ("HTTP 500, not JSON"), for a probe to record rather than die on: a
 // listing can stop answering because of something a create left behind,
 // which is itself a measurement.
-func v2Listing(ctx context.Context, s *controllertest.Session, path string) (items []any, broken string) {
+func v2Listing(ctx context.Context, s *livetest.Session, path string) (items []any, broken string) {
 	body, status, err := s.GetJSON(ctx, path)
 	switch {
-	case errors.Is(err, controllertest.ErrNotJSON):
+	case errors.Is(err, livetest.ErrNotJSON):
 		return nil, fmt.Sprintf("HTTP %d, not JSON", status)
 	case err != nil:
 		return nil, fmt.Sprintf("HTTP %d, %v", status, err)
@@ -248,7 +248,7 @@ func v2Listing(ctx context.Context, s *controllertest.Session, path string) (ite
 // stored document named name, or nil. The v2 firewall-policies endpoint has
 // no single-object GET -- the SDK's own GetFirewallPolicy lists and filters
 // client-side -- so this is the same shape a caller has to use.
-func findFirewallPolicyByName(ctx context.Context, t *testing.T, s *controllertest.Session, path, name string) map[string]any {
+func findFirewallPolicyByName(ctx context.Context, t *testing.T, s *livetest.Session, path, name string) map[string]any {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, path)
 	if err != nil || status != 200 {
@@ -303,7 +303,7 @@ func firewallPolicyNamed(items []any, name string) map[string]any {
 // literal this matrix disagrees with until that coverage either clears the
 // literal or the axis it depends on is measured in full.
 func TestIntegrationFirewallPolicyCapabilityMatrix(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 45*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 45*time.Minute)
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	path := "/v2/api/site/" + c.Site + "/firewall-policies"

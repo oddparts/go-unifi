@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationGlobalConfigNetworkMdns measures the gateway's mDNS proxy
@@ -27,7 +27,7 @@ func TestIntegrationGlobalConfigNetworkMdns(t *testing.T) {
 	if !behaviorWriteRequested() {
 		t.Skip("not measured yet: the next record run (BEHAVIOR_WRITE=1) measures it, and its facts are pinned from that run")
 	}
-	ctx, c, s := controllertest.MutatingHarness(t, 10*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
 	path := "/v2/api/site/" + c.Site + "/global/config/network"
 

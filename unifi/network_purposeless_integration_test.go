@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationNetworkWithNoPurposeRoundTrips answers the question
@@ -29,7 +29,7 @@ import (
 // this client did not write in the first place. That is exactly why the
 // fallback matters: this client has to survive documents it did not create.
 func TestIntegrationNetworkWithNoPurposeRoundTrips(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	client := harnessClient(ctx, t, c)
 
 	path := "/api/s/" + c.Site + "/rest/networkconf"

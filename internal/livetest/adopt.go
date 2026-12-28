@@ -1,4 +1,4 @@
-package controllertest
+package livetest
 
 import (
 	"context"
@@ -30,7 +30,7 @@ type Device struct {
 // to two minutes, treating the device doc as the source of truth — a
 // CannotAdopt after the adopt already landed controller-side is not a
 // failure. Any other rejection is fatal immediately.
-func (c *Controller) AdoptDevice(ctx context.Context, t *testing.T, s *Session, mac string) Device {
+func AdoptDevice(ctx context.Context, t *testing.T, c *Controller, s *Session, mac string) Device {
 	t.Helper()
 
 	adoptDeadline := time.Now().Add(2 * time.Minute)

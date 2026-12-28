@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationV2PartialWriteReplaces pins the v2 endpoints as replacing
@@ -25,7 +25,7 @@ import (
 // controller's extra policy fields are lost by any write that does not start
 // from the stored object.
 func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	client := harnessClient(ctx, t, c)
 
 	find := func(path, attr, want string) map[string]any {

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // v2Probes maps each v2 definition the reader takes from the controller's
@@ -56,11 +56,11 @@ var v2Probes = []struct {
 // controller writes something its DTO classes, as read, do not declare. SchemaOnly fields only log: absent
 // wire fields are normal for unset options.
 func TestIntegrationV2Drift(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), controllertest.HarnessBoot()+20*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), livetest.HarnessBoot()+20*time.Minute)
 	defer cancel()
 
-	c := controllertest.StartForHarness(ctx, t)
-	s := c.NewSession(ctx, t)
+	c := livetest.StartForHarness(ctx, t)
+	s := livetest.SessionFor(ctx, t, c)
 
 	// A fresh simulation controller starts with every v2 collection empty, so
 	// the drift subtests below skip on "no live objects to compare" unless the
@@ -137,7 +137,7 @@ func TestIntegrationV2Drift(t *testing.T) {
 			if status == 404 {
 				t.Skipf("endpoint absent on this controller version (404)")
 			}
-			if errors.Is(err, controllertest.ErrNotJSON) {
+			if errors.Is(err, livetest.ErrNotJSON) {
 				t.Fatalf("probe returned HTTP %d with a non-JSON body — controller not serving the API?", status)
 			}
 			if err != nil {
@@ -193,7 +193,7 @@ func TestIntegrationV2Drift(t *testing.T) {
 // share the zone's pathology (they answer a real 201 rather than writing and
 // then throwing a 404), but the check would buy nothing and the hazard is
 // real, so don't add one.
-func seedGatewayV2Collections(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) {
+func seedGatewayV2Collections(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) {
 	t.Helper()
 
 	lanID, wanID := ensureWAN(ctx, t, s, c.Site)
@@ -348,7 +348,7 @@ func seedable(t *testing.T) bool {
 // conditional on the controller's DB mode, and a postgresql-mode controller
 // wires a no-op implementation that still answers 204. The zone read below is
 // what actually settles it.
-func migrateZoneBasedFirewall(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) {
+func migrateZoneBasedFirewall(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) {
 	t.Helper()
 
 	_, status, err := s.PostJSON(ctx, fmt.Sprintf("/v2/api/site/%s/firewall/migrate", c.Site), nil)
@@ -425,7 +425,7 @@ var unseedable = map[string]string{
 // one device tag. It runs after the zone migration, since a policy names a
 // source and destination zone. The device tag is best effort: only UniFi OS
 // stores it (see unseedable).
-func seedV2Policies(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) {
+func seedV2Policies(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) {
 	t.Helper()
 
 	zones, status, err := s.GetJSON(ctx, fmt.Sprintf("/v2/api/site/%s/firewall/zone", c.Site))
@@ -477,7 +477,7 @@ func seedV2Policies(ctx context.Context, t *testing.T, c *controllertest.Control
 // This must run after migrateZoneBasedFirewall: on an unmigrated site the POST
 // answers 404 api.err.CouldNotFindHotspotFirewallZone (see that function for
 // why). On a migrated site it answers a clean 201.
-func seedFirewallZone(ctx context.Context, t *testing.T, c *controllertest.Controller, s *controllertest.Session) {
+func seedFirewallZone(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) {
 	t.Helper()
 
 	const zoneName = "drift-probe-zone"
@@ -519,7 +519,7 @@ func seedFirewallZone(ctx context.Context, t *testing.T, c *controllertest.Contr
 
 // runningDefinitionsDir asks the booted controller which release it runs and
 // returns the definitions to compare it against.
-func runningDefinitionsDir(ctx context.Context, t *testing.T, s *controllertest.Session, root, site string) string {
+func runningDefinitionsDir(ctx context.Context, t *testing.T, s *livetest.Session, root, site string) string {
 	t.Helper()
 	sysinfo, status, err := s.GetJSON(ctx, fmt.Sprintf("/api/s/%s/stat/sysinfo", site))
 	if err != nil || status != 200 {

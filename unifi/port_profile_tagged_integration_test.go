@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/controllertest"
+	"oddparts.dev/go-unifi/internal/livetest"
 )
 
 // TestIntegrationPortProfileTaggedNetworks pins the measured fate of
@@ -57,7 +57,7 @@ import (
 // If the control variant fails, the exclusion mechanism itself changed and
 // PortProfile's model needs re-measuring.
 func TestIntegrationPortProfileTaggedNetworks(t *testing.T) {
-	ctx, c, s := controllertest.MutatingHarness(t, 15*time.Minute)
+	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 
 	lanID := firstNetworkIDForPurpose(ctx, t, s, c.Site, PurposeCorporate)
 	vlan51 := seedVLANNetwork(ctx, t, s, c.Site, "probe-tagged-vlan51", 51)
@@ -300,7 +300,7 @@ func assertTaggedFate(t *testing.T, phase string, stored map[string]any, sent []
 }
 
 // seedVLANNetwork creates a VLAN-only network and returns its id.
-func seedVLANNetwork(ctx context.Context, t *testing.T, s *controllertest.Session, site, name string, vlan int) string {
+func seedVLANNetwork(ctx context.Context, t *testing.T, s *livetest.Session, site, name string, vlan int) string {
 	t.Helper()
 	body, status, err := s.PostJSON(ctx, "/api/s/"+site+"/rest/networkconf", map[string]any{
 		"name":         name,
@@ -323,7 +323,7 @@ func seedVLANNetwork(ctx context.Context, t *testing.T, s *controllertest.Sessio
 }
 
 // fetchPortConf returns the stored portconf document, matched by _id.
-func fetchPortConf(ctx context.Context, t *testing.T, s *controllertest.Session, site, id string) map[string]any {
+func fetchPortConf(ctx context.Context, t *testing.T, s *livetest.Session, site, id string) map[string]any {
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/portconf/"+id)
 	if err != nil || status != 200 {

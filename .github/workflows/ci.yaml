@@ -94,6 +94,10 @@ jobs:
       - name: Run tests
         run: go test ./...
 
+      # Only the shipped packages: cmd/fields takes ten minutes under -race.
+      - name: Run the SDK tests under the race detector
+        run: go test -race ./unifi/...
+
       # The integration tests are excluded from the run above by their build
       # tag, so nothing here compiles them: a helper they call can be deleted
       # and every gate stays green. Vet type-checks them without needing a

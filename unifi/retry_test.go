@@ -8,8 +8,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/hashicorp/go-retryablehttp"
 )
 
 // newRetryTestClient builds an API-key client against srv with a small retry
@@ -25,9 +23,27 @@ func newRetryTestClient(t *testing.T, srvURL string, retryMax int) *ApiClient {
 	if err != nil {
 		t.Fatalf("unable to build client: %v", err)
 	}
-	c.c.RetryWaitMin = time.Millisecond
-	c.c.RetryWaitMax = 5 * time.Millisecond
+	c.c.waitMin = time.Millisecond
+	c.c.waitMax = 5 * time.Millisecond
 	return c
+}
+
+type countingTransport struct {
+	*http.Transport
+	n *atomic.Int32
+}
+
+func (t countingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	t.n.Add(1)
+	return t.Transport.RoundTrip(r)
+}
+
+// countAttempts counts the requests c puts on the wire from here on.
+func countAttempts(t *testing.T, c *ApiClient) *atomic.Int32 {
+	t.Helper()
+	n := new(atomic.Int32)
+	c.c.http.Transport = countingTransport{c.c.http.Transport.(*http.Transport), n}
+	return n
 }
 
 // TestTransportDoesNotReplayPostOn500 pins the create path to a single
@@ -131,7 +147,7 @@ func TestTransportDoesNotReplayPostOnBrokenConnection(t *testing.T) {
 	// Drop the connections left over from client setup so the POST rides a
 	// fresh one; net/http would otherwise consider an internal replay of its
 	// own on a reused connection, which is not the layer under test.
-	c.c.HTTPClient.CloseIdleConnections()
+	c.c.http.CloseIdleConnections()
 	err := c.do(context.Background(), http.MethodPost, "api/s/default/rest/networkconf", &struct {
 		Name string `json:"name"`
 	}{Name: "x"}, nil)
@@ -163,11 +179,8 @@ func TestTransportRetriesPostOnDialFailure(t *testing.T) {
 	// dial error. The server never sees a request; count attempts at the
 	// client instead.
 	srv.Close()
-	c.c.HTTPClient.CloseIdleConnections()
-	var attempts int32
-	c.c.RequestLogHook = func(_ retryablehttp.Logger, _ *http.Request, _ int) {
-		atomic.AddInt32(&attempts, 1)
-	}
+	c.c.http.CloseIdleConnections()
+	attempts := countAttempts(t, c)
 
 	err := c.do(context.Background(), http.MethodPost, "api/s/default/rest/networkconf", &struct {
 		Name string `json:"name"`
@@ -175,7 +188,7 @@ func TestTransportRetriesPostOnDialFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected the dial failure to surface as an error")
 	}
-	if got := atomic.LoadInt32(&attempts); got != retryMax+1 {
+	if got := attempts.Load(); got != retryMax+1 {
 		t.Errorf("expected %d attempts on a dial failure, got %d", retryMax+1, got)
 	}
 }

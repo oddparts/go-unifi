@@ -1,0 +1,202 @@
+package unifi
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net"
+	"net/http"
+	"net/url"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// retryClient is an http.Client that sends a request again when that is safe.
+type retryClient struct {
+	http             *http.Client
+	logger           any // a leveledLogger, a printfLogger, or nothing is logged
+	retryMax         int
+	waitMin, waitMax time.Duration
+	after            func(time.Duration) <-chan time.Time
+}
+
+type leveledLogger interface {
+	Error(msg string, keysAndValues ...any)
+	Info(msg string, keysAndValues ...any)
+	Debug(msg string, keysAndValues ...any)
+	Warn(msg string, keysAndValues ...any)
+}
+
+type printfLogger interface {
+	Printf(format string, v ...any)
+}
+
+// Failures net/http does not type, which another attempt cannot fix.
+var permanentErrorRe = regexp.MustCompile(
+	`stopped after \d+ redirects\z|unsupported protocol scheme|invalid header|certificate is not trusted`)
+
+func newRetryClient() *retryClient {
+	return &retryClient{
+		http: &http.Client{Transport: &http.Transport{
+			Proxy: http.ProxyFromEnvironment,
+			DialContext: (&net.Dialer{
+				Timeout:   30 * time.Second,
+				KeepAlive: 30 * time.Second,
+			}).DialContext,
+			ForceAttemptHTTP2:     true,
+			MaxIdleConns:          100,
+			MaxIdleConnsPerHost:   runtime.GOMAXPROCS(0) + 1,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   10 * time.Second,
+			ExpectContinueTimeout: time.Second,
+		}},
+		retryMax: 4,
+		waitMin:  time.Second,
+		waitMax:  30 * time.Second,
+		after:    time.After,
+	}
+}
+
+// do sends req, retrying up to retryMax times. A final 429 is returned as a
+// response so the caller can read its Retry-After.
+func (c *retryClient) do(req *http.Request) (*http.Response, error) {
+	ctx := req.Context()
+	target := req.URL.Redacted()
+	switch l := c.logger.(type) {
+	case leveledLogger:
+		l.Debug("performing request", "method", req.Method, "url", target)
+	case printfLogger:
+		l.Printf("[DEBUG] %s %s", req.Method, target)
+	}
+
+	for attempt := 0; ; attempt++ {
+		// http.Client adds cookies to the request it is given and consumes its body.
+		try := req.Clone(ctx)
+		if req.GetBody != nil {
+			body, err := req.GetBody()
+			if err != nil {
+				return nil, err
+			}
+			try.Body = body
+		}
+
+		resp, err := c.http.Do(try)
+		retry, ctxErr := shouldRetry(ctx, req.Method, resp, err)
+		if err != nil {
+			switch l := c.logger.(type) {
+			case leveledLogger:
+				l.Error("request failed", "error", err, "method", req.Method, "url", target)
+			case printfLogger:
+				l.Printf("[ERR] %s %s request failed: %v", req.Method, target, err)
+			}
+		}
+
+		if retry && attempt < c.retryMax {
+			if err == nil {
+				drain(resp)
+			}
+			wait := c.backoff(attempt, resp)
+			desc := req.Method + " " + target
+			if resp != nil {
+				desc = fmt.Sprintf("%s (status: %d)", desc, resp.StatusCode)
+			}
+			switch l := c.logger.(type) {
+			case leveledLogger:
+				l.Debug("retrying request", "request", desc, "timeout", wait, "remaining", c.retryMax-attempt)
+			case printfLogger:
+				l.Printf("[DEBUG] %s: retrying in %s (%d left)", desc, wait, c.retryMax-attempt)
+			}
+			select {
+			case <-ctx.Done():
+				c.http.CloseIdleConnections()
+				return nil, ctx.Err()
+			case <-c.after(wait):
+			}
+			continue
+		}
+
+		if !retry && ctxErr == nil && err == nil {
+			return resp, nil
+		}
+		defer c.http.CloseIdleConnections()
+		if ctxErr != nil {
+			err = ctxErr
+		}
+		if resp != nil {
+			if resp.StatusCode == http.StatusTooManyRequests && err == nil {
+				return resp, nil
+			}
+			drain(resp)
+		}
+		if err == nil {
+			err = fmt.Errorf("giving up after %d attempt(s)", attempt+1)
+		}
+		return nil, err
+	}
+}
+
+// shouldRetry reports whether the attempt may be sent again. The error is set
+// when the context ended and should be reported instead.
+func shouldRetry(ctx context.Context, method string, resp *http.Response, err error) (bool, error) {
+	if resp != nil && resp.StatusCode == http.StatusTooManyRequests {
+		// Login 429s go straight back: loginWithRetry has its own, longer budget.
+		path := resp.Request.URL.Path
+		return !strings.HasSuffix(path, loginPath) && !strings.HasSuffix(path, loginPathNew), nil
+	}
+	// A redirect may have turned the request into a GET.
+	if resp != nil {
+		method = resp.Request.Method
+	}
+	// Measured on 10.6.101: a create answered 500 can still persist, so a POST is
+	// replayed only after a dial failure. PUT replaces the whole document.
+	if method == http.MethodPost {
+		var opErr *net.OpError
+		if resp != nil || !errors.As(err, &opErr) || opErr.Op != "dial" {
+			return false, nil
+		}
+	}
+	if ctx.Err() != nil {
+		return false, ctx.Err()
+	}
+	if err != nil {
+		var urlErr *url.Error
+		if !errors.As(err, &urlErr) {
+			return true, nil
+		}
+		var certErr *tls.CertificateVerificationError
+		return !permanentErrorRe.MatchString(urlErr.Error()) && !errors.As(urlErr.Err, &certErr), nil
+	}
+	return resp.StatusCode == 0 ||
+		resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented, nil
+}
+
+// backoff honours Retry-After on 429 and 503, uncapped, and otherwise doubles
+// from waitMin up to waitMax.
+func (c *retryClient) backoff(attempt int, resp *http.Response) time.Duration {
+	if resp != nil && (resp.StatusCode == http.StatusTooManyRequests ||
+		resp.StatusCode == http.StatusServiceUnavailable) {
+		v := resp.Header.Get("Retry-After")
+		if secs, err := strconv.ParseInt(v, 10, 64); err == nil && secs >= 0 {
+			return time.Duration(secs) * time.Second
+		}
+		if at, err := time.Parse(time.RFC1123, v); err == nil {
+			return max(time.Until(at), 0)
+		}
+	}
+	if d := float64(c.waitMin) * math.Pow(2, float64(attempt)); d < float64(c.waitMax) {
+		return time.Duration(d)
+	}
+	return c.waitMax
+}
+
+// drain reads a little of a discarded body so its connection can be reused.
+func drain(resp *http.Response) {
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	_ = resp.Body.Close()
+}

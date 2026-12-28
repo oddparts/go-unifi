@@ -19,8 +19,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/hashicorp/go-retryablehttp"
 )
 
 //go:generate go run ../cmd/fields/ -output-dir=../unifi/
@@ -88,74 +86,16 @@ type Config struct {
 // For cloud connector mode, set CloudConnector=true and optionally HardwareID.
 // For direct connection, provide BaseURL and either APIKey or Username/Password.
 func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
-	c := retryablehttp.NewClient()
+	c := newRetryClient()
 	timeoutSeconds := 30
 	if cfg.TimeoutSeconds != nil {
 		timeoutSeconds = *cfg.TimeoutSeconds
 	}
-	c.HTTPClient.Timeout = time.Duration(timeoutSeconds) * time.Second
-
-	// nil disables retryablehttp's default logger.
-	c.Logger = cfg.Logger
+	c.http.Timeout = time.Duration(timeoutSeconds) * time.Second
+	c.logger = cfg.Logger
 
 	if cfg.RetryMax != nil {
-		c.RetryMax = *cfg.RetryMax
-	}
-
-	// Login 429s are surfaced as RateLimitError (see doRequest) so loginWithRetry
-	// can honor Retry-After with a login-specific budget. All other requests let
-	// the transport retry 429 itself — retryablehttp's DefaultBackoff honors
-	// Retry-After — because with API-key auth there is no login step, and a
-	// single controller rate-limit hit would otherwise fail the whole run.
-	c.CheckRetry = func(ctx context.Context, resp *http.Response, err error) (bool, error) {
-		if resp != nil && resp.StatusCode == http.StatusTooManyRequests {
-			if resp.Request != nil &&
-				(strings.HasSuffix(resp.Request.URL.Path, loginPath) ||
-					strings.HasSuffix(resp.Request.URL.Path, loginPathNew)) {
-				return false, nil
-			}
-			return true, nil
-		}
-		// A POST the controller has seen must never be replayed. Measured on
-		// 10.6.101: a create the controller rejects with a 500 can still
-		// persist the document, so each transport-level replay of a failed
-		// create can seed another copy. PUT stays retryable because on this
-		// API it is a full-document replace — a replay rewrites the same
-		// document — and GET/DELETE are idempotent by nature.
-		if requestMethod(ctx, resp) == http.MethodPost {
-			if resp != nil {
-				return false, nil
-			}
-			// Transport error, no response. retryablehttp cannot say whether
-			// the request body went out before the failure — a timeout or a
-			// reset can arrive after the controller processed the create, and
-			// replaying then is as unsafe as replaying a 500. The one error
-			// that proves the request never left is a dial failure, so only
-			// that case keeps the default retry behaviour.
-			var opErr *net.OpError
-			if errors.As(err, &opErr) && opErr.Op == "dial" {
-				return retryablehttp.DefaultRetryPolicy(ctx, resp, err)
-			}
-			return false, nil
-		}
-		return retryablehttp.DefaultRetryPolicy(ctx, resp, err)
-	}
-
-	// When the retry budget is spent on controller rate limiting, hand the final
-	// 429 back so doRequest surfaces a typed RateLimitError (with its Retry-After
-	// hint) instead of retryablehttp's opaque "giving up" error.
-	c.ErrorHandler = func(resp *http.Response, err error, numTries int) (*http.Response, error) {
-		if resp != nil && resp.StatusCode == http.StatusTooManyRequests && err == nil {
-			return resp, nil
-		}
-		if resp != nil {
-			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-			_ = resp.Body.Close()
-		}
-		if err == nil {
-			err = fmt.Errorf("giving up after %d attempt(s)", numTries)
-		}
-		return nil, err
+		c.retryMax = *cfg.RetryMax
 	}
 
 	if cfg.AllowInsecure {
@@ -166,11 +106,11 @@ func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
 				KeepAlive: time.Duration(timeoutSeconds) * time.Second,
 			}).DialContext,
 		}
-		c.HTTPClient.Transport = transport
+		c.http.Transport = transport
 	}
 
 	jar, _ := cookiejar.New(nil)
-	c.HTTPClient.Jar = jar
+	c.http.Jar = jar
 
 	client := &ApiClient{
 		c:                          c,
@@ -215,7 +155,7 @@ func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
 type ApiClient struct {
 	loginMu sync.RWMutex // serializes non-apiKey requests for CSRF token propagation
 
-	c       *retryablehttp.Client
+	c       *retryClient
 	baseURL *url.URL
 
 	includeRequestBodyInErrors bool
@@ -277,7 +217,7 @@ func (c *ApiClient) hasCookie(name string) bool {
 	if c.baseURL == nil {
 		return false
 	}
-	return slices.ContainsFunc(c.c.HTTPClient.Jar.Cookies(c.baseURL), func(cookie *http.Cookie) bool {
+	return slices.ContainsFunc(c.c.http.Jar.Cookies(c.baseURL), func(cookie *http.Cookie) bool {
 		return cookie.Name == name
 	})
 }
@@ -417,22 +357,23 @@ func (c *ApiClient) setAPIUrlStyle(ctx context.Context) error {
 	// see https://github.com/unifi-poller/unifi/blob/4dc44f11f61a2e08bf7ec5b20c71d5bced837b5d/unifi.go#L101-L104
 	// and https://github.com/unifi-poller/unifi/commit/43a6b225031a28f2b358f52d03a7217c7b524143
 
-	req, err := retryablehttp.NewRequestWithContext(ctx, http.MethodGet, c.baseURL.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL.String(), nil)
 	if err != nil {
 		return err
 	}
 
 	// We can't share these cookies with other requests, so make a new client.
 	// Checking the return code on the first request so don't follow a redirect.
-	client := retryablehttp.NewClient()
+	client := newRetryClient()
+	client.logger = c.c.logger
 
-	client.HTTPClient.Timeout = c.c.HTTPClient.Timeout
-	client.HTTPClient.Transport = c.c.HTTPClient.Transport
-	client.HTTPClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+	client.http.Timeout = c.c.http.Timeout
+	client.http.Transport = c.c.http.Transport
+	client.http.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
 
-	resp, err := client.Do(req)
+	resp, err := client.do(req)
 	if err != nil {
 		return err
 	}
@@ -459,7 +400,7 @@ func (c *ApiClient) setAPIUrlStyle(ctx context.Context) error {
 func (c *ApiClient) login(ctx context.Context) error {
 	// Clear stale session cookies before login; sending them causes errors.
 	if c.baseURL != nil {
-		c.c.HTTPClient.Jar.SetCookies(c.baseURL, []*http.Cookie{
+		c.c.http.Jar.SetCookies(c.baseURL, []*http.Cookie{
 			{Name: "TOKEN", MaxAge: -1},
 			{Name: "unifises", MaxAge: -1},
 		})
@@ -646,23 +587,6 @@ func (c *ApiClient) do(
 	return c.doRequest(ctx, method, relativeURL, reqBody, respBody, query...)
 }
 
-// ctxKeyRequestMethod carries the request's HTTP method to CheckRetry, which
-// receives no request when the transport fails before producing a response.
-type ctxKeyRequestMethod struct{}
-
-// requestMethod recovers the in-flight request's method inside CheckRetry.
-// With a response in hand the request rides along on it; on a transport error
-// there is none, so doRequest plants the method in the context instead.
-func requestMethod(ctx context.Context, resp *http.Response) string {
-	if resp != nil && resp.Request != nil {
-		return resp.Request.Method
-	}
-	if method, ok := ctx.Value(ctxKeyRequestMethod{}).(string); ok {
-		return method
-	}
-	return ""
-}
-
 // doRequest performs the actual HTTP request. It is separated from do so that
 // login can call it directly without triggering login-check recursion.
 func (c *ApiClient) doRequest(
@@ -672,11 +596,6 @@ func (c *ApiClient) doRequest(
 	respBody any,
 	query ...map[string]string,
 ) error {
-	// CheckRetry (see New) must know the method even when the transport
-	// returns no response, and the context is the only channel that reaches
-	// it there.
-	ctx = context.WithValue(ctx, ctxKeyRequestMethod{}, method)
-
 	var (
 		reqReader io.Reader
 		err       error
@@ -718,7 +637,7 @@ func (c *ApiClient) doRequest(
 	}
 
 	url := c.baseURL.ResolveReference(reqURL)
-	req, err := retryablehttp.NewRequestWithContext(ctx, method, url.String(), reqReader)
+	req, err := http.NewRequestWithContext(ctx, method, url.String(), reqReader)
 	if err != nil {
 		return fmt.Errorf("unable to create request: %s %s %w", method, relativeURL, err)
 	}
@@ -734,7 +653,7 @@ func (c *ApiClient) doRequest(
 		req.Header.Set("X-Csrf-Token", c.csrf)
 	}
 
-	resp, err := c.c.Do(req)
+	resp, err := c.c.do(req)
 	if err != nil {
 		return fmt.Errorf("unable to perform request: %s %s %w", method, relativeURL, err)
 	}
@@ -752,7 +671,7 @@ func (c *ApiClient) doRequest(
 
 	// Surface controller rate-limiting (HTTP 429) as a typed error so callers
 	// (notably login) can back off honoring Retry-After instead of failing with
-	// an opaque error. The transport is configured not to retry 429 itself.
+	// an opaque error.
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return &RateLimitError{RetryAfter: parseRetryAfter(resp)}
 	}

@@ -13,11 +13,8 @@ on:
         type: string
 
 jobs:
-  # The gate for a release is a green integration run on the tagged
-  # commit. The docker-backed suite runs on the forge (integration.yaml,
-  # nightly and on dispatch), and this job runs on GitHub, which cannot
-  # read the forge's runs. Confirm that run before pushing the tag; the
-  # unit and schema tests below re-run on the tag itself.
+  # cut-release.yaml on the forge checks the commit, live suites included, and
+  # tags it. This side cannot read those results, so it takes only such a tag.
   goreleaser:
     # Releases are cut at the public publish point. A deployment whose only
     # forge is elsewhere changes this guard.
@@ -37,10 +34,11 @@ jobs:
         with:
           go-version-file: 'go.mod'
 
-      # Branch protection gates merges to main, but nothing re-checks a tag,
-      # so gate the release itself: a tag on an untested or off-main commit
-      # fails here instead of publishing. Unit and schema tests only — the
-      # docker-backed integration gate ran when the code merged.
+      - name: Refuse a tag the release gate did not cut
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: go run ./cmd/releasegate verify "$TAG"
+
       - name: Run tests
         run: go test ./...
 
@@ -91,7 +89,7 @@ jobs:
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
-          version: '~> v2'
+          version: v2.20.7 # renovate: datasource=github-releases depName=goreleaser/goreleaser
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -403,7 +403,7 @@ func v2Rejection(body any) string {
 			}
 		}
 	}
-	return v2ErrCode(body)
+	return hideObfuscatedClasses(v2ErrCode(body))
 }
 
 // beanValidationFailureRe matches one field error inside Spring's

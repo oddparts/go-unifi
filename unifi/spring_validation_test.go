@@ -41,6 +41,26 @@ func springValidationFields(msg string) (string, bool) {
 	return strings.Join(out, ", "), true
 }
 
+// obfuscatedClass matches a controller class name, without an enum constant
+// that follows it. The names change with every controller build.
+var obfuscatedClass = regexp.MustCompile(`com\.ubnt(\.[A-Za-z]+)+\b`)
+
+func hideObfuscatedClasses(msg string) string {
+	return obfuscatedClass.ReplaceAllString(msg, "com.ubnt.*")
+}
+
+func TestHideObfuscatedClasses(t *testing.T) {
+	for in, want := range map[string]string{
+		"value of type `com.ubnt.k.e.f.UPcQwcvxgqWoXuA` from":  "value of type `com.ubnt.*` from",
+		"No enum constant com.ubnt.k.e.s.ctLYrciI.NOT_A_VALUE": "No enum constant com.ubnt.*.NOT_A_VALUE",
+		"api.err.InvalidPayload":                               "api.err.InvalidPayload",
+	} {
+		if got := hideObfuscatedClasses(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestSpringValidationFields(t *testing.T) {
 	fieldErr := func(f string) string {
 		return "[Field error in object 'TLBZlIPPxYdAQ' on field '" + f + "': rejected value [null]; " +

@@ -767,7 +767,8 @@ func (c *ApiClient) doRequest(
 			Validation *ValidationError `json:"validationError"`
 		}{}
 		if err = json.Unmarshal(errBytes, &errBody); err != nil {
-			return err
+			return fmt.Errorf("error answer is not JSON: %w (%s) for %s %s",
+				err, strings.TrimSpace(resp.Status), method, url.String())
 		}
 		// data[] carries the specific failure -- which field, and what it
 		// had to match -- while meta carries only a generic code. On a bad

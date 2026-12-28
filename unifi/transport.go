@@ -150,7 +150,7 @@ func (c *retryClient) do(req *http.Request) (*http.Response, error) {
 			drain(resp)
 		}
 		if err == nil {
-			err = fmt.Errorf("giving up after %d attempt(s)", attempt+1)
+			err = fmt.Errorf("%s, giving up after %d attempt(s)", strings.TrimSpace(resp.Status), attempt+1)
 		}
 		return nil, err
 	}

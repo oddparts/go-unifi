@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -57,11 +57,14 @@ var (
 
 // Config holds all configuration for creating a new ApiClient.
 type Config struct {
-	BaseURL        string
-	APIKey         string
-	Username       string
-	Password       string
-	AllowInsecure  bool
+	BaseURL       string
+	APIKey        string
+	Username      string
+	Password      string
+	AllowInsecure bool
+	// CABundle is PEM roots that replace the system's for verification. With
+	// CloudConnector the server they must cover is api.ui.com.
+	CABundle       []byte
 	CloudConnector bool
 	HardwareID     string
 	Logger         any
@@ -98,15 +101,18 @@ func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
 		c.retryMax = *cfg.RetryMax
 	}
 
-	if cfg.AllowInsecure {
-		transport := &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec
-			DialContext: (&net.Dialer{
-				Timeout:   10 * time.Second,
-				KeepAlive: time.Duration(timeoutSeconds) * time.Second,
-			}).DialContext,
+	transport := c.http.Transport.(*http.Transport)
+	switch {
+	case cfg.AllowInsecure && len(cfg.CABundle) > 0:
+		return nil, errors.New("CABundle and AllowInsecure are mutually exclusive")
+	case cfg.AllowInsecure:
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec
+	case len(cfg.CABundle) > 0:
+		roots := x509.NewCertPool()
+		if !roots.AppendCertsFromPEM(cfg.CABundle) {
+			return nil, errors.New("no certificate found in CABundle")
 		}
-		c.http.Transport = transport
+		transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
 	}
 
 	jar, _ := cookiejar.New(nil)

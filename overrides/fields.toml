@@ -4,7 +4,8 @@
 #   [Resource]                REST path when it differs from the lowercased
 #                             schema file name; for a v2 object, v2_route,
 #                             the controller route whose DTO classes give
-#                             its definition (see cmd/fields/v2classes.go)
+#                             its definition (see cmd/fields/v2classes.go);
+#                             patch = false withholds the generated PatchX
 #   [Resource.field.<wire>]   shape pins for a schema-defined field (matched
 #                             by wire/JSON name on the top-level struct)
 #   [Resource.field.<wire>]   with add = true: compat fields the schema does
@@ -13,6 +14,9 @@
 #                             entries predate the rule against hand-added
 #                             fields. Do not add new ones. See
 #                             docs/development/where-facts-come-from.md.
+#
+# patch = false on a field keeps a read-only one out of the patch type without
+# changing how the read struct encodes it.
 #
 # Preference ownership is not overridden here: every auto|manual measurement
 # lives in the ownership and uos_pins sections of schemas/behavior.json,
@@ -142,7 +146,9 @@ remove = true
 path = "global/config/network"
 v2_route = "/api/site/{site}/global/config/network"
 
+# A singleton written by POST, with a hand-written client.
 [BGPConfig]
+patch = false
 path = "bgp/config"
 v2_route = "/api/site/{site}/bgp/config"
 v2_document = "BgpConfig"
@@ -234,6 +240,10 @@ readonly = true
 [FirewallZone.field.network_ids]
 omitempty = false
 nil_as_empty = true
+
+# Network writes differ by purpose, which one patch type cannot express.
+[Network]
+patch = false
 
 # Fields the 10.x schema does not define but the controller still accepts
 # (or older controllers require).
@@ -351,6 +361,7 @@ omitempty = true
 [Client.field.last_ip]
 add = true
 name = "LastIP"
+patch = false
 doc = "The client's most recent IP, reported by the controller on /rest/user. Read-only: the controller publishes no schema for it, so it carries no validation."
 type = "string"
 omitempty = true

@@ -810,3 +810,118 @@ func (c *ApiClient) UpdateWLANFields(ctx context.Context, site string, d *WLAN, 
 func (c *ApiClient) UpdateWLAN(ctx context.Context, site string, d *WLAN) (*WLAN, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/wlanconf/%s", site, d.ID), d, func() (*WLAN, error) { return c.GetWLAN(ctx, site, d.ID) })
 }
+
+// WLANPatch is a partial write of WLAN: unset fields are not sent.
+type WLANPatch struct {
+	AdvertiseDeviceNameInBeacon Opt[bool]                          `json:"advertise_device_name_in_beacon,omitzero"`
+	ApGroupIDs                  OptSlice[string]                   `json:"ap_group_ids,omitzero"`
+	ApGroupMode                 Opt[string]                        `json:"ap_group_mode,omitzero"` // all|groups|devices
+	AuthCache                   Opt[bool]                          `json:"auth_cache,omitzero"`
+	BSupported                  Opt[bool]                          `json:"b_supported,omitzero"`
+	BroadcastFilterEnabled      Opt[bool]                          `json:"bc_filter_enabled,omitzero"`
+	BroadcastFilterList         OptSlice[string]                   `json:"bc_filter_list,omitzero"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	BssTransition               Opt[bool]                          `json:"bss_transition,omitzero"`
+	CountryBeacon               Opt[bool]                          `json:"country_beacon,omitzero"`
+	DNSAssistanceMode           Opt[string]                        `json:"dns_assistance_mode,omitzero"`    // off|auto|manual
+	DNSAssistanceServers        OptSlice[string]                   `json:"dns_assistance_servers,omitzero"` // ^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$
+	DPIEnabled                  Opt[bool]                          `json:"dpi_enabled,omitzero"`
+	DPIgroupID                  Opt[string]                        `json:"dpigroup_id,omitzero"` // [\d\w-]+|^$
+	DTIM6E                      Opt[int64]                         `json:"dtim_6e,omitzero"`     // ^([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	DTIMMode                    Opt[string]                        `json:"dtim_mode,omitzero"`   // default|custom
+	DTIMNa                      Opt[int64]                         `json:"dtim_na,omitzero"`     // ^([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	DTIMNg                      Opt[int64]                         `json:"dtim_ng,omitzero"`     // ^([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	ElementAdopt                Opt[bool]                          `json:"element_adopt,omitzero"`
+	Enabled                     Opt[bool]                          `json:"enabled,omitzero"`
+	EnhancedIot                 Opt[bool]                          `json:"enhanced_iot,omitzero"`
+	FastRoamingEnabled          Opt[bool]                          `json:"fast_roaming_enabled,omitzero"`
+	GroupRekey                  Opt[int64]                         `json:"group_rekey,omitzero"` // ^(0|[6-9][0-9]|[1-9][0-9]{2,3}|[1-7][0-9]{4}|8[0-5][0-9]{3}|86[0-3][0-9][0-9]|86400)$
+	HideSSID                    Opt[bool]                          `json:"hide_ssid,omitzero"`
+	Hotspot2                    Opt[WLANHotspot2]                  `json:"hotspot2,omitzero"`
+	Hotspot2ConfEnabled         Opt[bool]                          `json:"hotspot2conf_enabled,omitzero"`
+	IappEnabled                 Opt[bool]                          `json:"iapp_enabled,omitzero"`
+	IappKey                     Opt[string]                        `json:"x_iapp_key,omitzero"` // [0-9A-Fa-f]{32}
+	IotChannelLock              Opt[bool]                          `json:"iot_channel_lock,omitzero"`
+	IotDTIMLock                 Opt[bool]                          `json:"iot_dtim_lock,omitzero"`
+	IsGuest                     Opt[bool]                          `json:"is_guest,omitzero"`
+	L2Isolation                 Opt[bool]                          `json:"l2_isolation,omitzero"`
+	LogLevel                    Opt[string]                        `json:"log_level,omitzero"`
+	MACFilterEnabled            Opt[bool]                          `json:"mac_filter_enabled,omitzero"`
+	MACFilterList               OptSlice[string]                   `json:"mac_filter_list,omitzero"`   // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	MACFilterPolicy             Opt[string]                        `json:"mac_filter_policy,omitzero"` // allow|deny
+	MdnsProxyCustom             OptSlice[WLANMdnsProxyCustom]      `json:"mdns_proxy_custom,omitzero"`
+	MdnsProxyMode               Opt[string]                        `json:"mdns_proxy_mode,omitzero"` // off|auto|custom
+	MinrateNaAdvertisingRates   Opt[bool]                          `json:"minrate_na_advertising_rates,omitzero"`
+	MinrateNaDataRateKbps       Opt[int64]                         `json:"minrate_na_data_rate_kbps,omitzero"`
+	MinrateNaEnabled            Opt[bool]                          `json:"minrate_na_enabled,omitzero"`
+	MinrateNgAdvertisingRates   Opt[bool]                          `json:"minrate_ng_advertising_rates,omitzero"`
+	MinrateNgDataRateKbps       Opt[int64]                         `json:"minrate_ng_data_rate_kbps,omitzero"`
+	MinrateNgEnabled            Opt[bool]                          `json:"minrate_ng_enabled,omitzero"`
+	MinrateSettingPreference    Opt[string]                        `json:"minrate_setting_preference,omitzero"` // auto|manual
+	MloEnabled                  Opt[bool]                          `json:"mlo_enabled,omitzero"`
+	MulticastEnhanceEnabled     Opt[bool]                          `json:"mcastenhance_enabled,omitzero"`
+	MulticastSuppressorMode     Opt[string]                        `json:"multicast_suppressor_mode,omitzero"` // off|conservative|aggressive
+	Name                        Opt[string]                        `json:"name,omitzero"`                      // .{1,32}
+	NameCombineEnabled          Opt[bool]                          `json:"name_combine_enabled,omitzero"`
+	NameCombineSuffix           Opt[string]                        `json:"name_combine_suffix,omitzero"` // .{0,8}
+	NasIDentifier               Opt[string]                        `json:"nas_identifier,omitzero"`      // .{0,48}
+	NasIDentifierType           Opt[string]                        `json:"nas_identifier_type,omitzero"` // ap_name|ap_mac|bssid|site_name|custom
+	NetworkID                   Opt[string]                        `json:"networkconf_id,omitzero"`
+	No2GhzOui                   Opt[bool]                          `json:"no2ghz_oui,omitzero"`
+	OptimizeIotWifiConnectivity Opt[bool]                          `json:"optimize_iot_wifi_connectivity,omitzero"`
+	P2P                         Opt[bool]                          `json:"p2p,omitzero"`
+	P2PCrossConnect             Opt[bool]                          `json:"p2p_cross_connect,omitzero"`
+	PMFCipher                   Opt[string]                        `json:"pmf_cipher,omitzero"`   // auto|aes-128-cmac|bip-gmac-256
+	PMFMode                     Opt[string]                        `json:"pmf_mode,omitzero"`     // disabled|optional|required
+	Passphrase                  Opt[string]                        `json:"x_passphrase,omitzero"` // [\x20-\x7E]{8,255}|[0-9a-fA-F]{64}
+	Priority                    Opt[string]                        `json:"priority,omitzero"`     // medium|high|low
+	PrivatePresharedKeys        OptSlice[WLANPrivatePresharedKeys] `json:"private_preshared_keys,omitzero"`
+	PrivatePresharedKeysEnabled Opt[bool]                          `json:"private_preshared_keys_enabled,omitzero"`
+	ProxyArp                    Opt[bool]                          `json:"proxy_arp,omitzero"`
+	RADIUSDasEnabled            Opt[bool]                          `json:"radius_das_enabled,omitzero"`
+	RADIUSMACAuthEnabled        Opt[bool]                          `json:"radius_mac_auth_enabled,omitzero"`
+	RADIUSMACaclEmptyPassword   Opt[bool]                          `json:"radius_macacl_empty_password,omitzero"`
+	RADIUSMACaclFormat          Opt[string]                        `json:"radius_macacl_format,omitzero"` // none_lower|hyphen_lower|colon_lower|none_upper|hyphen_upper|colon_upper
+	RADIUSProfileID             Opt[string]                        `json:"radiusprofile_id,omitzero"`
+	RoamClusterID               Opt[int64]                         `json:"roam_cluster_id,omitzero"` // [0-9]|[1-2][0-9]|[3][0-1]|^$
+	RoamingAssistant6EEnabled   Opt[bool]                          `json:"roaming_assistant_6e_enabled,omitzero"`
+	RoamingAssistant6ERssi      Opt[int64]                         `json:"roaming_assistant_6e_rssi,omitzero"` // ^-([7-8][0-9]|90)$
+	RoamingAssistantNaEnabled   Opt[bool]                          `json:"roaming_assistant_na_enabled,omitzero"`
+	RoamingAssistantNaRssi      Opt[int64]                         `json:"roaming_assistant_na_rssi,omitzero"` // ^-([6-7][0-9]|80)$
+	RrmEnabled                  Opt[bool]                          `json:"rrm_enabled,omitzero"`
+	SaeAntiClogging             Opt[int64]                         `json:"sae_anti_clogging,omitzero"`
+	SaeGroups                   OptSlice[int64]                    `json:"sae_groups,omitzero"`
+	SaePsk                      OptSlice[WLANSaePsk]               `json:"sae_psk,omitzero"`
+	SaePskVLANRequired          Opt[bool]                          `json:"sae_psk_vlan_required,omitzero"`
+	SaeSync                     Opt[int64]                         `json:"sae_sync,omitzero"`
+	Schedule                    OptSlice[string]                   `json:"schedule,omitzero"` // (sun|mon|tue|wed|thu|fri|sat)(\-(sun|mon|tue|wed|thu|fri|sat))?\|([0-2][0-9][0-5][0-9])\-([0-2][0-9][0-5][0-9])
+	ScheduleEnabled             Opt[bool]                          `json:"schedule_enabled,omitzero"`
+	ScheduleReversed            Opt[bool]                          `json:"schedule_reversed,omitzero"`
+	ScheduleWithDuration        OptSlice[WLANScheduleWithDuration] `json:"schedule_with_duration,omitzero"`
+	Security                    Opt[string]                        `json:"security,omitzero"`           // open|wpapsk|wep|wpaeap|osen
+	SettingPreference           Opt[string]                        `json:"setting_preference,omitzero"` // auto|manual
+	TdlsProhibit                Opt[bool]                          `json:"tdls_prohibit,omitzero"`
+	UapsdEnabled                Opt[bool]                          `json:"uapsd_enabled,omitzero"`
+	UidWorkspaceUrl             Opt[string]                        `json:"uid_workspace_url,omitzero"`
+	UserGroupID                 Opt[string]                        `json:"usergroup_id,omitzero"`
+	VLAN                        Opt[int64]                         `json:"vlan,omitzero"` // [2-9]|[1-9][0-9]{1,2}|[1-3][0-9]{3}|40[0-8][0-9]|409[0-5]|^$
+	VLANEnabled                 Opt[bool]                          `json:"vlan_enabled,omitzero"`
+	WEP                         Opt[string]                        `json:"x_wep,omitzero"`
+	WEPIDX                      Opt[int64]                         `json:"wep_idx,omitzero"`    // [1-4]
+	WLANBand                    Opt[string]                        `json:"wlan_band,omitzero"`  // 2g|5g|both
+	WLANBands                   OptSlice[string]                   `json:"wlan_bands,omitzero"` // 2g|5g|6g
+	WPA3Enhanced192             Opt[bool]                          `json:"wpa3_enhanced_192,omitzero"`
+	WPA3FastRoaming             Opt[bool]                          `json:"wpa3_fast_roaming,omitzero"`
+	WPA3Support                 Opt[bool]                          `json:"wpa3_support,omitzero"`
+	WPA3Transition              Opt[bool]                          `json:"wpa3_transition,omitzero"`
+	WPAEnc                      Opt[string]                        `json:"wpa_enc,omitzero"`        // auto|ccmp|gcmp|ccmp-256|gcmp-256
+	WPAMode                     Opt[string]                        `json:"wpa_mode,omitzero"`       // auto|wpa1|wpa2
+	WPAPskRADIUS                Opt[string]                        `json:"wpa_psk_radius,omitzero"` // disabled|optional|required
+}
+
+// PatchWLAN writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchWLAN(ctx context.Context, site, id string, p *WLANPatch) (*WLAN, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/wlanconf/%s", site, id), p, func(ctx context.Context) (*WLAN, error) {
+		return c.GetWLAN(ctx, site, id)
+	})
+}

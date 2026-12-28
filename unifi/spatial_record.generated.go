@@ -125,3 +125,17 @@ func (c *ApiClient) UpdateSpatialRecordFields(ctx context.Context, site string, 
 func (c *ApiClient) UpdateSpatialRecord(ctx context.Context, site string, d *SpatialRecord) (*SpatialRecord, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/spatialrecord/%s", site, d.ID), d, func() (*SpatialRecord, error) { return c.GetSpatialRecord(ctx, site, d.ID) })
 }
+
+// SpatialRecordPatch is a partial write of SpatialRecord: unset fields are not sent.
+type SpatialRecordPatch struct {
+	Devices OptSlice[SpatialRecordDevices] `json:"devices,omitzero"`
+	Name    Opt[string]                    `json:"name,omitzero"` // .{1,128}
+}
+
+// PatchSpatialRecord writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchSpatialRecord(ctx context.Context, site, id string, p *SpatialRecordPatch) (*SpatialRecord, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/spatialrecord/%s", site, id), p, func(ctx context.Context) (*SpatialRecord, error) {
+		return c.GetSpatialRecord(ctx, site, id)
+	})
+}

@@ -90,3 +90,20 @@ func (c *ApiClient) UpdateScheduleTaskFields(ctx context.Context, site string, d
 func (c *ApiClient) UpdateScheduleTask(ctx context.Context, site string, d *ScheduleTask) (*ScheduleTask, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/scheduletask/%s", site, d.ID), d, func() (*ScheduleTask, error) { return c.GetScheduleTask(ctx, site, d.ID) })
 }
+
+// ScheduleTaskPatch is a partial write of ScheduleTask: unset fields are not sent.
+type ScheduleTaskPatch struct {
+	Action          Opt[string]                          `json:"action,omitzero"` // upgrade
+	CronExpr        Opt[string]                          `json:"cron_expr,omitzero"`
+	ExecuteOnlyOnce Opt[bool]                            `json:"execute_only_once,omitzero"`
+	Name            Opt[string]                          `json:"name,omitzero"`
+	UpgradeTargets  OptSlice[ScheduleTaskUpgradeTargets] `json:"upgrade_targets,omitzero"`
+}
+
+// PatchScheduleTask writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchScheduleTask(ctx context.Context, site, id string, p *ScheduleTaskPatch) (*ScheduleTask, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/scheduletask/%s", site, id), p, func(ctx context.Context) (*ScheduleTask, error) {
+		return c.GetScheduleTask(ctx, site, id)
+	})
+}

@@ -68,3 +68,18 @@ func (c *ApiClient) UpdateHotspotOpFields(ctx context.Context, site string, d *H
 func (c *ApiClient) UpdateHotspotOp(ctx context.Context, site string, d *HotspotOp) (*HotspotOp, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspotop/%s", site, d.ID), d, func() (*HotspotOp, error) { return c.GetHotspotOp(ctx, site, d.ID) })
 }
+
+// HotspotOpPatch is a partial write of HotspotOp: unset fields are not sent.
+type HotspotOpPatch struct {
+	Name     Opt[string] `json:"name,omitzero"` // .{1,256}
+	Note     Opt[string] `json:"note,omitzero"`
+	Password Opt[string] `json:"x_password,omitzero"` // .{1,256}
+}
+
+// PatchHotspotOp writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchHotspotOp(ctx context.Context, site, id string, p *HotspotOpPatch) (*HotspotOp, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspotop/%s", site, id), p, func(ctx context.Context) (*HotspotOp, error) {
+		return c.GetHotspotOp(ctx, site, id)
+	})
+}

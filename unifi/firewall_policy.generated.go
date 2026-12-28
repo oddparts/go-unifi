@@ -323,3 +323,119 @@ func (c *ApiClient) UpdateFirewallPolicyFields(ctx context.Context, site string,
 func (c *ApiClient) UpdateFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
 	return bareOne[FirewallPolicy](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/firewall-policies/%s", site, d.ID), d)
 }
+
+// FirewallPolicyCloudTemplatePatch is a partial write of FirewallPolicyCloudTemplate: unset fields are not sent.
+type FirewallPolicyCloudTemplatePatch struct {
+	AllowOverrides  Opt[bool]   `json:"allow_overrides,omitzero"`
+	ConfigID        Opt[string] `json:"config_id,omitzero"`
+	Detached        Opt[bool]   `json:"detached,omitzero"`
+	OrchestrationID Opt[string] `json:"orchestration_id,omitzero"`
+	Order           Opt[int64]  `json:"order,omitzero"`
+	OrganizationID  Opt[string] `json:"organization_id,omitzero"`
+	RevisionID      Opt[string] `json:"revision_id,omitzero"`
+	TemplateID      Opt[string] `json:"template_id,omitzero"`
+}
+
+// FirewallPolicyDestinationPatch is a partial write of FirewallPolicyDestination: unset fields are not sent.
+type FirewallPolicyDestinationPatch struct {
+	AppCategoryIDs        OptSlice[int64]  `json:"app_category_ids,omitzero"`
+	AppIDs                OptSlice[int64]  `json:"app_ids,omitzero"`
+	IPGroupID             Opt[string]      `json:"ip_group_id,omitzero"`
+	IPs                   OptSlice[string] `json:"ips,omitzero"`
+	Iid                   Opt[string]      `json:"iid,omitzero"`
+	MatchOppositeIPs      Opt[bool]        `json:"match_opposite_ips,omitzero"`
+	MatchOppositeIid      Opt[bool]        `json:"match_opposite_iid,omitzero"`
+	MatchOppositeNetworks Opt[bool]        `json:"match_opposite_networks,omitzero"`
+	MatchOppositePorts    Opt[bool]        `json:"match_opposite_ports,omitzero"`
+	MatchingTarget        Opt[string]      `json:"matching_target,omitzero"`
+	MatchingTargetType    Opt[string]      `json:"matching_target_type,omitzero"`
+	NetworkIDs            OptSlice[string] `json:"network_ids,omitzero"`
+	Port                  Opt[string]      `json:"port,omitzero"`
+	PortGroupID           Opt[string]      `json:"port_group_id,omitzero"`
+	PortMatchingType      Opt[string]      `json:"port_matching_type,omitzero"`
+	Regions               OptSlice[string] `json:"regions,omitzero"`
+	WebDomains            OptSlice[string] `json:"web_domains,omitzero"`
+	WebGroupID            Opt[string]      `json:"web_group_id,omitzero"`
+	WebMatchingType       Opt[string]      `json:"web_matching_type,omitzero"`
+	ZoneID                Opt[string]      `json:"zone_id,omitzero"`
+}
+
+// FirewallPolicyPatch is a partial write of FirewallPolicy: unset fields are not sent.
+type FirewallPolicyPatch struct {
+	Action                Opt[string]                           `json:"action,omitzero"` // ALLOW|BLOCK|REJECT
+	CloudTemplate         Opt[FirewallPolicyCloudTemplatePatch] `json:"cloud_template,omitzero"`
+	ConnectionStateType   Opt[string]                           `json:"connection_state_type,omitzero"` // ALL|CUSTOM|RESPOND_ONLY
+	ConnectionStates      OptSlice[string]                      `json:"connection_states,omitzero"`     // ESTABLISHED|INVALID|NEW|RELATED
+	CreateAllowRespond    Opt[bool]                             `json:"create_allow_respond,omitzero"`
+	Description           Opt[string]                           `json:"description,omitzero"`
+	Destination           Opt[FirewallPolicyDestinationPatch]   `json:"destination,omitzero"`
+	Enabled               Opt[bool]                             `json:"enabled,omitzero"`
+	Hits                  Opt[int64]                            `json:"hits,omitzero"`
+	ICMPTypename          Opt[string]                           `json:"icmp_typename,omitzero"`    // ADDRESS_MASK_REPLY|ADDRESS_MASK_REQUEST|ANY|COMMUNICATION_PROHIBITED|DESTINATION_UNREACHABLE|ECHO_REPLY|ECHO_REQUEST|FRAGMENTATION_NEEDED|HOST_PRECEDENCE_VIOLATION|HOST_PROHIBITED|HOST_REDIRECT|HOST_UNKNOWN|HOST_UNREACHABLE|IP_HEADER_BAD|NETWORK_PROHIBITED|NETWORK_REDIRECT|NETWORK_UNKNOWN|NETWORK_UNREACHABLE|PARAMETER_PROBLEM|PORT_UNREACHABLE|PRECEDENCE_CUTOFF|PROTOCOL_UNREACHABLE|REDIRECT|REQUIRED_OPTION_MISSING|ROUTER_ADVERTISEMENT|ROUTER_SOLICITATION|SOURCE_QUENCH|SOURCE_ROUTE_FAILED|TIMESTAMP_REPLY|TIMESTAMP_REQUEST|TIME_EXCEEDED|TOS_HOST_REDIRECT|TOS_HOST_UNREACHABLE|TOS_NETWORK_REDIRECT|TOS_NETWORK_UNREACHABLE|TTL_ZERO_DURING_REASSEMBLY|TTL_ZERO_DURING_TRANSIT
+	ICMPV6Typename        Opt[string]                           `json:"icmp_v6_typename,omitzero"` // ADDRESS_UNREACHABLE|ANY|BAD_HEADER|BEYOND_SCOPE|COMMUNICATION_PROHIBITED|DESTINATION_UNREACHABLE|ECHO_REPLY|ECHO_REQUEST|FAILED_POLICY|NEIGHBOR_ADVERTISEMENT|NEIGHBOR_SOLICITATION|NO_ROUTE|PACKET_TOO_BIG|PARAMETER_PROBLEM|PORT_UNREACHABLE|REDIRECT|REJECT_ROUTE|ROUTER_ADVERTISEMENT|ROUTER_SOLICITATION|TIME_EXCEEDED|TTL_ZERO_DURING_REASSEMBLY|TTL_ZERO_DURING_TRANSIT|UNKNOWN_HEADER_TYPE|UNKNOWN_OPTION
+	Index                 Opt[int64]                            `json:"index,omitzero"`
+	LastHit               Opt[int64]                            `json:"last_hit,omitzero"`
+	Logging               Opt[bool]                             `json:"logging,omitzero"`
+	MatchIPSec            Opt[bool]                             `json:"match_ip_sec,omitzero"`
+	MatchIPSecType        Opt[string]                           `json:"match_ip_sec_type,omitzero"` // MATCH_IP_SEC|MATCH_NON_IP_SEC
+	MatchOppositeProtocol Opt[bool]                             `json:"match_opposite_protocol,omitzero"`
+	Name                  Opt[string]                           `json:"name,omitzero"`
+	OriginID              Opt[string]                           `json:"origin_id,omitzero"`
+	OriginType            Opt[string]                           `json:"origin_type,omitzero"`
+	Predefined            Opt[bool]                             `json:"predefined,omitzero"`
+	Protocol              Opt[string]                           `json:"protocol,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	ReportFlow Opt[bool]                        `json:"report_flow,omitzero"`
+	Schedule   Opt[FirewallPolicySchedulePatch] `json:"schedule,omitzero"`
+	Source     Opt[FirewallPolicySourcePatch]   `json:"source,omitzero"`
+	Version    Opt[string]                      `json:"ip_version,omitzero"` // BOTH|IPV4|IPV6
+}
+
+// FirewallPolicySchedulePatch is a partial write of FirewallPolicySchedule: unset fields are not sent.
+type FirewallPolicySchedulePatch struct {
+	Date           Opt[string]      `json:"date,omitzero"`
+	DateEnd        Opt[string]      `json:"date_end,omitzero"`
+	DateStart      Opt[string]      `json:"date_start,omitzero"`
+	Mode           Opt[string]      `json:"mode,omitzero"`           // ALWAYS|CUSTOM|EVERY_DAY|EVERY_WEEK|ONE_TIME_ONLY
+	RepeatOnDays   OptSlice[string] `json:"repeat_on_days,omitzero"` // fri|mon|sat|sun|thu|tue|wed
+	TimeAllDay     Opt[bool]        `json:"time_all_day,omitzero"`
+	TimeRangeEnd   Opt[string]      `json:"time_range_end,omitzero"`
+	TimeRangeStart Opt[string]      `json:"time_range_start,omitzero"`
+}
+
+// FirewallPolicySourcePatch is a partial write of FirewallPolicySource: unset fields are not sent.
+type FirewallPolicySourcePatch struct {
+	ClientMACs            OptSlice[string] `json:"client_macs,omitzero"`
+	IPGroupID             Opt[string]      `json:"ip_group_id,omitzero"`
+	IPs                   OptSlice[string] `json:"ips,omitzero"`
+	Iid                   Opt[string]      `json:"iid,omitzero"`
+	MAC                   Opt[string]      `json:"mac,omitzero"`
+	MACGroupID            Opt[string]      `json:"mac_group_id,omitzero"`
+	MACs                  OptSlice[string] `json:"macs,omitzero"`
+	MatchMAC              Opt[bool]        `json:"match_mac,omitzero"`
+	MatchOppositeIPs      Opt[bool]        `json:"match_opposite_ips,omitzero"`
+	MatchOppositeIid      Opt[bool]        `json:"match_opposite_iid,omitzero"`
+	MatchOppositeNetworks Opt[bool]        `json:"match_opposite_networks,omitzero"`
+	MatchOppositePorts    Opt[bool]        `json:"match_opposite_ports,omitzero"`
+	MatchingTarget        Opt[string]      `json:"matching_target,omitzero"`
+	MatchingTargetType    Opt[string]      `json:"matching_target_type,omitzero"`
+	NetworkIDs            OptSlice[string] `json:"network_ids,omitzero"`
+	Port                  Opt[string]      `json:"port,omitzero"`
+	PortGroupID           Opt[string]      `json:"port_group_id,omitzero"`
+	PortMatchingType      Opt[string]      `json:"port_matching_type,omitzero"`
+	RADIUSUserIDs         OptSlice[string] `json:"radius_user_ids,omitzero"`
+	Regions               OptSlice[string] `json:"regions,omitzero"`
+	UlpUserGroupIDs       OptSlice[string] `json:"ulp_user_group_ids,omitzero"`
+	UlpUserIDs            OptSlice[string] `json:"ulp_user_ids,omitzero"`
+	WebDomains            OptSlice[string] `json:"web_domains,omitzero"`
+	WebGroupID            Opt[string]      `json:"web_group_id,omitzero"`
+	WebMatchingType       Opt[string]      `json:"web_matching_type,omitzero"`
+	WireguardUserIDs      OptSlice[string] `json:"wireguard_user_ids,omitzero"`
+	ZoneID                Opt[string]      `json:"zone_id,omitzero"`
+}
+
+// PatchFirewallPolicy overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchFirewallPolicy(ctx context.Context, site, id string, p *FirewallPolicyPatch) (*FirewallPolicy, error) {
+	return replaceRMW[FirewallPolicy](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/firewall-policies", site), id), p)
+}

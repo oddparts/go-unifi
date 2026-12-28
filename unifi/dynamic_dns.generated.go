@@ -76,3 +76,23 @@ func (c *ApiClient) UpdateDynamicDNSFields(ctx context.Context, site string, d *
 func (c *ApiClient) UpdateDynamicDNS(ctx context.Context, site string, d *DynamicDNS) (*DynamicDNS, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dynamicdns/%s", site, d.ID), d, func() (*DynamicDNS, error) { return c.GetDynamicDNS(ctx, site, d.ID) })
 }
+
+// DynamicDNSPatch is a partial write of DynamicDNS: unset fields are not sent.
+type DynamicDNSPatch struct {
+	CustomService Opt[string]      `json:"custom_service,omitzero"` // ^[^"' ]+$
+	HostName      Opt[string]      `json:"host_name,omitzero"`      // ^[^"' ]+$
+	Interface     Opt[string]      `json:"interface,omitzero"`      // wan[2-9]?
+	Login         Opt[string]      `json:"login,omitzero"`          // ^[^"' ]+$
+	Options       OptSlice[string] `json:"options,omitzero"`        // ^[^"' ]+$
+	Password      Opt[string]      `json:"x_password,omitzero"`     // ^[^"' ]+$
+	Server        Opt[string]      `json:"server,omitzero"`         // ^[^"' ]+$|^$
+	Service       Opt[string]      `json:"service,omitzero"`        // afraid|changeip|cloudflare|cloudxns|ddnss|dhis|dnsexit|dnsomatic|dnspark|dnspod|dslreports|dtdns|duckdns|duiadns|dyn|dyndns|dynv6|easydns|freemyip|googledomains|loopia|namecheap|noip|nsupdate|ovh|sitelutions|spdyn|strato|tunnelbroker|zoneedit|cloudflare|custom
+}
+
+// PatchDynamicDNS writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchDynamicDNS(ctx context.Context, site, id string, p *DynamicDNSPatch) (*DynamicDNS, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/dynamicdns/%s", site, id), p, func(ctx context.Context) (*DynamicDNS, error) {
+		return c.GetDynamicDNS(ctx, site, id)
+	})
+}

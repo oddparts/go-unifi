@@ -268,3 +268,42 @@ func (c *ApiClient) UpdateTrafficRouteFields(ctx context.Context, site string, d
 func (c *ApiClient) UpdateTrafficRoute(ctx context.Context, site string, d *TrafficRoute) (*TrafficRoute, error) {
 	return bareOne[TrafficRoute](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/trafficroutes/%s", site, d.ID), d)
 }
+
+// TrafficRouteCloudTemplatePatch is a partial write of TrafficRouteCloudTemplate: unset fields are not sent.
+type TrafficRouteCloudTemplatePatch struct {
+	AllowOverrides  Opt[bool]   `json:"allow_overrides,omitzero"`
+	ConfigID        Opt[string] `json:"config_id,omitzero"`
+	Detached        Opt[bool]   `json:"detached,omitzero"`
+	OrchestrationID Opt[string] `json:"orchestration_id,omitzero"`
+	Order           Opt[int64]  `json:"order,omitzero"`
+	OrganizationID  Opt[string] `json:"organization_id,omitzero"`
+	RevisionID      Opt[string] `json:"revision_id,omitzero"`
+	TemplateID      Opt[string] `json:"template_id,omitzero"`
+}
+
+// TrafficRoutePatch is a partial write of TrafficRoute: unset fields are not sent.
+type TrafficRoutePatch struct {
+	CloudTemplate     Opt[TrafficRouteCloudTemplatePatch] `json:"cloud_template,omitzero"`
+	Description       Opt[string]                         `json:"description,omitzero"`
+	Domains           OptSlice[TrafficRouteDomains]       `json:"domains,omitzero"`
+	Enabled           Opt[bool]                           `json:"enabled,omitzero"`
+	HiddenID          Opt[string]                         `json:"hidden_id,omitzero"`
+	IPAddresses       OptSlice[TrafficRouteIPAddresses]   `json:"ip_addresses,omitzero"`
+	IPRanges          OptSlice[TrafficRouteIPRanges]      `json:"ip_ranges,omitzero"`
+	KillSwitchEnabled Opt[bool]                           `json:"kill_switch_enabled,omitzero"`
+	MatchingTarget    Opt[string]                         `json:"matching_target,omitzero"` // DOMAIN|INTERNET|IP|REGION
+	NetworkID         Opt[string]                         `json:"network_id,omitzero"`
+	NextHop           Opt[string]                         `json:"next_hop,omitzero"`
+	OriginID          Opt[string]                         `json:"origin_id,omitzero"`
+	OriginType        Opt[string]                         `json:"origin_type,omitzero"`
+	Predefined        Opt[bool]                           `json:"predefined,omitzero"`
+	Regions           OptSlice[string]                    `json:"regions,omitzero"`
+	TargetDevices     OptSlice[TrafficRouteTargetDevices] `json:"target_devices,omitzero"`
+}
+
+// PatchTrafficRoute overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+// A set array is replaced whole, losing unmodelled keys inside its elements.
+func (c *ApiClient) PatchTrafficRoute(ctx context.Context, site, id string, p *TrafficRoutePatch) (*TrafficRoute, error) {
+	return replaceRMW[TrafficRoute](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/trafficroutes", site), id), p)
+}

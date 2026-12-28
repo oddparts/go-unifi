@@ -108,3 +108,23 @@ func (c *ApiClient) UpdateDpiAppFields(ctx context.Context, site string, d *DpiA
 func (c *ApiClient) UpdateDpiApp(ctx context.Context, site string, d *DpiApp) (*DpiApp, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dpiapp/%s", site, d.ID), d, func() (*DpiApp, error) { return c.GetDpiApp(ctx, site, d.ID) })
 }
+
+// DpiAppPatch is a partial write of DpiApp: unset fields are not sent.
+type DpiAppPatch struct {
+	Apps           OptSlice[int64] `json:"apps,omitzero"`
+	Blocked        Opt[bool]       `json:"blocked,omitzero"`
+	Cats           OptSlice[int64] `json:"cats,omitzero"`
+	Enabled        Opt[bool]       `json:"enabled,omitzero"`
+	Log            Opt[bool]       `json:"log,omitzero"`
+	Name           Opt[string]     `json:"name,omitzero"`              // .{1,128}
+	QOSRateMaxDown Opt[int64]      `json:"qos_rate_max_down,omitzero"` // -1|[2-9]|[1-9][0-9]{1,4}|100000|10[0-1][0-9]{3}|102[0-3][0-9]{2}|102400
+	QOSRateMaxUp   Opt[int64]      `json:"qos_rate_max_up,omitzero"`   // -1|[2-9]|[1-9][0-9]{1,4}|100000|10[0-1][0-9]{3}|102[0-3][0-9]{2}|102400
+}
+
+// PatchDpiApp writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchDpiApp(ctx context.Context, site, id string, p *DpiAppPatch) (*DpiApp, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/dpiapp/%s", site, id), p, func(ctx context.Context) (*DpiApp, error) {
+		return c.GetDpiApp(ctx, site, id)
+	})
+}

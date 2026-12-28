@@ -72,3 +72,22 @@ func (c *ApiClient) UpdateFirewallGroupFields(ctx context.Context, site string, 
 func (c *ApiClient) UpdateFirewallGroup(ctx context.Context, site string, d *FirewallGroup) (*FirewallGroup, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/firewallgroup/%s", site, d.ID), d, func() (*FirewallGroup, error) { return c.GetFirewallGroup(ctx, site, d.ID) })
 }
+
+// FirewallGroupPatch is a partial write of FirewallGroup: unset fields are not sent.
+type FirewallGroupPatch struct {
+	Description           Opt[string]      `json:"description,omitzero"`
+	GroupMembers          OptSlice[string] `json:"group_members,omitzero"`
+	GroupType             Opt[string]      `json:"group_type,omitzero"` // address-group|port-group|ipv6-address-group|domain-group
+	Name                  Opt[string]      `json:"name,omitzero"`       // .{1,64}
+	Source                Opt[string]      `json:"source,omitzero"`     // static|dynamic
+	UpdateIntervalSeconds Opt[string]      `json:"update_interval_seconds,omitzero"`
+	Url                   Opt[string]      `json:"url,omitzero"`
+}
+
+// PatchFirewallGroup writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchFirewallGroup(ctx context.Context, site, id string, p *FirewallGroupPatch) (*FirewallGroup, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/firewallgroup/%s", site, id), p, func(ctx context.Context) (*FirewallGroup, error) {
+		return c.GetFirewallGroup(ctx, site, id)
+	})
+}

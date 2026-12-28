@@ -159,3 +159,44 @@ func (c *ApiClient) UpdateHotspotPackageFields(ctx context.Context, site string,
 func (c *ApiClient) UpdateHotspotPackage(ctx context.Context, site string, d *HotspotPackage) (*HotspotPackage, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspotpackage/%s", site, d.ID), d, func() (*HotspotPackage, error) { return c.GetHotspotPackage(ctx, site, d.ID) })
 }
+
+// HotspotPackagePatch is a partial write of HotspotPackage: unset fields are not sent.
+type HotspotPackagePatch struct {
+	Amount                         Opt[float64] `json:"amount,omitzero"`
+	ChargedAs                      Opt[string]  `json:"charged_as,omitzero"`
+	Currency                       Opt[string]  `json:"currency,omitzero"` // [A-Z]{3}
+	CustomPaymentFieldsEnabled     Opt[bool]    `json:"custom_payment_fields_enabled,omitzero"`
+	Hours                          Opt[int64]   `json:"hours,omitzero"`
+	Index                          Opt[int64]   `json:"index,omitzero"`
+	LimitDown                      Opt[int64]   `json:"limit_down,omitzero"`
+	LimitOverwrite                 Opt[bool]    `json:"limit_overwrite,omitzero"`
+	LimitQuota                     Opt[int64]   `json:"limit_quota,omitzero"`
+	LimitUp                        Opt[int64]   `json:"limit_up,omitzero"`
+	Name                           Opt[string]  `json:"name,omitzero"`
+	PaymentFieldsAddressEnabled    Opt[bool]    `json:"payment_fields_address_enabled,omitzero"`
+	PaymentFieldsAddressRequired   Opt[bool]    `json:"payment_fields_address_required,omitzero"`
+	PaymentFieldsCityEnabled       Opt[bool]    `json:"payment_fields_city_enabled,omitzero"`
+	PaymentFieldsCityRequired      Opt[bool]    `json:"payment_fields_city_required,omitzero"`
+	PaymentFieldsCountryEnabled    Opt[bool]    `json:"payment_fields_country_enabled,omitzero"`
+	PaymentFieldsCountryRequired   Opt[bool]    `json:"payment_fields_country_required,omitzero"`
+	PaymentFieldsEmailEnabled      Opt[bool]    `json:"payment_fields_email_enabled,omitzero"`
+	PaymentFieldsEmailRequired     Opt[bool]    `json:"payment_fields_email_required,omitzero"`
+	PaymentFieldsFirstNameEnabled  Opt[bool]    `json:"payment_fields_first_name_enabled,omitzero"`
+	PaymentFieldsFirstNameRequired Opt[bool]    `json:"payment_fields_first_name_required,omitzero"`
+	PaymentFieldsLastNameEnabled   Opt[bool]    `json:"payment_fields_last_name_enabled,omitzero"`
+	PaymentFieldsLastNameRequired  Opt[bool]    `json:"payment_fields_last_name_required,omitzero"`
+	PaymentFieldsStateEnabled      Opt[bool]    `json:"payment_fields_state_enabled,omitzero"`
+	PaymentFieldsStateRequired     Opt[bool]    `json:"payment_fields_state_required,omitzero"`
+	PaymentFieldsZipEnabled        Opt[bool]    `json:"payment_fields_zip_enabled,omitzero"`
+	PaymentFieldsZipRequired       Opt[bool]    `json:"payment_fields_zip_required,omitzero"`
+	TrialDurationMinutes           Opt[int64]   `json:"trial_duration_minutes,omitzero"`
+	TrialReset                     Opt[float64] `json:"trial_reset,omitzero"`
+}
+
+// PatchHotspotPackage writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchHotspotPackage(ctx context.Context, site, id string, p *HotspotPackagePatch) (*HotspotPackage, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspotpackage/%s", site, id), p, func(ctx context.Context) (*HotspotPackage, error) {
+		return c.GetHotspotPackage(ctx, site, id)
+	})
+}

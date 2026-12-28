@@ -89,3 +89,18 @@ func (c *ApiClient) UpdateClientGroupFields(ctx context.Context, site string, d 
 func (c *ApiClient) UpdateClientGroup(ctx context.Context, site string, d *ClientGroup) (*ClientGroup, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/usergroup/%s", site, d.ID), d, func() (*ClientGroup, error) { return c.GetClientGroup(ctx, site, d.ID) })
 }
+
+// ClientGroupPatch is a partial write of ClientGroup: unset fields are not sent.
+type ClientGroupPatch struct {
+	Name           Opt[string] `json:"name,omitzero"`              // .{1,128}
+	QOSRateMaxDown Opt[int64]  `json:"qos_rate_max_down,omitzero"` // -1|[2-9]|[1-9][0-9]{1,4}|100000
+	QOSRateMaxUp   Opt[int64]  `json:"qos_rate_max_up,omitzero"`   // -1|[2-9]|[1-9][0-9]{1,4}|100000
+}
+
+// PatchClientGroup writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchClientGroup(ctx context.Context, site, id string, p *ClientGroupPatch) (*ClientGroup, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/usergroup/%s", site, id), p, func(ctx context.Context) (*ClientGroup, error) {
+		return c.GetClientGroup(ctx, site, id)
+	})
+}

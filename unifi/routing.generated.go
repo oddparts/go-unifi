@@ -87,3 +87,25 @@ func (c *ApiClient) UpdateRoutingFields(ctx context.Context, site string, d *Rou
 func (c *ApiClient) UpdateRouting(ctx context.Context, site string, d *Routing) (*Routing, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/routing/%s", site, d.ID), d, func() (*Routing, error) { return c.GetRouting(ctx, site, d.ID) })
 }
+
+// RoutingPatch is a partial write of Routing: unset fields are not sent.
+type RoutingPatch struct {
+	Enabled              Opt[bool]   `json:"enabled,omitzero"`
+	GatewayDevice        Opt[string] `json:"gateway_device,omitzero"`         // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
+	GatewayType          Opt[string] `json:"gateway_type,omitzero"`           // default|switch
+	Name                 Opt[string] `json:"name,omitzero"`                   // .{1,128}
+	StaticRouteDistance  Opt[int64]  `json:"static-route_distance,omitzero"`  // ^[1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]$|^$
+	StaticRouteInterface Opt[string] `json:"static-route_interface,omitzero"` // WAN[1-9]?|[\d\w-]+|^$
+	StaticRouteNetwork   Opt[string] `json:"static-route_network,omitzero"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([1-9]|[1-2][0-9]|3[0-2])$|^([a-fA-F0-9:]+\/(([1-9]|[1-8][0-9]|9[0-9]|1[01][0-9]|12[0-8])))$
+	StaticRouteNexthop   Opt[string] `json:"static-route_nexthop,omitzero"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^([a-fA-F0-9:]+)$|^$
+	StaticRouteType      Opt[string] `json:"static-route_type,omitzero"`      // nexthop-route|interface-route|blackhole
+	Type                 Opt[string] `json:"type,omitzero"`                   // static-route
+}
+
+// PatchRouting writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchRouting(ctx context.Context, site, id string, p *RoutingPatch) (*Routing, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/routing/%s", site, id), p, func(ctx context.Context) (*Routing, error) {
+		return c.GetRouting(ctx, site, id)
+	})
+}

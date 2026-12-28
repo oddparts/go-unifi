@@ -67,3 +67,17 @@ func (c *ApiClient) UpdateBroadcastGroupFields(ctx context.Context, site string,
 func (c *ApiClient) UpdateBroadcastGroup(ctx context.Context, site string, d *BroadcastGroup) (*BroadcastGroup, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/broadcastgroup/%s", site, d.ID), d, func() (*BroadcastGroup, error) { return c.GetBroadcastGroup(ctx, site, d.ID) })
 }
+
+// BroadcastGroupPatch is a partial write of BroadcastGroup: unset fields are not sent.
+type BroadcastGroupPatch struct {
+	MemberTable OptSlice[string] `json:"member_table,omitzero"`
+	Name        Opt[string]      `json:"name,omitzero"`
+}
+
+// PatchBroadcastGroup writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchBroadcastGroup(ctx context.Context, site, id string, p *BroadcastGroupPatch) (*BroadcastGroup, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/broadcastgroup/%s", site, id), p, func(ctx context.Context) (*BroadcastGroup, error) {
+		return c.GetBroadcastGroup(ctx, site, id)
+	})
+}

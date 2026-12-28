@@ -11,6 +11,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -170,6 +171,8 @@ type FieldInfo struct {
 	// controller rejects null for several of these (measured by
 	// TestIntegrationNullWrites).
 	NilAsEmpty bool
+	// NoPatch keeps the field out of the patch type; see fieldOverride.Patch.
+	NoPatch bool
 }
 
 // HasReadOnly reports whether any of the type's fields is read-only, i.e.
@@ -1086,7 +1089,11 @@ func main() {
 		// hand-written (e.g. IgmpSnooping when 10.x added its schema). Fail
 		// with the resolution instead of leaving a duplicate declaration for
 		// the compiler to trip over.
-		for typeName := range resource.Types {
+		declared := slices.Collect(maps.Keys(resource.Types))
+		for _, p := range resource.PatchTypes() {
+			declared = append(declared, p.Name)
+		}
+		for _, typeName := range declared {
 			if declFile, ok := handWrittenTypes(targetDir)[typeName]; ok {
 				panic(fmt.Sprintf(
 					"generated type %s (from %s) collides with the hand-written declaration in %s; the schema now defines it - remove or rename the hand-written type",

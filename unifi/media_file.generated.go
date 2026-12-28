@@ -66,3 +66,16 @@ func (c *ApiClient) UpdateMediaFileFields(ctx context.Context, site string, d *M
 func (c *ApiClient) UpdateMediaFile(ctx context.Context, site string, d *MediaFile) (*MediaFile, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/mediafile/%s", site, d.ID), d, func() (*MediaFile, error) { return c.GetMediaFile(ctx, site, d.ID) })
 }
+
+// MediaFilePatch is a partial write of MediaFile: unset fields are not sent.
+type MediaFilePatch struct {
+	Name Opt[string] `json:"name,omitzero"`
+}
+
+// PatchMediaFile writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchMediaFile(ctx context.Context, site, id string, p *MediaFilePatch) (*MediaFile, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/mediafile/%s", site, id), p, func(ctx context.Context) (*MediaFile, error) {
+		return c.GetMediaFile(ctx, site, id)
+	})
+}

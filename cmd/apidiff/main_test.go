@@ -1,6 +1,7 @@
 package main
 
 import (
+	"go/ast"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,6 +37,14 @@ func TestWireSectionRendering(t *testing.T) {
 	}
 	if clean := wireSection("v1.103.0", nil, nil); !strings.Contains(clean, "No wire-surface changes") {
 		t.Fatalf("clean wireSection() = %q", clean)
+	}
+}
+
+func TestOmittedFieldsAreNotAlwaysSent(t *testing.T) {
+	for tag, want := range map[string]bool{`json:"a"`: true, `json:"a,omitempty"`: false, `json:"a,omitzero"`: false} {
+		if _, got := alwaysSerialized(&ast.Field{Tag: &ast.BasicLit{Value: "`" + tag + "`"}}); got != want {
+			t.Errorf("alwaysSerialized(%s) = %v, want %v", tag, got, want)
+		}
 	}
 }
 

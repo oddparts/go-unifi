@@ -32,6 +32,9 @@ func TestAddPackageReadsTheRealTree(t *testing.T) {
 		!slices.Contains(network.APIPaths, "networkconf") {
 		t.Errorf("unifi.Network has %d fields and paths %q", len(network.Fields), network.APIPaths)
 	}
+	if _, ok := contract.Types["unifi.DNSRecordPatch"]; ok {
+		t.Error("a patch type was recorded as a wire object")
+	}
 	// Three type names are declared in both packages, which is why keys carry one:
 	// unifi.Dashboard is a site dashboard document, unifi/settings.Dashboard is the
 	// dashboard setting.

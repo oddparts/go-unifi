@@ -108,3 +108,17 @@ func (c *ApiClient) UpdateChannelPlanFields(ctx context.Context, site string, d 
 func (c *ApiClient) UpdateChannelPlan(ctx context.Context, site string, d *ChannelPlan) (*ChannelPlan, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/channelplan/%s", site, d.ID), d, func() (*ChannelPlan, error) { return c.GetChannelPlan(ctx, site, d.ID) })
 }
+
+// ChannelPlanPatch is a partial write of ChannelPlan: unset fields are not sent.
+type ChannelPlanPatch struct {
+	Date       Opt[string]                     `json:"date,omitzero"` // ^$|^(20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])Z?$
+	RadioTable OptSlice[ChannelPlanRadioTable] `json:"radio_table,omitzero"`
+}
+
+// PatchChannelPlan writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchChannelPlan(ctx context.Context, site, id string, p *ChannelPlanPatch) (*ChannelPlan, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/channelplan/%s", site, id), p, func(ctx context.Context) (*ChannelPlan, error) {
+		return c.GetChannelPlan(ctx, site, id)
+	})
+}

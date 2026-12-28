@@ -426,3 +426,72 @@ func (c *ApiClient) UpdatePortProfileFields(ctx context.Context, site string, d 
 func (c *ApiClient) UpdatePortProfile(ctx context.Context, site string, d *PortProfile) (*PortProfile, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/portconf/%s", site, d.ID), d, func() (*PortProfile, error) { return c.GetPortProfile(ctx, site, d.ID) })
 }
+
+// PortProfilePatch is a partial write of PortProfile: unset fields are not sent.
+type PortProfilePatch struct {
+	Autoneg   Opt[bool]   `json:"autoneg,omitzero"`
+	Dot1XCtrl Opt[string] `json:"dot1x_ctrl,omitzero"` // auto|force_authorized|force_unauthorized|mac_based|multi_host|identity
+	// Only on UniFi Network 11.1.61 and later.
+	Dot1XIDentityScope Opt[string] `json:"dot1x_identity_scope,omitzero"` // all|users|user_groups
+	// Only on UniFi Network 11.1.61 and later.
+	Dot1XIDentityUlpUserGroupIDs OptSlice[string] `json:"dot1x_identity_ulp_user_group_ids,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	Dot1XIDentityUlpUserIDs      OptSlice[string]           `json:"dot1x_identity_ulp_user_ids,omitzero"`
+	Dot1XIDleTimeout             Opt[int64]                 `json:"dot1x_idle_timeout,omitzero"` // [0-9]|[1-9][0-9]{1,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]
+	EeeEnabled                   Opt[bool]                  `json:"eee_enabled,omitzero"`
+	EgressRateLimitKbps          Opt[int64]                 `json:"egress_rate_limit_kbps,omitzero"` // 6[4-9]|[7-9][0-9]|[1-9][0-9]{2,6}
+	EgressRateLimitKbpsEnabled   Opt[bool]                  `json:"egress_rate_limit_kbps_enabled,omitzero"`
+	ExcludedNetworkIDs           OptSlice[string]           `json:"excluded_networkconf_ids,omitzero"`
+	FecMode                      Opt[string]                `json:"fec_mode,omitzero"` // rs-fec|fc-fec|default|disabled
+	FlowControlEnabled           Opt[bool]                  `json:"flow_control_enabled,omitzero"`
+	Forward                      Opt[string]                `json:"forward,omitzero"` // all|native|customize|disabled
+	FullDuplex                   Opt[bool]                  `json:"full_duplex,omitzero"`
+	Isolation                    Opt[bool]                  `json:"isolation,omitzero"`
+	LdStatus                     Opt[bool]                  `json:"ld_status,omitzero"`
+	LinkDebounce                 Opt[int64]                 `json:"link_debounce,omitzero"` // 0|[1-9]00|[1-4][0-9]00|5000
+	LinkDebounceAuto             Opt[bool]                  `json:"link_debounce_auto,omitzero"`
+	LldpmedEnabled               Opt[bool]                  `json:"lldpmed_enabled,omitzero"`
+	LldpmedNotifyEnabled         Opt[bool]                  `json:"lldpmed_notify_enabled,omitzero"`
+	MulticastRouterMode          Opt[string]                `json:"multicast_router_mode,omitzero"` // ALL|CUSTOM|NONE
+	MulticastRouterNetworkIDs    OptSlice[string]           `json:"multicast_router_networkconf_ids,omitzero"`
+	NATiveNetworkID              Opt[string]                `json:"native_networkconf_id,omitzero"`
+	Name                         Opt[string]                `json:"name,omitzero"`
+	OpMode                       Opt[string]                `json:"op_mode,omitzero"`  // switch
+	PoeMode                      Opt[string]                `json:"poe_mode,omitzero"` // auto|off
+	PortKeepaliveEnabled         Opt[bool]                  `json:"port_keepalive_enabled,omitzero"`
+	PortSecurityEnabled          Opt[bool]                  `json:"port_security_enabled,omitzero"`
+	PortSecurityMACAddress       OptSlice[string]           `json:"port_security_mac_address,omitzero"` // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
+	PrecisionTimeProtocolEnabled Opt[bool]                  `json:"precision_time_protocol_enabled,omitzero"`
+	PriorityQueue1Level          Opt[int64]                 `json:"priority_queue1_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	PriorityQueue2Level          Opt[int64]                 `json:"priority_queue2_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	PriorityQueue3Level          Opt[int64]                 `json:"priority_queue3_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	PriorityQueue4Level          Opt[int64]                 `json:"priority_queue4_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	QOSProfile                   Opt[PortProfileQOSProfile] `json:"qos_profile,omitzero"`
+	SettingPreference            Opt[string]                `json:"setting_preference,omitzero"` // auto|manual
+	Speed                        Opt[int64]                 `json:"speed,omitzero"`              // 10|100|1000|2500|5000|10000|20000|25000|40000|50000|100000
+	StablePortEnabled            Opt[bool]                  `json:"stable_port_enabled,omitzero"`
+	StormctrlBroadcastastEnabled Opt[bool]                  `json:"stormctrl_bcast_enabled,omitzero"`
+	StormctrlBroadcastastLevel   Opt[int64]                 `json:"stormctrl_bcast_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	StormctrlBroadcastastRate    Opt[int64]                 `json:"stormctrl_bcast_rate,omitzero"`  // [0-9]|[1-9][0-9]{1,6}|1[0-3][0-9]{6}|14[0-7][0-9]{5}|148[0-7][0-9]{4}|14880000
+	StormctrlMcastEnabled        Opt[bool]                  `json:"stormctrl_mcast_enabled,omitzero"`
+	StormctrlMcastLevel          Opt[int64]                 `json:"stormctrl_mcast_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	StormctrlMcastRate           Opt[int64]                 `json:"stormctrl_mcast_rate,omitzero"`  // [0-9]|[1-9][0-9]{1,6}|1[0-3][0-9]{6}|14[0-7][0-9]{5}|148[0-7][0-9]{4}|14880000
+	StormctrlType                Opt[string]                `json:"stormctrl_type,omitzero"`        // level|rate
+	StormctrlUcastEnabled        Opt[bool]                  `json:"stormctrl_ucast_enabled,omitzero"`
+	StormctrlUcastLevel          Opt[int64]                 `json:"stormctrl_ucast_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	StormctrlUcastRate           Opt[int64]                 `json:"stormctrl_ucast_rate,omitzero"`  // [0-9]|[1-9][0-9]{1,6}|1[0-3][0-9]{6}|14[0-7][0-9]{5}|148[0-7][0-9]{4}|14880000
+	StpBpduGuardEnabled          Opt[bool]                  `json:"stp_bpdu_guard_enabled,omitzero"`
+	StpEdgeState                 Opt[string]                `json:"stp_edge_state,omitzero"` // enabled|disabled
+	StpPortMode                  Opt[bool]                  `json:"stp_port_mode,omitzero"`
+	StpUplink                    Opt[bool]                  `json:"stp_uplink,omitzero"`
+	TaggedVLANMgmt               Opt[string]                `json:"tagged_vlan_mgmt,omitzero"` // auto|block_all|custom
+	VoiceNetworkID               Opt[string]                `json:"voice_networkconf_id,omitzero"`
+}
+
+// PatchPortProfile writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchPortProfile(ctx context.Context, site, id string, p *PortProfilePatch) (*PortProfile, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/portconf/%s", site, id), p, func(ctx context.Context) (*PortProfile, error) {
+		return c.GetPortProfile(ctx, site, id)
+	})
+}

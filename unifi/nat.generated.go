@@ -154,3 +154,56 @@ func (c *ApiClient) UpdateNatFields(ctx context.Context, site string, d *Nat, fi
 func (c *ApiClient) UpdateNat(ctx context.Context, site string, d *Nat) (*Nat, error) {
 	return bareOne[Nat](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/nat/%s", site, d.ID), d)
 }
+
+// NatDestinationFilterPatch is a partial write of NatDestinationFilter: unset fields are not sent.
+type NatDestinationFilterPatch struct {
+	Address             Opt[string]      `json:"address,omitzero"`
+	AddressMatchingType Opt[string]      `json:"address_matching_type,omitzero"` // INTERFACE_ADDRESS|INTERFACE_MAIN|SPECIFIC
+	FilterType          Opt[string]      `json:"filter_type,omitzero"`           // ADDRESS_AND_PORT|FIREWALL_GROUPS|IID_AND_PORT|NETWORK_CONF|NONE
+	FirewallGroupIDs    OptSlice[string] `json:"firewall_group_ids,omitzero"`
+	Iid                 Opt[string]      `json:"iid,omitzero"`
+	InvertAddress       Opt[bool]        `json:"invert_address,omitzero"`
+	InvertPort          Opt[bool]        `json:"invert_port,omitzero"`
+	NetworkConfID       Opt[string]      `json:"network_conf_id,omitzero"`
+	Port                Opt[string]      `json:"port,omitzero"`
+}
+
+// NatPatch is a partial write of Nat: unset fields are not sent.
+type NatPatch struct {
+	Description           Opt[string]                    `json:"description,omitzero"`
+	DestinationFilter     Opt[NatDestinationFilterPatch] `json:"destination_filter,omitzero"`
+	Enabled               Opt[bool]                      `json:"enabled,omitzero"`
+	Exclude               Opt[bool]                      `json:"exclude,omitzero"`
+	IPAddress             Opt[string]                    `json:"ip_address,omitzero"`
+	InInterface           Opt[string]                    `json:"in_interface,omitzero"`
+	IsPredefined          Opt[bool]                      `json:"is_predefined,omitzero"`
+	Logging               Opt[bool]                      `json:"logging,omitzero"`
+	OutInterface          Opt[string]                    `json:"out_interface,omitzero"`
+	Port                  Opt[string]                    `json:"port,omitzero"`
+	PppoeUseBaseInterface Opt[bool]                      `json:"pppoe_use_base_interface,omitzero"`
+	Protocol              Opt[string]                    `json:"protocol,omitzero"`
+	RuleIndex             Opt[int64]                     `json:"rule_index,omitzero"`
+	SettingPreference     Opt[string]                    `json:"setting_preference,omitzero"` // auto|manual
+	SourceFilter          Opt[NatSourceFilterPatch]      `json:"source_filter,omitzero"`
+	Type                  Opt[string]                    `json:"type,omitzero"`       // DNAT|MASQUERADE|SNAT
+	Version               Opt[string]                    `json:"ip_version,omitzero"` // IPV4|IPV6
+}
+
+// NatSourceFilterPatch is a partial write of NatSourceFilter: unset fields are not sent.
+type NatSourceFilterPatch struct {
+	Address             Opt[string]      `json:"address,omitzero"`
+	AddressMatchingType Opt[string]      `json:"address_matching_type,omitzero"`
+	FilterType          Opt[string]      `json:"filter_type,omitzero"` // ADDRESS_AND_PORT|FIREWALL_GROUPS|IID_AND_PORT|NETWORK_CONF|NONE
+	FirewallGroupIDs    OptSlice[string] `json:"firewall_group_ids,omitzero"`
+	Iid                 Opt[string]      `json:"iid,omitzero"`
+	InvertAddress       Opt[bool]        `json:"invert_address,omitzero"`
+	InvertPort          Opt[bool]        `json:"invert_port,omitzero"`
+	NetworkConfID       Opt[string]      `json:"network_conf_id,omitzero"`
+	Port                Opt[string]      `json:"port,omitzero"`
+}
+
+// PatchNat overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchNat(ctx context.Context, site, id string, p *NatPatch) (*Nat, error) {
+	return replaceRMW[Nat](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/nat", site), id), p)
+}

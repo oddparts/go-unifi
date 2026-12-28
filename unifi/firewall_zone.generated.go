@@ -150,3 +150,15 @@ func (c *ApiClient) UpdateFirewallZoneFields(ctx context.Context, site string, d
 func (c *ApiClient) UpdateFirewallZone(ctx context.Context, site string, d *FirewallZone) (*FirewallZone, error) {
 	return bareOne[FirewallZone](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/firewall/zone/%s", site, d.ID), d)
 }
+
+// FirewallZonePatch is a partial write of FirewallZone: unset fields are not sent.
+type FirewallZonePatch struct {
+	Name       Opt[string]      `json:"name,omitzero"`
+	NetworkIDs OptSlice[string] `json:"network_ids,omitzero"`
+}
+
+// PatchFirewallZone overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchFirewallZone(ctx context.Context, site, id string, p *FirewallZonePatch) (*FirewallZone, error) {
+	return replaceRMW[FirewallZone](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/firewall/zone", site), id), p)
+}

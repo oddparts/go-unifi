@@ -84,3 +84,20 @@ func (c *ApiClient) UpdateDHCPOptionFields(ctx context.Context, site string, d *
 func (c *ApiClient) UpdateDHCPOption(ctx context.Context, site string, d *DHCPOption) (*DHCPOption, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dhcpoption/%s", site, d.ID), d, func() (*DHCPOption, error) { return c.GetDHCPOption(ctx, site, d.ID) })
 }
+
+// DHCPOptionPatch is a partial write of DHCPOption: unset fields are not sent.
+type DHCPOptionPatch struct {
+	Code   Opt[string] `json:"code,omitzero"` // ^(?!(?:15|42|43|44|51|66|67|252)$)([7-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])$
+	Name   Opt[string] `json:"name,omitzero"` // ^[A-Za-z0-9-_]{1,25}$
+	Signed Opt[bool]   `json:"signed,omitzero"`
+	Type   Opt[string] `json:"type,omitzero"`  // ^(boolean|hexarray|integer|ipaddress|macaddress|text)$
+	Width  Opt[int64]  `json:"width,omitzero"` // ^(8|16|32)$
+}
+
+// PatchDHCPOption writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchDHCPOption(ctx context.Context, site, id string, p *DHCPOptionPatch) (*DHCPOption, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/dhcpoption/%s", site, id), p, func(ctx context.Context) (*DHCPOption, error) {
+		return c.GetDHCPOption(ctx, site, id)
+	})
+}

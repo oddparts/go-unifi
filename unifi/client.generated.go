@@ -87,3 +87,33 @@ func (c *ApiClient) UpdateClientFields(ctx context.Context, site string, d *Clie
 func (c *ApiClient) UpdateClient(ctx context.Context, site string, d *Client) (*Client, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/user/%s", site, d.ID), d, func() (*Client, error) { return c.GetClient(ctx, site, d.ID) })
 }
+
+// ClientPatch is a partial write of Client: unset fields are not sent.
+type ClientPatch struct {
+	DisplayName                   Opt[string]      `json:"display_name,omitzero"`
+	Blocked                       Opt[bool]        `json:"blocked,omitzero"`
+	FixedApEnabled                Opt[bool]        `json:"fixed_ap_enabled,omitzero"`
+	FixedApMAC                    Opt[string]      `json:"fixed_ap_mac,omitzero"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	FixedIP                       Opt[string]      `json:"fixed_ip,omitzero"`
+	Hostname                      Opt[string]      `json:"hostname,omitzero"`
+	LastSeen                      Opt[int64]       `json:"last_seen,omitzero"`
+	LocalDNSRecord                Opt[string]      `json:"local_dns_record,omitzero"`
+	LocalDNSRecordEnabled         Opt[bool]        `json:"local_dns_record_enabled,omitzero"`
+	MAC                           Opt[string]      `json:"mac,omitzero"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	Name                          Opt[string]      `json:"name,omitzero"`
+	NetworkID                     Opt[string]      `json:"network_id,omitzero"`
+	NetworkMembersGroupIDs        OptSlice[string] `json:"network_members_group_ids,omitzero"`
+	Note                          Opt[string]      `json:"note,omitzero"`
+	UseFixedIP                    Opt[bool]        `json:"use_fixedip,omitzero"`
+	UserGroupID                   Opt[string]      `json:"usergroup_id,omitzero"`
+	VirtualNetworkOverrideEnabled Opt[bool]        `json:"virtual_network_override_enabled,omitzero"`
+	VirtualNetworkOverrideID      Opt[string]      `json:"virtual_network_override_id,omitzero"`
+}
+
+// PatchClient writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchClient(ctx context.Context, site, id string, p *ClientPatch) (*Client, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/user/%s", site, id), p, func(ctx context.Context) (*Client, error) {
+		return c.GetClient(ctx, site, id)
+	})
+}

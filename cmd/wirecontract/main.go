@@ -259,7 +259,8 @@ func wireTypes(file *ast.File, pkg string, generated bool) []wirecontract.Type {
 				})
 			}
 		}
-		if len(declared.Fields) == 0 {
+		// A patch type is a subset of the type it patches, not another wire object.
+		if len(declared.Fields) == 0 || isPatch(declared) {
 			return true
 		}
 		if generated || isSettingsDocument(pkg, declared) {
@@ -269,6 +270,12 @@ func wireTypes(file *ast.File, pkg string, generated bool) []wirecontract.Type {
 		return true
 	})
 	return out
+}
+
+func isPatch(declared wirecontract.Type) bool {
+	return !slices.ContainsFunc(declared.Fields, func(f wirecontract.Field) bool {
+		return !strings.HasPrefix(f.GoType, "Opt[") && !strings.HasPrefix(f.GoType, "OptSlice[")
+	})
 }
 
 // schemaResource is the key the constraint tables and the probes use for a type:

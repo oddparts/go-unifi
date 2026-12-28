@@ -202,3 +202,26 @@ func (c *ApiClient) UpdateOSPFRouterFields(ctx context.Context, site string, d *
 func (c *ApiClient) UpdateOSPFRouter(ctx context.Context, site string, d *OSPFRouter) (*OSPFRouter, error) {
 	return bareOne[OSPFRouter](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/ospf/router/%s", site, d.ID), d)
 }
+
+// OSPFRouterPatch is a partial write of OSPFRouter: unset fields are not sent.
+type OSPFRouterPatch struct {
+	AnnounceDefaultRoute                  Opt[bool]                      `json:"announce_default_route,omitzero"`
+	Areas                                 OptSlice[OSPFRouterAreas]      `json:"areas,omitzero"`
+	DeviceMAC                             Opt[string]                    `json:"device_mac,omitzero"`
+	Enabled                               Opt[bool]                      `json:"enabled,omitzero"`
+	Interfaces                            OptSlice[OSPFRouterInterfaces] `json:"interfaces,omitzero"`
+	RedistributeBgpRoutes                 Opt[bool]                      `json:"redistribute_bgp_routes,omitzero"`
+	RedistributeBgpRoutesMetricType       Opt[string]                    `json:"redistribute_bgp_routes_metric_type,omitzero"` // e1|e2
+	RedistributeConnectedRoutes           Opt[bool]                      `json:"redistribute_connected_routes,omitzero"`
+	RedistributeConnectedRoutesMetricType Opt[string]                    `json:"redistribute_connected_routes_metric_type,omitzero"` // e1|e2
+	RedistributeStaticRoutes              Opt[bool]                      `json:"redistribute_static_routes,omitzero"`
+	RedistributeStaticRoutesMetricType    Opt[string]                    `json:"redistribute_static_routes_metric_type,omitzero"` // e1|e2
+	RouterID                              Opt[string]                    `json:"router_id,omitzero"`
+}
+
+// PatchOSPFRouter overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+// A set array is replaced whole, losing unmodelled keys inside its elements.
+func (c *ApiClient) PatchOSPFRouter(ctx context.Context, site, id string, p *OSPFRouterPatch) (*OSPFRouter, error) {
+	return replaceRMW[OSPFRouter](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/ospf/router", site), id), p)
+}

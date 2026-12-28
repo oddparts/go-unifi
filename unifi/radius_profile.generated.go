@@ -179,3 +179,32 @@ func (c *ApiClient) UpdateRADIUSProfileFields(ctx context.Context, site string, 
 func (c *ApiClient) UpdateRADIUSProfile(ctx context.Context, site string, d *RADIUSProfile) (*RADIUSProfile, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/radiusprofile/%s", site, d.ID), d, func() (*RADIUSProfile, error) { return c.GetRADIUSProfile(ctx, site, d.ID) })
 }
+
+// RADIUSProfilePatch is a partial write of RADIUSProfile: unset fields are not sent.
+type RADIUSProfilePatch struct {
+	AccountingEnabled        Opt[bool]                          `json:"accounting_enabled,omitzero"`
+	AcctServers              OptSlice[RADIUSProfileAcctServers] `json:"acct_servers,omitzero"`
+	AuthServers              OptSlice[RADIUSProfileAuthServers] `json:"auth_servers,omitzero"`
+	CaCrts                   OptSlice[RADIUSProfileCaCrts]      `json:"x_ca_crts,omitzero"`
+	ClientCrt                Opt[string]                        `json:"x_client_crt,omitzero"`
+	ClientCrtFilename        Opt[string]                        `json:"x_client_crt_filename,omitzero"`
+	ClientPrivateKey         Opt[string]                        `json:"x_client_private_key,omitzero"`
+	ClientPrivateKeyFilename Opt[string]                        `json:"x_client_private_key_filename,omitzero"`
+	ClientPrivateKeyPassword Opt[string]                        `json:"x_client_private_key_password,omitzero"`
+	InterimUpdateEnabled     Opt[bool]                          `json:"interim_update_enabled,omitzero"`
+	InterimUpdateInterval    Opt[int64]                         `json:"interim_update_interval,omitzero"` // ^([6-9][0-9]|[1-9][0-9]{2,3}|[1-7][0-9]{4}|8[0-5][0-9]{3}|86[0-3][0-9][0-9]|86400)$
+	Name                     Opt[string]                        `json:"name,omitzero"`                    // .{1,128}
+	TlsEnabled               Opt[bool]                          `json:"tls_enabled,omitzero"`
+	UseUsgAcctServer         Opt[bool]                          `json:"use_usg_acct_server,omitzero"`
+	UseUsgAuthServer         Opt[bool]                          `json:"use_usg_auth_server,omitzero"`
+	VLANEnabled              Opt[bool]                          `json:"vlan_enabled,omitzero"`
+	VLANWLANMode             Opt[string]                        `json:"vlan_wlan_mode,omitzero"` // disabled|optional|required
+}
+
+// PatchRADIUSProfile writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchRADIUSProfile(ctx context.Context, site, id string, p *RADIUSProfilePatch) (*RADIUSProfile, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/radiusprofile/%s", site, id), p, func(ctx context.Context) (*RADIUSProfile, error) {
+		return c.GetRADIUSProfile(ctx, site, id)
+	})
+}

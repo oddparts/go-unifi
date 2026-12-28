@@ -169,7 +169,8 @@ func alwaysSerialized(field *ast.Field) (string, bool) {
 	if name == "" || name == "-" {
 		return "", false
 	}
-	if slices.Contains(strings.Split(opts, ","), "omitempty") {
+	// omitzero, which patch types carry, leaves an unset value out too.
+	if slices.ContainsFunc(strings.Split(opts, ","), func(o string) bool { return o == "omitempty" || o == "omitzero" }) {
 		return "", false
 	}
 	return name, true

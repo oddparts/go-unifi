@@ -102,3 +102,17 @@ func (c *ApiClient) UpdateAPGroupFields(ctx context.Context, site string, d *APG
 func (c *ApiClient) UpdateAPGroup(ctx context.Context, site string, d *APGroup) (*APGroup, error) {
 	return bareOne[APGroup](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/apgroups/%s", site, d.ID), d)
 }
+
+// APGroupPatch is a partial write of APGroup: unset fields are not sent.
+type APGroupPatch struct {
+	DeviceMacs  OptSlice[string] `json:"device_macs,omitzero"`
+	ExternalID  Opt[string]      `json:"external_id,omitzero"`
+	ForWLANconf Opt[bool]        `json:"for_wlanconf,omitzero"`
+	Name        Opt[string]      `json:"name,omitzero"`
+}
+
+// PatchAPGroup overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchAPGroup(ctx context.Context, site, id string, p *APGroupPatch) (*APGroup, error) {
+	return replaceRMW[APGroup](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/apgroups", site), id), p)
+}

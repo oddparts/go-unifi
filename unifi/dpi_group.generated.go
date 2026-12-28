@@ -68,3 +68,18 @@ func (c *ApiClient) UpdateDpiGroupFields(ctx context.Context, site string, d *Dp
 func (c *ApiClient) UpdateDpiGroup(ctx context.Context, site string, d *DpiGroup) (*DpiGroup, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dpigroup/%s", site, d.ID), d, func() (*DpiGroup, error) { return c.GetDpiGroup(ctx, site, d.ID) })
 }
+
+// DpiGroupPatch is a partial write of DpiGroup: unset fields are not sent.
+type DpiGroupPatch struct {
+	DPIappIDs OptSlice[string] `json:"dpiapp_ids,omitzero"` // [\d\w-]+
+	Enabled   Opt[bool]        `json:"enabled,omitzero"`
+	Name      Opt[string]      `json:"name,omitzero"` // .{1,128}
+}
+
+// PatchDpiGroup writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchDpiGroup(ctx context.Context, site, id string, p *DpiGroupPatch) (*DpiGroup, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/dpigroup/%s", site, id), p, func(ctx context.Context) (*DpiGroup, error) {
+		return c.GetDpiGroup(ctx, site, id)
+	})
+}

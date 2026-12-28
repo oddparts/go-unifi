@@ -647,3 +647,65 @@ func (c *ApiClient) UpdateHotspot2ConfFields(ctx context.Context, site string, d
 func (c *ApiClient) UpdateHotspot2Conf(ctx context.Context, site string, d *Hotspot2Conf) (*Hotspot2Conf, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspot2conf/%s", site, d.ID), d, func() (*Hotspot2Conf, error) { return c.GetHotspot2Conf(ctx, site, d.ID) })
 }
+
+// Hotspot2ConfPatch is a partial write of Hotspot2Conf: unset fields are not sent.
+type Hotspot2ConfPatch struct {
+	AnqpDomainID            Opt[int64]                                  `json:"anqp_domain_id,omitzero"` // ^0|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]|$
+	Capab                   OptSlice[Hotspot2ConfCapab]                 `json:"capab,omitzero"`
+	CellularNetworkList     OptSlice[Hotspot2ConfCellularNetworkList]   `json:"cellular_network_list,omitzero"`
+	DeauthReqTimeout        Opt[int64]                                  `json:"deauth_req_timeout,omitzero"` // [1-9][0-9]|[1-9][0-9][0-9]|[1-2][0-9][0-9][0-9]|3[0-5][0-9][0-9]|3600
+	DisableDgaf             Opt[bool]                                   `json:"disable_dgaf,omitzero"`
+	DomainNameList          OptSlice[string]                            `json:"domain_name_list,omitzero"` // .{1,128}
+	FriendlyName            OptSlice[Hotspot2ConfFriendlyName]          `json:"friendly_name,omitzero"`
+	GasAdvanced             Opt[bool]                                   `json:"gas_advanced,omitzero"`
+	GasComebackDelay        Opt[int64]                                  `json:"gas_comeback_delay,omitzero"`
+	GasFragLimit            Opt[int64]                                  `json:"gas_frag_limit,omitzero"`
+	Hessid                  Opt[string]                                 `json:"hessid,omitzero"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$|^$
+	HessidUsed              Opt[bool]                                   `json:"hessid_used,omitzero"`
+	IPaddrTypeAvailV4       Opt[int64]                                  `json:"ipaddr_type_avail_v4,omitzero"` // 0|1|2|3|4|5|6|7
+	IPaddrTypeAvailV6       Opt[int64]                                  `json:"ipaddr_type_avail_v6,omitzero"` // 0|1|2
+	Icons                   OptSlice[Hotspot2ConfIcons]                 `json:"icons,omitzero"`
+	MetricsDownlinkLoad     Opt[int64]                                  `json:"metrics_downlink_load,omitzero"`
+	MetricsDownlinkLoadSet  Opt[bool]                                   `json:"metrics_downlink_load_set,omitzero"`
+	MetricsDownlinkSpeed    Opt[int64]                                  `json:"metrics_downlink_speed,omitzero"`
+	MetricsDownlinkSpeedSet Opt[bool]                                   `json:"metrics_downlink_speed_set,omitzero"`
+	MetricsInfoAtCapacity   Opt[bool]                                   `json:"metrics_info_at_capacity,omitzero"`
+	MetricsInfoLinkStatus   Opt[string]                                 `json:"metrics_info_link_status,omitzero"` // up|down|test
+	MetricsInfoSymmetric    Opt[bool]                                   `json:"metrics_info_symmetric,omitzero"`
+	MetricsMeasurement      Opt[int64]                                  `json:"metrics_measurement,omitzero"`
+	MetricsMeasurementSet   Opt[bool]                                   `json:"metrics_measurement_set,omitzero"`
+	MetricsStatus           Opt[bool]                                   `json:"metrics_status,omitzero"`
+	MetricsUplinkLoad       Opt[int64]                                  `json:"metrics_uplink_load,omitzero"`
+	MetricsUplinkLoadSet    Opt[bool]                                   `json:"metrics_uplink_load_set,omitzero"`
+	MetricsUplinkSpeed      Opt[int64]                                  `json:"metrics_uplink_speed,omitzero"`
+	MetricsUplinkSpeedSet   Opt[bool]                                   `json:"metrics_uplink_speed_set,omitzero"`
+	NaiRealmList            OptSlice[Hotspot2ConfNaiRealmList]          `json:"nai_realm_list,omitzero"`
+	Name                    Opt[string]                                 `json:"name,omitzero"` // .{1,128}
+	NetworkAccessAsra       Opt[bool]                                   `json:"network_access_asra,omitzero"`
+	NetworkAccessEsr        Opt[bool]                                   `json:"network_access_esr,omitzero"`
+	NetworkAccessInternet   Opt[bool]                                   `json:"network_access_internet,omitzero"`
+	NetworkAccessUesa       Opt[bool]                                   `json:"network_access_uesa,omitzero"`
+	NetworkAuthType         Opt[int64]                                  `json:"network_auth_type,omitzero"` // -1|0|1|2|3
+	NetworkAuthUrl          Opt[string]                                 `json:"network_auth_url,omitzero"`
+	NetworkType             Opt[int64]                                  `json:"network_type,omitzero"` // 0|1|2|3|4|5|14|15
+	Osu                     OptSlice[Hotspot2ConfOsu]                   `json:"osu,omitzero"`
+	OsuSSID                 Opt[string]                                 `json:"osu_ssid,omitzero"`
+	QOSMapDcsp              OptSlice[Hotspot2ConfQOSMapDcsp]            `json:"qos_map_dcsp,omitzero"`
+	QOSMapExceptions        OptSlice[Hotspot2ConfQOSMapExceptions]      `json:"qos_map_exceptions,omitzero"`
+	QOSMapStatus            Opt[bool]                                   `json:"qos_map_status,omitzero"`
+	RoamingConsortiumList   OptSlice[Hotspot2ConfRoamingConsortiumList] `json:"roaming_consortium_list,omitzero"`
+	SaveTimestamp           Opt[string]                                 `json:"save_timestamp,omitzero"`
+	TCFilename              Opt[string]                                 `json:"t_c_filename,omitzero"` // .{1,256}
+	TCTimestamp             Opt[int64]                                  `json:"t_c_timestamp,omitzero"`
+	VenueGroup              Opt[int64]                                  `json:"venue_group,omitzero"` // 0|1|2|3|4|5|6|7|8|9|10|11
+	VenueName               OptSlice[Hotspot2ConfVenueName]             `json:"venue_name,omitzero"`
+	VenueType               Opt[int64]                                  `json:"venue_type,omitzero"` // 0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15
+}
+
+// PatchHotspot2Conf writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchHotspot2Conf(ctx context.Context, site, id string, p *Hotspot2ConfPatch) (*Hotspot2Conf, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspot2conf/%s", site, id), p, func(ctx context.Context) (*Hotspot2Conf, error) {
+		return c.GetHotspot2Conf(ctx, site, id)
+	})
+}

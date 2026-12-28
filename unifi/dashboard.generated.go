@@ -93,3 +93,20 @@ func (c *ApiClient) UpdateDashboardFields(ctx context.Context, site string, d *D
 func (c *ApiClient) UpdateDashboard(ctx context.Context, site string, d *Dashboard) (*Dashboard, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dashboard/%s", site, d.ID), d, func() (*Dashboard, error) { return c.GetDashboard(ctx, site, d.ID) })
 }
+
+// DashboardPatch is a partial write of Dashboard: unset fields are not sent.
+type DashboardPatch struct {
+	ControllerVersion Opt[string]                `json:"controller_version,omitzero"`
+	Desc              Opt[string]                `json:"desc,omitzero"`
+	IsPublic          Opt[bool]                  `json:"is_public,omitzero"`
+	Modules           OptSlice[DashboardModules] `json:"modules,omitzero"`
+	Name              Opt[string]                `json:"name,omitzero"`
+}
+
+// PatchDashboard writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchDashboard(ctx context.Context, site, id string, p *DashboardPatch) (*Dashboard, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/dashboard/%s", site, id), p, func(ctx context.Context) (*Dashboard, error) {
+		return c.GetDashboard(ctx, site, id)
+	})
+}

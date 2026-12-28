@@ -66,3 +66,16 @@ func (c *ApiClient) UpdateWLANGroupFields(ctx context.Context, site string, d *W
 func (c *ApiClient) UpdateWLANGroup(ctx context.Context, site string, d *WLANGroup) (*WLANGroup, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/wlangroup/%s", site, d.ID), d, func() (*WLANGroup, error) { return c.GetWLANGroup(ctx, site, d.ID) })
 }
+
+// WLANGroupPatch is a partial write of WLANGroup: unset fields are not sent.
+type WLANGroupPatch struct {
+	Name Opt[string] `json:"name,omitzero"` // .{1,128}
+}
+
+// PatchWLANGroup writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchWLANGroup(ctx context.Context, site, id string, p *WLANGroupPatch) (*WLANGroup, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/wlangroup/%s", site, id), p, func(ctx context.Context) (*WLANGroup, error) {
+		return c.GetWLANGroup(ctx, site, id)
+	})
+}

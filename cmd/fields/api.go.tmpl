@@ -256,4 +256,37 @@ func (c *ApiClient) {{ .Method "Update" }}(ctx context.Context, site string, d *
 {{- end }}
 }
 {{- end }}
+
+{{- range .PatchTypes }}
+
+// {{ .Name }} is a partial write of {{ .Of }}: unset fields are not sent.
+type {{ .Name }} struct {
+	{{- range .Fields }}
+	{{- if .Doc }}
+	// {{ .Doc }}{{ end }}
+	{{ .FieldName }} {{ .Type }} `json:"{{ .JSONName }},omitzero"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }}
+	{{- end }}
+}
+{{- end }}
+{{- if .Patches }}
+
+{{ if .IsV2 -}}
+// Patch{{ .StructName }} overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+{{- if .PatchReplacesElements }}
+// A set array is replaced whole, losing unmodelled keys inside its elements.
+{{- end }}
+func (c *ApiClient) Patch{{ .StructName }}(ctx context.Context, site, id string, p *{{ .StructName }}Patch) (*{{ .StructName }}, error) {
+	return replaceRMW[{{ .StructName }}](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}", site), id), p)
+}
+{{- else -}}
+// Patch{{ .StructName }} writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) Patch{{ .StructName }}(ctx context.Context, site, id string, p *{{ .StructName }}Patch) (*{{ .StructName }}, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, id), p, func(ctx context.Context) (*{{ .StructName }}, error) {
+		return c.{{ .Method "Get" }}(ctx, site, id)
+	})
+}
+{{- end }}
+{{- end }}
 {{- end }}

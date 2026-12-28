@@ -105,3 +105,25 @@ func (c *ApiClient) UpdateAccountFields(ctx context.Context, site string, d *Acc
 func (c *ApiClient) UpdateAccount(ctx context.Context, site string, d *Account) (*Account, error) {
 	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/account/%s", site, d.ID), d, func() (*Account, error) { return c.GetAccount(ctx, site, d.ID) })
 }
+
+// AccountPatch is a partial write of Account: unset fields are not sent.
+type AccountPatch struct {
+	FilterIDs        OptSlice[string] `json:"filter_ids,omitzero"`
+	IP               Opt[string]      `json:"ip,omitzero"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	Name             Opt[string]      `json:"name,omitzero"` // ^[^"' ]+$
+	NetworkID        Opt[string]      `json:"networkconf_id,omitzero"`
+	Password         Opt[string]      `json:"x_password,omitzero"`
+	TunnelConfigType Opt[string]      `json:"tunnel_config_type,omitzero"` // vpn|802.1x|custom
+	TunnelMediumType Opt[int64]       `json:"tunnel_medium_type,omitzero"` // [1-9]|1[0-5]|^$
+	TunnelType       Opt[int64]       `json:"tunnel_type,omitzero"`        // [1-9]|1[0-3]|^$
+	UlpUserID        Opt[string]      `json:"ulp_user_id,omitzero"`
+	VLAN             Opt[int64]       `json:"vlan,omitzero"` // [2-9]|[1-9][0-9]{1,2}|[1-3][0-9]{3}|400[0-9]|^$
+}
+
+// PatchAccount writes only the fields set in p; the controller keeps the rest.
+// A set object or array is sent whole, and Delete() is refused.
+func (c *ApiClient) PatchAccount(ctx context.Context, site, id string, p *AccountPatch) (*Account, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/account/%s", site, id), p, func(ctx context.Context) (*Account, error) {
+		return c.GetAccount(ctx, site, id)
+	})
+}

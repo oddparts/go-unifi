@@ -154,3 +154,34 @@ func (c *ApiClient) UpdateDNSRecordFields(ctx context.Context, site string, d *D
 func (c *ApiClient) UpdateDNSRecord(ctx context.Context, site string, d *DNSRecord) (*DNSRecord, error) {
 	return bareOne[DNSRecord](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/static-dns/%s", site, d.ID), d)
 }
+
+// DNSRecordCloudTemplatePatch is a partial write of DNSRecordCloudTemplate: unset fields are not sent.
+type DNSRecordCloudTemplatePatch struct {
+	AllowOverrides  Opt[bool]   `json:"allow_overrides,omitzero"`
+	ConfigID        Opt[string] `json:"config_id,omitzero"`
+	Detached        Opt[bool]   `json:"detached,omitzero"`
+	OrchestrationID Opt[string] `json:"orchestration_id,omitzero"`
+	Order           Opt[int64]  `json:"order,omitzero"`
+	OrganizationID  Opt[string] `json:"organization_id,omitzero"`
+	RevisionID      Opt[string] `json:"revision_id,omitzero"`
+	TemplateID      Opt[string] `json:"template_id,omitzero"`
+}
+
+// DNSRecordPatch is a partial write of DNSRecord: unset fields are not sent.
+type DNSRecordPatch struct {
+	CloudTemplate Opt[DNSRecordCloudTemplatePatch] `json:"cloud_template,omitzero"`
+	Enabled       Opt[bool]                        `json:"enabled,omitzero"`
+	Key           Opt[string]                      `json:"key,omitzero"`
+	Port          Opt[int64]                       `json:"port,omitzero"`
+	Priority      Opt[int64]                       `json:"priority,omitzero"`
+	RecordType    Opt[string]                      `json:"record_type,omitzero"` // A|AAAA|CNAME|MX|NS|SRV|TXT
+	Ttl           Opt[int64]                       `json:"ttl,omitzero"`
+	Value         Opt[string]                      `json:"value,omitzero"`
+	Weight        Opt[int64]                       `json:"weight,omitzero"`
+}
+
+// PatchDNSRecord overlays p on the stored object and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchDNSRecord(ctx context.Context, site, id string, p *DNSRecordPatch) (*DNSRecord, error) {
+	return replaceRMW[DNSRecord](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/static-dns", site), id), p)
+}

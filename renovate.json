@@ -16,7 +16,7 @@
         "/^internal/livetest/[^/]+\\.go$/"
       ],
       "matchStrings": [
-        "\"(?<depName>[^\"]+):(?<currentValue>[^\":]+)\"[ \\t]*// renovate: datasource=(?<datasource>[a-z-]+)"
+        "\"(?<depName>[^\"@:]+):(?<currentValue>[^\"@:]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"[ \\t]*// renovate: datasource=(?<datasource>[a-z-]+)"
       ]
     },
     {

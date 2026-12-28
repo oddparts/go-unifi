@@ -572,6 +572,35 @@ func (c *ApiClient) setServerVersion(ctx context.Context) error {
 	return fmt.Errorf("unable to determine controller version: %w", errors.Join(errs...))
 }
 
+// Do calls an endpoint the SDK does not model. A path without a leading slash is
+// relative to the Network API; with one it starts at the console's root. Escape
+// site and ID segments with url.PathEscape. out gets the whole response body.
+func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) error {
+	ref, err := url.Parse(path)
+	if err != nil {
+		return fmt.Errorf("unable to parse path: %w", err)
+	}
+	// The credentials go with the request, so the path may not pick its host.
+	if ref.Scheme != "" || ref.Host != "" {
+		return fmt.Errorf("path must not name a scheme or host: %q", ref.Redacted())
+	}
+
+	// Built here because doRequest's path.Join drops escapes and trailing slashes.
+	escaped := ref.EscapedPath()
+	if !strings.HasPrefix(escaped, "/") {
+		escaped = strings.TrimSuffix(c.apiPath, "/") + "/" + escaped
+	}
+	if c.cloudConsoleID != "" && !strings.HasPrefix(escaped, "/v1/hosts") {
+		escaped = "/v1/connector/consoles/" + url.PathEscape(c.cloudConsoleID) + escaped
+	}
+	if ref.Path, err = url.PathUnescape(escaped); err != nil {
+		return fmt.Errorf("unable to parse path: %w", err)
+	}
+	ref.RawPath = escaped
+
+	return c.do(ctx, method, c.baseURL.ResolveReference(ref).String(), body, out)
+}
+
 func (c *ApiClient) do(
 	ctx context.Context,
 	method, relativeURL string,

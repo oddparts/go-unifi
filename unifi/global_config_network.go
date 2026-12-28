@@ -52,3 +52,18 @@ func (c *ApiClient) UpdateGlobalConfigNetworkFields(
 	}
 	return bareOne[GlobalConfigNetwork](ctx, c, http.MethodPut, globalConfigNetworkPath(site), merged)
 }
+
+// PatchGlobalConfigNetwork overlays p on the stored configuration and writes
+// it back, keeping keys this client does not model.
+func (c *ApiClient) PatchGlobalConfigNetwork(ctx context.Context, site string, p *GlobalConfigNetworkPatch) (*GlobalConfigNetwork, error) {
+	path := globalConfigNetworkPath(site)
+	return replaceRMW[GlobalConfigNetwork](ctx, c, document{
+		fetch: func(ctx context.Context) (json.RawMessage, error) {
+			var stored json.RawMessage
+			err := c.do(ctx, http.MethodGet, path, nil, &stored)
+			return stored, err
+		},
+		method: http.MethodPut,
+		path:   path,
+	}, p)
+}

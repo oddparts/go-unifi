@@ -38,3 +38,15 @@ func (dst *WireGuardPeer) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// WireGuardPeerPatch is a partial write of WireGuardPeer: unset fields are not sent.
+type WireGuardPeerPatch struct {
+	AllowedIPs    OptSlice[string] `json:"allowed_ips,omitzero"`
+	InterfaceIP   Opt[string]      `json:"interface_ip,omitzero"`
+	InterfaceIPV6 Opt[string]      `json:"interface_ipv6,omitzero"`
+	Name          Opt[string]      `json:"name,omitzero"`
+	NetworkID     Opt[string]      `json:"network_id,omitzero"`
+	PresharedKey  Opt[string]      `json:"preshared_key,omitzero"`
+	PublicKey     Opt[string]      `json:"public_key,omitzero"`
+	UlpUserID     Opt[string]      `json:"ulp_user_id,omitzero"`
+}

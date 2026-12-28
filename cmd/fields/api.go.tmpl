@@ -269,12 +269,13 @@ type {{ .Name }} struct {
 	{{- end }}
 }
 {{- end }}
-{{- if .Patches }}
+{{- if and .IsSetting .Patches }}
 
-{{ if .IsSetting -}}
 // SettingKey implements Patch.
 func (*{{ .CleanStructName }}Patch) SettingKey() string { return "{{ .ResourcePath }}" }
-{{- else if .IsV2 -}}
+{{- else if .PatchMethod }}
+
+{{ if .IsV2 -}}
 // Patch{{ .StructName }} overlays p on the stored object and writes it back,
 // keeping keys this client does not model.
 {{- if .PatchReplacesElements }}

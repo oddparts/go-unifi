@@ -46,6 +46,22 @@ type PowerSupervisorSource struct {
 	PowerSourceType  string `json:"power_source_type,omitempty"`
 }
 
+// PowerSupervisorPatch is a partial write of PowerSupervisor: unset fields are
+// not sent.
+type PowerSupervisorPatch struct {
+	ClientMAC    Opt[string]                       `json:"client_mac,omitzero"`
+	Enabled      Opt[bool]                         `json:"enabled,omitzero"`
+	Settings     Opt[PowerSupervisorSettingsPatch] `json:"settings,omitzero"`
+	PowerSources OptSlice[PowerSupervisorSource]   `json:"power_sources,omitzero"`
+}
+
+// PowerSupervisorSettingsPatch is a partial write of PowerSupervisorSettings.
+type PowerSupervisorSettingsPatch struct {
+	HeartbeatInterval Opt[int] `json:"heartbeat_interval,omitzero"`
+	SilenceThreshold  Opt[int] `json:"silence_threshold,omitzero"`
+	PowerOffDuration  Opt[int] `json:"power_off_duration,omitzero"`
+}
+
 func (c *ApiClient) powerSupervisorsPath(site string) string {
 	return fmt.Sprintf("v2/api/site/%s/power-supervisors", site)
 }
@@ -202,6 +218,16 @@ func (c *ApiClient) UpdatePowerSupervisorFields(
 	}
 
 	return &respBody, nil
+}
+
+// PatchPowerSupervisor overlays p on the stored supervisor and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchPowerSupervisor(ctx context.Context, site, id string, p *PowerSupervisorPatch) (*PowerSupervisor, error) {
+	return replaceRMW[PowerSupervisor](ctx, c, document{
+		fetch:  func(ctx context.Context) (json.RawMessage, error) { return c.rawPowerSupervisor(ctx, site, id) },
+		method: http.MethodPut,
+		path:   c.powerSupervisorsPath(site) + "/" + id,
+	}, p)
 }
 
 // rawPowerSupervisor reads one supervisor exactly as the controller stores

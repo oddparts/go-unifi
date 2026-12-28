@@ -56,6 +56,14 @@ func (c *ApiClient) UpdateNetworkMembersGroup(ctx context.Context, site string, 
 	return &respBody, nil
 }
 
+// PatchNetworkMembersGroup overlays p on the stored group and writes it back,
+// keeping keys this client does not model.
+func (c *ApiClient) PatchNetworkMembersGroup(ctx context.Context, site, id string, p *NetworkMembersGroupPatch) (*NetworkMembersGroup, error) {
+	d := c.listed(fmt.Sprintf("v2/api/site/%s/network-members-groups", site), id)
+	d.path = fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id)
+	return replaceRMW[NetworkMembersGroup](ctx, c, d, p)
+}
+
 func (c *ApiClient) DeleteNetworkMembersGroup(ctx context.Context, site string, id string) error {
 	return c.do(ctx, "DELETE", fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil, nil)
 }

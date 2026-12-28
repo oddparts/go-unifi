@@ -61,3 +61,10 @@ func (dst *NetworkMembersGroup) UnmarshalJSON(b []byte) error {
 func (c *ApiClient) UpdateNetworkMembersGroupFields(ctx context.Context, site string, d *NetworkMembersGroup, fields ...string) (*NetworkMembersGroup, error) {
 	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/network-members-groups", site), fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, d.ID), d.ID, d, fields)
 }
+
+// NetworkMembersGroupPatch is a partial write of NetworkMembersGroup: unset fields are not sent.
+type NetworkMembersGroupPatch struct {
+	Members OptSlice[string] `json:"members,omitzero"` // .{1,100}
+	Name    Opt[string]      `json:"name,omitzero"`    // .{1,100}
+	Type    Opt[string]      `json:"type,omitzero"`    // CLIENTS|USERS
+}

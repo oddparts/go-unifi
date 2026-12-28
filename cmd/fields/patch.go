@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 )
@@ -18,21 +19,43 @@ type patchField struct {
 // Patches reports whether the resource gets a patch type: the ones whose
 // UpdateX is the generated one and every settings section, unless overridden.
 func (r *ResourceInfo) Patches() bool {
-	if p := resourceOverrides()[r.StructName].Patch; p != nil && !*p {
+	switch p := resourceOverrides()[r.StructName].Patch; p {
+	case nil:
+		return r.Exports("Update")
+	case false:
 		return false
+	case "type":
+		return true
+	default:
+		panic(fmt.Sprintf("[%s] patch = %#v: want false or \"type\"", r.StructName, p))
 	}
-	return r.Exports("Update")
 }
 
-// PatchTypes lists the resource's patch type and, on a replacing endpoint,
-// one for each object nested in it. A merging endpoint takes objects whole.
+// PatchMethod reports whether the generator also writes the PatchX method.
+func (r *ResourceInfo) PatchMethod() bool {
+	return r.Patches() && !r.IsSetting() && resourceOverrides()[r.StructName].Patch == nil
+}
+
+func (f *FieldInfo) setPatch(v any) {
+	switch v {
+	case true, false:
+		f.NoPatch, f.KeyedPatch = v == false, false
+	case "keyed":
+		f.NoPatch, f.KeyedPatch = true, true
+	default:
+		panic(fmt.Sprintf("%s: patch = %#v: want a boolean or \"keyed\"", f.JSONName, v))
+	}
+}
+
+// PatchTypes lists the resource's patch type and one for each object a patch
+// merges into. A merging endpoint takes objects whole, outside a keyed array.
 func (r *ResourceInfo) PatchTypes() []patchType {
 	if !r.Patches() {
 		return nil
 	}
 	byName := map[string]patchType{}
-	var add func(typeName string)
-	add = func(typeName string) {
+	var add func(typeName string, merges bool)
+	add = func(typeName string, merges bool) {
 		of, pkg := typeName, ""
 		if r.IsSetting() {
 			// The settings package has no Opt aliases.
@@ -54,8 +77,8 @@ func (r *ResourceInfo) PatchTypes() []patchType {
 					elem = "*" + elem
 				}
 				t = pkg + "OptSlice[" + elem + "]"
-			case r.IsV2() && r.Types[f.FieldType] != nil:
-				add(f.FieldType)
+			case merges && r.Types[f.FieldType] != nil:
+				add(f.FieldType, merges)
 				t = "Opt[" + f.FieldType + "Patch]"
 			default:
 				t = pkg + "Opt[" + f.FieldType + "]"
@@ -64,7 +87,12 @@ func (r *ResourceInfo) PatchTypes() []patchType {
 		}
 		byName[p.Name] = p
 	}
-	add(r.StructName)
+	add(r.StructName, r.IsV2())
+	for _, f := range r.Types[r.StructName].Fields {
+		if f != nil && f.KeyedPatch {
+			add(f.FieldType, true)
+		}
+	}
 
 	out := make([]patchType, 0, len(byName))
 	for _, name := range slices.Sorted(maps.Keys(byName)) {

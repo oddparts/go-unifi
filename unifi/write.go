@@ -51,6 +51,16 @@ func (c *ApiClient) listed(listPath, id string) document {
 	}
 }
 
+// measuredReadOnly is every field any release was measured to report and not
+// accept. Dropping one a release does not have changes nothing.
+func measuredReadOnly(typeName string) []string {
+	var out []string
+	for _, r := range BehaviorByRelease {
+		out = append(out, r.ReadOnly[typeName]...)
+	}
+	return out
+}
+
 // replaceRMW overlays a patch on the object as stored and writes all of it back,
 // keeping keys this client does not model. An empty patch only reads.
 func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any) (*T, error) {

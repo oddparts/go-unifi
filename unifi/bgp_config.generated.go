@@ -61,3 +61,14 @@ func (c *ApiClient) DeleteBGPConfig(ctx context.Context, site string) error {
 func (c *ApiClient) CreateBGPConfig(ctx context.Context, site string, d *BGPConfig) (*BGPConfig, error) {
 	return bareOne[BGPConfig](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/bgp/config", site), d)
 }
+
+// BGPConfigPatch is a partial write of BGPConfig: unset fields are not sent.
+type BGPConfigPatch struct {
+	Config                  Opt[string] `json:"frr_bgpd_config,omitzero"`
+	Description             Opt[string] `json:"description,omitzero"`
+	DeviceMAC               Opt[string] `json:"device_mac,omitzero"`
+	Enabled                 Opt[bool]   `json:"enabled,omitzero"`
+	RedistributeToSdWAN     Opt[bool]   `json:"redistribute_to_sd_wan,omitzero"`
+	RedistributeToSdWANType Opt[string] `json:"redistribute_to_sd_wan_type,omitzero"`
+	UploadedFileName        Opt[string] `json:"uploaded_file_name,omitzero"`
+}

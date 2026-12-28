@@ -171,8 +171,9 @@ type FieldInfo struct {
 	// controller rejects null for several of these (measured by
 	// TestIntegrationNullWrites).
 	NilAsEmpty bool
-	// NoPatch keeps the field out of the patch type; see fieldOverride.Patch.
-	NoPatch bool
+	// NoPatch keeps the field out of the patch type, and KeyedPatch gives its
+	// element one; see fieldOverride.Patch.
+	NoPatch, KeyedPatch bool
 }
 
 // HasReadOnly reports whether any of the type's fields is read-only, i.e.

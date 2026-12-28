@@ -183,6 +183,28 @@ func TestPatchFieldsMatchTheFullWrite(t *testing.T) {
 			compare(t, tc.read, tc.patch, slices.Concat(excluded, readOnly[tc.name]))
 		})
 	}
+
+	// The hand-written resources, and the device's keyed array elements.
+	for _, tc := range []struct {
+		read, patch reflect.Type
+		skip        []string
+	}{
+		{reflect.TypeFor[NetworkMembersGroup](), reflect.TypeFor[NetworkMembersGroupPatch](), []string{"id"}},
+		{reflect.TypeFor[PowerSupervisor](), reflect.TypeFor[PowerSupervisorPatch](), []string{"id", "site_id", "consecutive_failures"}},
+		{reflect.TypeFor[WireGuardPeer](), reflect.TypeFor[WireGuardPeerPatch](), []string{"_id", "legacy_id"}},
+		{reflect.TypeFor[BGPConfig](), reflect.TypeFor[BGPConfigPatch](), append([]string{"error", "last_error"}, excluded...)},
+		{reflect.TypeFor[GlobalConfigNetwork](), reflect.TypeFor[GlobalConfigNetworkPatch](), excluded},
+		// Keyed arrays are written by element, the rest are only reported.
+		{reflect.TypeFor[Device](), reflect.TypeFor[DevicePatch](), append([]string{
+			"port_overrides", "radio_table", "mac", "port_table", "adopted", "model", "state", "type", "inform_ip", "ip",
+		}, excluded...)},
+		{reflect.TypeFor[DevicePortOverrides](), reflect.TypeFor[DevicePortOverridesPatch](), nil},
+		{reflect.TypeFor[DeviceRadioTable](), reflect.TypeFor[DeviceRadioTablePatch](), nil},
+	} {
+		t.Run(tc.read.Name(), func(t *testing.T) {
+			compare(t, tc.read, tc.patch, tc.skip)
+		})
+	}
 }
 
 // fillWire sets every field so that omitempty drops none of them.
@@ -192,7 +214,7 @@ func fillWire(v reflect.Value) {
 		v.SetBool(true)
 	case reflect.String:
 		v.SetString("x")
-	case reflect.Int64:
+	case reflect.Int, reflect.Int64:
 		v.SetInt(1)
 	case reflect.Float64:
 		v.SetFloat(1)

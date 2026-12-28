@@ -40,8 +40,9 @@ type fieldOverride struct {
 	// describes no v2 object, so a v2 field the controller was measured
 	// returning in clear text is marked here instead.
 	Sensitive bool `toml:"sensitive"`
-	// Patch false leaves the field out of the resource's patch type.
-	Patch *bool `toml:"patch"`
+	// Patch false leaves the field out of the resource's patch type. "keyed"
+	// does too, and gives the array's element a patch type of its own.
+	Patch any `toml:"patch"`
 }
 
 // resourceOverride is one [Resource] table from overrides/fields.toml.
@@ -64,8 +65,9 @@ type resourceOverride struct {
 	// (DnsRecord generates DNSRecord), and the document name is what the
 	// generator derives the default REST path and the lifecycle keys from.
 	V2Document string `toml:"v2_document"`
-	// Patch false withholds the patch type and PatchX method.
-	Patch *bool                    `toml:"patch"`
+	// Patch false withholds the patch type and PatchX method. "type" emits
+	// the type alone, for a resource whose client is hand-written.
+	Patch any                      `toml:"patch"`
 	Field map[string]fieldOverride `toml:"field"`
 }
 
@@ -203,7 +205,7 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 				f.ReadOnly = true
 			}
 			if fo.Patch != nil {
-				f.NoPatch = !*fo.Patch
+				f.setPatch(fo.Patch)
 			}
 			if fo.Pointer != nil {
 				f.IsPointer = *fo.Pointer
@@ -241,7 +243,9 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 				fo.UnmarshalType,
 			)
 			f.ReadOnly = fo.ReadOnly
-			f.NoPatch = fo.Patch != nil && !*fo.Patch
+			if fo.Patch != nil {
+				f.setPatch(fo.Patch)
+			}
 			f.CustomUnmarshalFunc = fo.UnmarshalFunc
 			f.Doc = newlineRe.ReplaceAllString(fo.Doc, " ")
 			base.Fields[f.FieldName] = f

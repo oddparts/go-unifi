@@ -121,6 +121,20 @@ func (c *ApiClient) UpdateWireGuardPeerFields(ctx context.Context, site, network
 	return &respBody[0], nil
 }
 
+// PatchWireGuardPeer overlays p on the stored peer and writes the whole peer
+// back through the batch endpoint, keeping keys this client does not model.
+func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id string, p *WireGuardPeerPatch) (*WireGuardPeer, error) {
+	return replaceRMW[WireGuardPeer](ctx, c, document{
+		fetch: func(ctx context.Context) (json.RawMessage, error) {
+			return c.rawWireGuardPeer(ctx, site, networkID, id)
+		},
+		method:   http.MethodPut,
+		path:     c.wireGuardPeersPath(site, networkID) + "/batch",
+		body:     func(peer json.RawMessage) any { return []json.RawMessage{peer} },
+		readOnly: measuredReadOnly("WireGuardPeer"),
+	}, p)
+}
+
 // rawWireGuardPeer reads one peer exactly as the controller stores it. The
 // collection has no per-peer GET, so this lists and picks, as
 // GetWireGuardPeer does through the typed struct.

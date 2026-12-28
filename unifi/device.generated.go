@@ -1662,3 +1662,201 @@ func (c *ApiClient) CreateDevice(ctx context.Context, site string, d *Device) (*
 func (c *ApiClient) UpdateDeviceFields(ctx context.Context, site string, d *Device, fields ...string) (*Device, error) {
 	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/device/%s", site, d.ID), d, fields, func() (*Device, error) { return c.rereadDevice(ctx, site, d) })
 }
+
+// DevicePatch is a partial write of Device: unset fields are not sent.
+type DevicePatch struct {
+	AfcEnabled Opt[bool] `json:"afc_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	AlarmRelayConfig                      Opt[DeviceAlarmRelayConfig]            `json:"alarm_relay_config,omitzero"`
+	AtfEnabled                            Opt[bool]                              `json:"atf_enabled,omitzero"`
+	AudioInfo                             Opt[DeviceAudioInfo]                   `json:"audio_info,omitzero"`
+	BandsteeringMode                      Opt[string]                            `json:"bandsteering_mode,omitzero"` // off|equal|prefer_5g
+	BaresipAuthUser                       Opt[string]                            `json:"baresip_auth_user,omitzero"` // ^\+?[a-zA-Z0-9_.\-!~*'()]*
+	BaresipEnabled                        Opt[bool]                              `json:"baresip_enabled,omitzero"`
+	BaresipExtension                      Opt[string]                            `json:"baresip_extension,omitzero"`  // ^\+?[a-zA-Z0-9_.\-!~*'()]*
+	BaresipPassword                       Opt[string]                            `json:"x_baresip_password,omitzero"` // ^[a-zA-Z0-9_.\-!~*'()]*
+	BeepEnabled                           Opt[bool]                              `json:"beep_enabled,omitzero"`
+	ConfigNetwork                         Opt[DeviceConfigNetwork]               `json:"config_network,omitzero"`
+	DPIEnabled                            Opt[bool]                              `json:"dpi_enabled,omitzero"`
+	Disabled                              Opt[bool]                              `json:"disabled,omitzero"`
+	Dot1XFallbackNetworkID                Opt[string]                            `json:"dot1x_fallback_networkconf_id,omitzero"` // [\d\w-]+|
+	Dot1XPortctrlEnabled                  Opt[bool]                              `json:"dot1x_portctrl_enabled,omitzero"`
+	EavBridgeRole                         Opt[string]                            `json:"eav_bridge_role,omitzero"` // host|client
+	EtherLighting                         Opt[DeviceEtherLighting]               `json:"ether_lighting,omitzero"`
+	EthernetOverrides                     OptSlice[DeviceEthernetOverrides]      `json:"ethernet_overrides,omitzero"`
+	FanModeOverride                       Opt[string]                            `json:"fan_mode_override,omitzero"` // default|quiet
+	FlowctrlEnabled                       Opt[bool]                              `json:"flowctrl_enabled,omitzero"`
+	GatewayVrrpMode                       Opt[string]                            `json:"gateway_vrrp_mode,omitzero"`     // primary|secondary
+	GatewayVrrpPriority                   Opt[int64]                             `json:"gateway_vrrp_priority,omitzero"` // [1-9][0-9]|[1-9][0-9][0-9]
+	GreenApEnabled                        Opt[bool]                              `json:"green_ap_enabled,omitzero"`
+	HardwareOffload                       Opt[bool]                              `json:"hardware_offload,omitzero"`
+	HdmiPorts                             Opt[DeviceHdmiPorts]                   `json:"hdmi_ports,omitzero"`
+	Hostname                              Opt[string]                            `json:"hostname,omitzero"` // .{1,128}
+	JumboframeEnabled                     Opt[bool]                              `json:"jumboframe_enabled,omitzero"`
+	LcmBrightness                         Opt[int64]                             `json:"lcm_brightness,omitzero"` // [1-9]|[1-9][0-9]|100
+	LcmBrightnessOverride                 Opt[bool]                              `json:"lcm_brightness_override,omitzero"`
+	LcmIDleTimeout                        Opt[int64]                             `json:"lcm_idle_timeout,omitzero"` // [1-9][0-9]|[1-9][0-9][0-9]|[1-2][0-9][0-9][0-9]|3[0-5][0-9][0-9]|3600
+	LcmIDleTimeoutOverride                Opt[bool]                              `json:"lcm_idle_timeout_override,omitzero"`
+	LcmNightModeBegins                    Opt[string]                            `json:"lcm_night_mode_begins,omitzero"`    // (^$)|(^(0[0-9])|(1[0-9])|(2[0-3])):([0-5][0-9]$)
+	LcmNightModeEnds                      Opt[string]                            `json:"lcm_night_mode_ends,omitzero"`      // (^$)|(^(0[0-9])|(1[0-9])|(2[0-3])):([0-5][0-9]$)
+	LcmOrientationOverride                Opt[int64]                             `json:"lcm_orientation_override,omitzero"` // 0|90|180|270
+	LcmSettingsRestrictedAccess           Opt[bool]                              `json:"lcm_settings_restricted_access,omitzero"`
+	LcmStatus                             Opt[bool]                              `json:"lcm_status,omitzero"`
+	LcmTrackerEnabled                     Opt[bool]                              `json:"lcm_tracker_enabled,omitzero"`
+	LcmTrackerSeed                        Opt[string]                            `json:"lcm_tracker_seed,omitzero"`              // .{0,50}
+	LedOverride                           Opt[string]                            `json:"led_override,omitzero"`                  // default|on|off
+	LedOverrideColor                      Opt[string]                            `json:"led_override_color,omitzero"`            // ^#(?:[0-9a-fA-F]{3}){1,2}$
+	LedOverrideColorBrightness            Opt[int64]                             `json:"led_override_color_brightness,omitzero"` // ^[0-9][0-9]?$|^100$
+	Locked                                Opt[bool]                              `json:"locked,omitzero"`
+	LoopbackOverride                      Opt[bool]                              `json:"loopback_override,omitzero"`
+	LowpfmodeOverride                     Opt[bool]                              `json:"lowpfmode_override,omitzero"`
+	LteApn                                Opt[string]                            `json:"lte_apn,omitzero"`       // .{1,128}
+	LteAuthType                           Opt[string]                            `json:"lte_auth_type,omitzero"` // PAP|CHAP|PAP-CHAP|NONE
+	LteDataLimitEnabled                   Opt[bool]                              `json:"lte_data_limit_enabled,omitzero"`
+	LteDataWarningEnabled                 Opt[bool]                              `json:"lte_data_warning_enabled,omitzero"`
+	LteExtAnt                             Opt[bool]                              `json:"lte_ext_ant,omitzero"`
+	LteHardLimit                          Opt[int64]                             `json:"lte_hard_limit,omitzero"`
+	LtePassword                           Opt[string]                            `json:"lte_password,omitzero"`
+	LtePoe                                Opt[bool]                              `json:"lte_poe,omitzero"`
+	LteRoamingAllowed                     Opt[bool]                              `json:"lte_roaming_allowed,omitzero"`
+	LteSimPin                             Opt[int64]                             `json:"lte_sim_pin,omitzero"`
+	LteSoftLimit                          Opt[int64]                             `json:"lte_soft_limit,omitzero"`
+	LteUsername                           Opt[string]                            `json:"lte_username,omitzero"`
+	MbbOverrides                          Opt[DeviceMbbOverrides]                `json:"mbb_overrides,omitzero"`
+	MeshMloEnabled                        Opt[bool]                              `json:"mesh_mlo_enabled,omitzero"`
+	MeshStaVapEnabled                     Opt[bool]                              `json:"mesh_sta_vap_enabled,omitzero"`
+	MgmtNetworkID                         Opt[string]                            `json:"mgmt_network_id,omitzero"` // [\d\w-]+
+	Name                                  Opt[string]                            `json:"name,omitzero"`            // .{0,128}
+	NutServer                             Opt[DeviceNutServer]                   `json:"nut_server,omitzero"`
+	OobPortConfig                         OptSlice[DeviceOobPortConfig]          `json:"oob_port_config,omitzero"`
+	OutdoorModeOverride                   Opt[string]                            `json:"outdoor_mode_override,omitzero"` // default|on|off
+	OutletEnabled                         Opt[bool]                              `json:"outlet_enabled,omitzero"`
+	OutletOverrides                       OptSlice[DeviceOutletOverrides]        `json:"outlet_overrides,omitzero"`
+	OutletPowerCycleEnabled               Opt[bool]                              `json:"outlet_power_cycle_enabled,omitzero"`
+	OutletPowerCycleOnAcRecoveryEnabled   Opt[bool]                              `json:"outlet_power_cycle_on_ac_recovery_enabled,omitzero"`
+	OutletPowerCycleOnAcRecoverySeconds   Opt[int64]                             `json:"outlet_power_cycle_on_ac_recovery_seconds,omitzero"`   // [6-9][0-9]|[1-5][0-9]{2}|600
+	OutletPowerCycleOnInternetLossSeconds Opt[int64]                             `json:"outlet_power_cycle_on_internet_loss_seconds,omitzero"` // [5-9]|[1-9][0-9]|[1-8][0-9]{2}|900
+	PeerToPeerMode                        Opt[string]                            `json:"peer_to_peer_mode,omitzero"`                           // ap|sta
+	PoeMode                               Opt[string]                            `json:"poe_mode,omitzero"`                                    // auto|pasv24|passthrough|off
+	PowerSourceCtrl                       Opt[string]                            `json:"power_source_ctrl,omitzero"`                           // auto|8023af|8023at|8023bt-type3|8023bt-type4|pasv24|poe-injector|ac|adapter|dc|rps
+	PowerSourceCtrlBudget                 Opt[int64]                             `json:"power_source_ctrl_budget,omitzero"`                    // [0-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]|[1-9][0-9][0-9][0-9][0-9]|[1-9][0-9][0-9][0-9][0-9][0-9]
+	PowerSourceCtrlEnabled                Opt[bool]                              `json:"power_source_ctrl_enabled,omitzero"`
+	PrecisionTimeProtocolConfig           Opt[DevicePrecisionTimeProtocolConfig] `json:"precision_time_protocol_config,omitzero"`
+	PtmpApMAC                             Opt[string]                            `json:"ptmp_ap_mac,omitzero"` // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
+	PtpApMAC                              Opt[string]                            `json:"ptp_ap_mac,omitzero"`  // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
+	RADIUSProfileID                       Opt[string]                            `json:"radiusprofile_id,omitzero"`
+	ResetbtnEnabled                       Opt[string]                            `json:"resetbtn_enabled,omitzero"` // on|off
+	RpsOverride                           Opt[DeviceRpsOverride]                 `json:"rps_override,omitzero"`
+	SmaPortConfig                         Opt[DeviceSmaPortConfig]               `json:"sma_port_config,omitzero"`
+	SnmpContact                           Opt[string]                            `json:"snmp_contact,omitzero"`  // .{0,255}
+	SnmpLocation                          Opt[string]                            `json:"snmp_location,omitzero"` // .{0,255}
+	StationMode                           Opt[string]                            `json:"station_mode,omitzero"`  // ptp|ptmp|wifi
+	StpPriority                           Opt[int64]                             `json:"stp_priority,omitzero"`  // 0|4096|8192|12288|16384|20480|24576|28672|32768|36864|40960|45056|49152|53248|57344|61440
+	StpVersion                            Opt[string]                            `json:"stp_version,omitzero"`   // stp|rstp|disabled
+	SwitchVLANEnabled                     Opt[bool]                              `json:"switch_vlan_enabled,omitzero"`
+	UbbPairName                           Opt[string]                            `json:"ubb_pair_name,omitzero"`                  // .{1,128}
+	UpsShutdownRemainingMinutes           Opt[int64]                             `json:"ups_shutdown_remaining_minutes,omitzero"` // [1-9]|1[0-5]
+	// Only on UniFi Network 11.1.61 and later.
+	UsbEnabled Opt[bool] `json:"usb_enabled,omitzero"`
+	// Only on UniFi Network 11.1.61 and later.
+	UsbOverIPClientMAC Opt[string]             `json:"usb_over_ip_client_mac,omitzero"` // (^$|^([0-9a-f]{2}[:]){5}([0-9a-f]{2})$)
+	VbmsOverride       Opt[DeviceVbmsOverride] `json:"vbms_override,omitzero"`
+	VideoInfo          Opt[DeviceVideoInfo]    `json:"video_info,omitzero"`
+	Volume             Opt[int64]              `json:"volume,omitzero"` // [0-9]|[1-9][0-9]|100
+}
+
+// DevicePortOverridesPatch is a partial write of DevicePortOverrides: unset fields are not sent.
+type DevicePortOverridesPatch struct {
+	AggregateMembers             OptSlice[int64]            `json:"aggregate_members,omitzero"` // [1-9]|[1-4][0-9]|5[0-6]
+	Autoneg                      Opt[bool]                  `json:"autoneg,omitzero"`
+	Dot1XCtrl                    Opt[string]                `json:"dot1x_ctrl,omitzero"`           // auto|force_authorized|force_unauthorized|mac_based|multi_host|identity
+	Dot1XIDentityScope           Opt[string]                `json:"dot1x_identity_scope,omitzero"` // all|users|user_groups
+	Dot1XIDentityUlpUserGroupIDs OptSlice[string]           `json:"dot1x_identity_ulp_user_group_ids,omitzero"`
+	Dot1XIDentityUlpUserIDs      OptSlice[string]           `json:"dot1x_identity_ulp_user_ids,omitzero"`
+	Dot1XIDleTimeout             Opt[int64]                 `json:"dot1x_idle_timeout,omitzero"` // [0-9]|[1-9][0-9]{1,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]
+	EeeEnabled                   Opt[bool]                  `json:"eee_enabled,omitzero"`
+	EgressRateLimitKbps          Opt[int64]                 `json:"egress_rate_limit_kbps,omitzero"` // 6[4-9]|[7-9][0-9]|[1-9][0-9]{2,6}
+	EgressRateLimitKbpsEnabled   Opt[bool]                  `json:"egress_rate_limit_kbps_enabled,omitzero"`
+	ExcludedNetworkIDs           OptSlice[string]           `json:"excluded_networkconf_ids,omitzero"`
+	FecMode                      Opt[string]                `json:"fec_mode,omitzero"` // rs-fec|fc-fec|default|disabled
+	FlowControlEnabled           Opt[bool]                  `json:"flow_control_enabled,omitzero"`
+	Forward                      Opt[string]                `json:"forward,omitzero"` // all|native|customize|disabled
+	FullDuplex                   Opt[bool]                  `json:"full_duplex,omitzero"`
+	Isolation                    Opt[bool]                  `json:"isolation,omitzero"`
+	LdStatus                     Opt[bool]                  `json:"ld_status,omitzero"`
+	LinkDebounce                 Opt[int64]                 `json:"link_debounce,omitzero"` // 0|[1-9]00|[1-4][0-9]00|5000
+	LinkDebounceAuto             Opt[bool]                  `json:"link_debounce_auto,omitzero"`
+	LldpmedEnabled               Opt[bool]                  `json:"lldpmed_enabled,omitzero"`
+	LldpmedNotifyEnabled         Opt[bool]                  `json:"lldpmed_notify_enabled,omitzero"`
+	MirrorPortIDX                Opt[int64]                 `json:"mirror_port_idx,omitzero"`       // [1-9]|[1-4][0-9]|5[0-6]
+	MulticastRouterMode          Opt[string]                `json:"multicast_router_mode,omitzero"` // ALL|CUSTOM|NONE
+	MulticastRouterNetworkIDs    OptSlice[string]           `json:"multicast_router_networkconf_ids,omitzero"`
+	NATiveNetworkID              Opt[string]                `json:"native_networkconf_id,omitzero"`
+	Name                         Opt[string]                `json:"name,omitzero"`     // .{0,128}
+	OpMode                       Opt[string]                `json:"op_mode,omitzero"`  // switch|mirror|aggregate|routed|routed_aggregate
+	PoeMode                      Opt[string]                `json:"poe_mode,omitzero"` // auto|pasv24|passthrough|off
+	PortIDX                      Opt[int64]                 `json:"port_idx,omitzero"` // [1-9]|[1-4][0-9]|5[0-6]
+	PortKeepaliveEnabled         Opt[bool]                  `json:"port_keepalive_enabled,omitzero"`
+	PortProfileID                Opt[string]                `json:"portconf_id,omitzero"` // [\d\w-]+
+	PortSecurityEnabled          Opt[bool]                  `json:"port_security_enabled,omitzero"`
+	PortSecurityMACAddress       OptSlice[string]           `json:"port_security_mac_address,omitzero"` // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
+	PrecisionTimeProtocolEnabled Opt[bool]                  `json:"precision_time_protocol_enabled,omitzero"`
+	PriorityQueue1Level          Opt[int64]                 `json:"priority_queue1_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	PriorityQueue2Level          Opt[int64]                 `json:"priority_queue2_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	PriorityQueue3Level          Opt[int64]                 `json:"priority_queue3_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	PriorityQueue4Level          Opt[int64]                 `json:"priority_queue4_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	QOSProfile                   Opt[DeviceQOSProfilePatch] `json:"qos_profile,omitzero"`
+	RoutedNetworkID              Opt[string]                `json:"routed_networkconf_id,omitzero"`
+	SdWANUnderlayPort            Opt[bool]                  `json:"sd_wan_underlay_port,omitzero"`
+	SdWANUnderlayPortNetworkID   Opt[string]                `json:"sd_wan_underlay_port_networkconf_id,omitzero"`
+	SettingPreference            Opt[string]                `json:"setting_preference,omitzero"` // auto|manual
+	Speed                        Opt[int64]                 `json:"speed,omitzero"`              // 10|100|1000|2500|5000|10000|20000|25000|40000|50000|100000
+	StablePortEnabled            Opt[bool]                  `json:"stable_port_enabled,omitzero"`
+	StormctrlBroadcastastEnabled Opt[bool]                  `json:"stormctrl_bcast_enabled,omitzero"`
+	StormctrlBroadcastastLevel   Opt[int64]                 `json:"stormctrl_bcast_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	StormctrlBroadcastastRate    Opt[int64]                 `json:"stormctrl_bcast_rate,omitzero"`  // [0-9]|[1-9][0-9]{1,6}|1[0-3][0-9]{6}|14[0-7][0-9]{5}|148[0-7][0-9]{4}|14880000
+	StormctrlMcastEnabled        Opt[bool]                  `json:"stormctrl_mcast_enabled,omitzero"`
+	StormctrlMcastLevel          Opt[int64]                 `json:"stormctrl_mcast_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	StormctrlMcastRate           Opt[int64]                 `json:"stormctrl_mcast_rate,omitzero"`  // [0-9]|[1-9][0-9]{1,6}|1[0-3][0-9]{6}|14[0-7][0-9]{5}|148[0-7][0-9]{4}|14880000
+	StormctrlType                Opt[string]                `json:"stormctrl_type,omitzero"`        // level|rate
+	StormctrlUcastEnabled        Opt[bool]                  `json:"stormctrl_ucast_enabled,omitzero"`
+	StormctrlUcastLevel          Opt[int64]                 `json:"stormctrl_ucast_level,omitzero"` // [0-9]|[1-9][0-9]|100
+	StormctrlUcastRate           Opt[int64]                 `json:"stormctrl_ucast_rate,omitzero"`  // [0-9]|[1-9][0-9]{1,6}|1[0-3][0-9]{6}|14[0-7][0-9]{5}|148[0-7][0-9]{4}|14880000
+	StpBpduGuardEnabled          Opt[bool]                  `json:"stp_bpdu_guard_enabled,omitzero"`
+	StpEdgeState                 Opt[string]                `json:"stp_edge_state,omitzero"` // auto|enabled|disabled
+	StpPortMode                  Opt[bool]                  `json:"stp_port_mode,omitzero"`
+	StpUplink                    Opt[bool]                  `json:"stp_uplink,omitzero"`
+	TaggedNetworkIDs             OptSlice[string]           `json:"tagged_networkconf_ids,omitzero"`
+	TaggedVLANMgmt               Opt[string]                `json:"tagged_vlan_mgmt,omitzero"` // auto|block_all|custom
+	TrustedPortMAC               Opt[string]                `json:"trusted_port_mac,omitzero"` // (^$|^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$)
+	UnitID                       Opt[int64]                 `json:"unit_id,omitzero"`          // [1-8]
+	VoiceNetworkID               Opt[string]                `json:"voice_networkconf_id,omitzero"`
+}
+
+// DeviceQOSProfilePatch is a partial write of DeviceQOSProfile: unset fields are not sent.
+type DeviceQOSProfilePatch struct {
+	QOSPolicies    OptSlice[DeviceQOSPolicies] `json:"qos_policies,omitzero"`
+	QOSProfileMode Opt[string]                 `json:"qos_profile_mode,omitzero"` // custom|unifi_play|aes67_audio|crestron_audio_video|dante_audio|ndi_aes67_audio|ndi_dante_audio|qsys_audio_video|qsys_video_dante_audio|sdvoe_aes67_audio|sdvoe_dante_audio|shure_audio|smpte_st2110
+}
+
+// DeviceRadioTablePatch is a partial write of DeviceRadioTable: unset fields are not sent.
+type DeviceRadioTablePatch struct {
+	AntennaGain           Opt[int64]                       `json:"antenna_gain,omitzero"` // ^-?([0-9]|[1-9][0-9])
+	AntennaID             Opt[int64]                       `json:"antenna_id,omitzero"`   // -1|[0-9]
+	Channel               Opt[string]                      `json:"channel,omitzero"`      // [0-9]|[1][0-4]|1.5|2.5|3.5|4.5|5.5|6.5|5|15|16|17|18|19|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|55|56|57|59|60|61|64|65|69|73|77|81|85|89|93|97|100|101|104|105|108|109|112|113|117|116|120|121|124|125|128|129|132|133|136|137|140|141|144|145|149|153|157|161|165|169|173|177|181|183|184|185|187|188|189|192|193|196|197|201|205|209|213|217|221|225|229|233|auto
+	Dfs                   Opt[bool]                        `json:"dfs,omitzero"`
+	HardNoiseFloorEnabled Opt[bool]                        `json:"hard_noise_floor_enabled,omitzero"`
+	Ht                    Opt[int64]                       `json:"ht,omitzero"` // 20|40|80|160|240|320|1080|2160|4320|1|2|4|8
+	LoadbalanceEnabled    Opt[bool]                        `json:"loadbalance_enabled,omitzero"`
+	Maxsta                Opt[int64]                       `json:"maxsta,omitzero"`   // [1-9]|[1-9][0-9]|1[0-9]{2}|200|^$
+	MinRssi               Opt[int64]                       `json:"min_rssi,omitzero"` // ^-(6[7-9]|[7-8][0-9]|90)$
+	MinRssiEnabled        Opt[bool]                        `json:"min_rssi_enabled,omitzero"`
+	Name                  Opt[string]                      `json:"name,omitzero"`
+	Radio                 Opt[string]                      `json:"radio,omitzero"` // ng|na|ad|6e|ah
+	RadioIDentifiers      OptSlice[DeviceRadioIDentifiers] `json:"radio_identifiers,omitzero"`
+	SensLevel             Opt[int64]                       `json:"sens_level,omitzero"` // ^-([5-8][0-9]|90)$
+	SensLevelEnabled      Opt[bool]                        `json:"sens_level_enabled,omitzero"`
+	TxPower               Opt[string]                      `json:"tx_power,omitzero"`      // [\d]+|auto
+	TxPowerMode           Opt[string]                      `json:"tx_power_mode,omitzero"` // auto|medium|high|low|custom|disabled
+	VwireEnabled          Opt[bool]                        `json:"vwire_enabled,omitzero"`
+}

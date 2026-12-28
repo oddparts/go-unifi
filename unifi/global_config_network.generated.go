@@ -86,3 +86,16 @@ func (dst *GlobalConfigNetworkIPV6PDInterfaces) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// GlobalConfigNetworkPatch is a partial write of GlobalConfigNetwork: unset fields are not sent.
+type GlobalConfigNetworkPatch struct {
+	DefaultSecurityPosture             Opt[string]                                      `json:"default_security_posture,omitzero"`
+	FloodUnknownMulticastForNetworkIDs OptSlice[string]                                 `json:"flood_unknown_multicast_for_network_ids,omitzero"`
+	IGMPFastleaveForNetworkIDs         OptSlice[string]                                 `json:"igmp_fastleave_for_network_ids,omitzero"`
+	IGMPQuerierSwitches                OptSlice[GlobalConfigNetworkIGMPQuerierSwitches] `json:"igmp_querier_switches,omitzero"`
+	IGMPSnoopingFor                    Opt[string]                                      `json:"igmp_snooping_for,omitzero"`
+	IGMPSnoopingForNetworkIDs          OptSlice[string]                                 `json:"igmp_snooping_for_network_ids,omitzero"`
+	IPV6PDInterfaces                   OptSlice[GlobalConfigNetworkIPV6PDInterfaces]    `json:"ipv6_pd_interfaces,omitzero"`
+	MdnsEnabledFor                     Opt[string]                                      `json:"mdns_enabled_for,omitzero"` // all|none|some
+	MdnsEnabledForNetworkIDs           OptSlice[string]                                 `json:"mdns_enabled_for_network_ids,omitzero"`
+}

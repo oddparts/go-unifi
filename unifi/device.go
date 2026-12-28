@@ -238,6 +238,14 @@ func (c *ApiClient) UpdateDevice(ctx context.Context, site string, d *Device) (*
 	return &res, nil
 }
 
+// PatchDevice writes the fields set in p, each object or array whole, and refuses
+// Delete(). Ports and radios have PatchDevicePorts and PatchDeviceRadios.
+func (c *ApiClient) PatchDevice(ctx context.Context, site, id string, p *DevicePatch) (*Device, error) {
+	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/device/%s", site, id), p, func(ctx context.Context) (*Device, error) {
+		return c.GetDevice(ctx, site, id)
+	})
+}
+
 // encodedFields renders v through its own encoder and hands back the wire
 // fields as a generic map, so two objects can be compared as the controller
 // would see them.

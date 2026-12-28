@@ -157,6 +157,18 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 		t.Errorf("wifi-na radio = %v, want na; the write named neither radio nor channel", got)
 	}
 
+	if _, err := client.PatchDeviceRadios(ctx, c.Site, target.ID,
+		[]DeviceRadioTablePatch{{Name: Set("wifi-na"), Maxsta: Set(int64(43))}}); err != nil {
+		t.Fatalf("PatchDeviceRadios: %v", err)
+	}
+	after = settled(target.MAC, "wifi-na", "maxsta", 43)
+	if got := after["wifi-na"]["min_rssi_enabled"]; !jsonEqual(got, true) {
+		t.Errorf("wifi-na min_rssi_enabled = %v, want true; a member the patch left unset must survive", got)
+	}
+	if got := after["wifi-ng"]["maxsta"]; !jsonEqual(got, 77) {
+		t.Errorf("wifi-ng maxsta = %v, want 77; a radio the patch did not name must survive", got)
+	}
+
 	// A name no radio carries is the controller's own rejection, not a write
 	// that lands somewhere else.
 	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,

@@ -14559,6 +14559,169 @@
         }
       ]
     },
+    "unifi.WANSLA": {
+      "package": "unifi",
+      "go_name": "WANSLA",
+      "generated": true,
+      "schema_resource": "WANSLA",
+      "schema_source": "classes",
+      "api_paths": [
+        "wan-slas"
+      ],
+      "collection": "wansla",
+      "fields": [
+        {
+          "wire": "_id",
+          "go_name": "ID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "site_id",
+          "go_name": "SiteID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_hidden",
+          "go_name": "Hidden",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_hidden_id",
+          "go_name": "HiddenID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_no_delete",
+          "go_name": "NoDelete",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_no_edit",
+          "go_name": "NoEdit",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "monitor_down_threshold",
+          "go_name": "MonitorDownThreshold",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "monitor_health_type",
+          "go_name": "MonitorHealthType",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "monitors",
+          "go_name": "Monitors",
+          "go_type": "[]WANSLAMonitors",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.WANSLAAlert": {
+      "package": "unifi",
+      "go_name": "WANSLAAlert",
+      "generated": true,
+      "schema_resource": "WANSLAAlert",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "jitter_threshold",
+          "go_name": "JitterThreshold",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "latency_threshold",
+          "go_name": "LatencyThreshold",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "loss_threshold",
+          "go_name": "LossThreshold",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "threshold_policy",
+          "go_name": "ThresholdPolicy",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.WANSLAMonitors": {
+      "package": "unifi",
+      "go_name": "WANSLAMonitors",
+      "generated": true,
+      "schema_resource": "WANSLAMonitors",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "alert",
+          "go_name": "Alert",
+          "go_type": "*WANSLAAlert",
+          "omit_empty": true
+        },
+        {
+          "wire": "domain",
+          "go_name": "Domain",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "interval",
+          "go_name": "Interval",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "monitor_id",
+          "go_name": "MonitorID",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "target",
+          "go_name": "Target",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "time_period",
+          "go_name": "TimePeriod",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "type",
+          "go_name": "Type",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
     "unifi.WLAN": {
       "package": "unifi",
       "go_name": "WLAN",

@@ -1356,3 +1356,9 @@ create_default = true
 path = "qos-rules"
 v2_route = "/api/site/{site}/qos-rules"
 patch_only = true
+
+# WAN SLA profiles. New here, so there is no full-object Update to publish.
+[WANSLA]
+path = "wan-slas"
+v2_route = "/api/site/{site}/wan-slas"
+patch_only = true

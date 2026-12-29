@@ -85,6 +85,7 @@ SpatialRecord.json
 TrafficRoute.json
 User.json
 UserGroup.json
+WANSLA.json
 WireGuardPeer.json
 WlanConf.json
 WlanGroup.json

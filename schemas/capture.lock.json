@@ -15,13 +15,13 @@
   },
   "inputs": {
     "extraction_rules_sha256": "cde72ab3aa969829456f3efda452d6809c48bdf44b268ba014e57ffc10af6472",
-    "generator_inputs_sha256": "8ba61b3ff63f4ea56c4765fc6298655317a3dc0114fb66c2ffc9e462837dc9b3"
+    "generator_inputs_sha256": "e156836e3e2cc31597e7827e7d9167ab958b09c7e22cf7ffdabbe71eda20b828"
   },
   "snapshots": {
-    "structural_sha256": "22506d2d7944b0afe0329a7229d6f91ec9bea2e98b5d56f2ee3a3493ddcacced",
+    "structural_sha256": "45f35ad2197df36f2e29265491b3e193a3f1b70689544127b7d49bb674fee8ba",
     "sensitivity_sha256": "a597a749502e10c515a4e49a1b37d6f2b3e342eebe90ce1bc42c18f2588e049d",
     "field_documents": {
-      ".extracted": "1383ca9088523076571aed08d0fd4f062d9e105b24399a0c53bd3e82ba2d91d6",
+      ".extracted": "164c87cca43748162af6acae2ef3b6bdd3dcb669d39512e77523ea8e728b4a64",
       "Account.json": "7f661922852b06d5662a0a49197851b865c87f42646475f0c4227262202719bb",
       "ApGroups.json": "868a7093921da983dcf92eaa18340f37b79689926ece3047dcfd8335aa2f8938",
       "AuthenticationRequest.json": "5bff8bbbc83744a67af12a9f985251b80991b7b029d8362bfc9edfec9570613f",
@@ -111,6 +111,7 @@
       "TrafficRoute.json": "ec859cb18f4b73418d08053b0699fb960e14e4616cda5a39ab6f49ea2cbf02c0",
       "User.json": "630f51ce9a125de210d07a9f8045fad0759d1ef61577e0b7ea4486ee83cb3c5e",
       "UserGroup.json": "04f8c288638b2e0041acc6167b4ad461d01f02de2a335b2316582a77f78fd748",
+      "WANSLA.json": "9c54b1e996317de16b86e318df1c25e6c82280cc3a9bfbb0dc546fb829f374a5",
       "WireGuardPeer.json": "1a599648491ae2731344d70c32fbd8bec7d3c74c5397a1c474360e4f68de6a41",
       "WlanConf.json": "125293dbd6f897472b964c64672e5879287f96a12a31d7fcf6f6b62dd571e631",
       "ui/NetworkConf.sends-when.json": "42fbfe122ac5880e752bca6af336984cbe1c0cd678ceee2f232ddbb24250e559",
@@ -130,6 +131,7 @@
       "v2/QOSRule.branches.json": "9f78c21023d137872352930495a2445547c809c7504df72c4077120071b23785",
       "v2/QOSRule.enum-candidates.json": "a4bb4a2d31cc7b6fc277683273837833a1eb08c18fc24a00a3102ab8e0b4c879",
       "v2/TrafficRoute.enum-candidates.json": "8c0addbab7d53ed3919ccc74a505eb0f74da137db98129d507179345f05802a1",
+      "v2/WANSLA.enum-candidates.json": "09cfda3559c07fdcd437151ed20e97e02565f01aeb426707b3fa941f2d0833e9",
       "v2/WireGuardPeer.read-only.json": "1c72ccc7d30e3972900d2505a9b440d2850789427fdbf1c18c0339b209d0c31f"
     }
   },

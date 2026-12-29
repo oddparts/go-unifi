@@ -7,6 +7,260 @@
     "behavior_controller_version": "11.1.61"
   },
   "types": {
+    "unifi.ACLRule": {
+      "package": "unifi",
+      "go_name": "ACLRule",
+      "generated": true,
+      "schema_resource": "ACLRule",
+      "schema_source": "classes",
+      "api_paths": [
+        "acl-rules"
+      ],
+      "collection": "aclrule",
+      "fields": [
+        {
+          "wire": "_id",
+          "go_name": "ID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "site_id",
+          "go_name": "SiteID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_hidden",
+          "go_name": "Hidden",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_hidden_id",
+          "go_name": "HiddenID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_no_delete",
+          "go_name": "NoDelete",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_no_edit",
+          "go_name": "NoEdit",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "acl_index",
+          "go_name": "ACLIndex",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "action",
+          "go_name": "Action",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "description",
+          "go_name": "Description",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "external_id",
+          "go_name": "ExternalID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ip_acl_protocol",
+          "go_name": "IPACLProtocol",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mac_acl_network_id",
+          "go_name": "MACACLNetworkID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "origin_id",
+          "go_name": "OriginID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "origin_type",
+          "go_name": "OriginType",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "predefined",
+          "go_name": "Predefined",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "specific_enforcers",
+          "go_name": "SpecificEnforcers",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "traffic_destination",
+          "go_name": "TrafficDestination",
+          "go_type": "*ACLRuleTrafficDestination",
+          "omit_empty": true
+        },
+        {
+          "wire": "traffic_source",
+          "go_name": "TrafficSource",
+          "go_type": "*ACLRuleTrafficSource",
+          "omit_empty": true
+        },
+        {
+          "wire": "type",
+          "go_name": "Type",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.ACLRuleIndex": {
+      "package": "unifi",
+      "go_name": "ACLRuleIndex",
+      "generated": false,
+      "fields": [
+        {
+          "wire": "_id",
+          "go_name": "ID",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "acl_index",
+          "go_name": "ACLIndex",
+          "go_type": "int64",
+          "omit_empty": false
+        }
+      ]
+    },
+    "unifi.ACLRuleTrafficDestination": {
+      "package": "unifi",
+      "go_name": "ACLRuleTrafficDestination",
+      "generated": true,
+      "schema_resource": "ACLRuleTrafficDestination",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "ips_or_subnets",
+          "go_name": "IPsOrSubnets",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mac_mask",
+          "go_name": "MACMask",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "network_ids",
+          "go_name": "NetworkIDs",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ports",
+          "go_name": "Ports",
+          "go_type": "[]int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "specific_mac_addresses",
+          "go_name": "SpecificMACAddresses",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "type",
+          "go_name": "Type",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.ACLRuleTrafficSource": {
+      "package": "unifi",
+      "go_name": "ACLRuleTrafficSource",
+      "generated": true,
+      "schema_resource": "ACLRuleTrafficSource",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "ips_or_subnets",
+          "go_name": "IPsOrSubnets",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mac_mask",
+          "go_name": "MACMask",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "network_ids",
+          "go_name": "NetworkIDs",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ports",
+          "go_name": "Ports",
+          "go_type": "[]int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "specific_mac_addresses",
+          "go_name": "SpecificMACAddresses",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "type",
+          "go_name": "Type",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
     "unifi.APGroup": {
       "package": "unifi",
       "go_name": "APGroup",

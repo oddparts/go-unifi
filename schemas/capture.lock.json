@@ -15,13 +15,14 @@
   },
   "inputs": {
     "extraction_rules_sha256": "cde72ab3aa969829456f3efda452d6809c48bdf44b268ba014e57ffc10af6472",
-    "generator_inputs_sha256": "e156836e3e2cc31597e7827e7d9167ab958b09c7e22cf7ffdabbe71eda20b828"
+    "generator_inputs_sha256": "0838b38c4554a63b3633128b1a29b6e7fafbc5ec4bf82864aadf3be84b151c31"
   },
   "snapshots": {
-    "structural_sha256": "45f35ad2197df36f2e29265491b3e193a3f1b70689544127b7d49bb674fee8ba",
+    "structural_sha256": "19b236ef7757fbf944bf3b91e59a6503042ea1b9f8f19aed8373b412c0f80e11",
     "sensitivity_sha256": "a597a749502e10c515a4e49a1b37d6f2b3e342eebe90ce1bc42c18f2588e049d",
     "field_documents": {
-      ".extracted": "164c87cca43748162af6acae2ef3b6bdd3dcb669d39512e77523ea8e728b4a64",
+      ".extracted": "dd6e150efe665b16597a8009a6dcddae5ac4d04c800262f9a4e32e8a9a6fac5a",
+      "ACLRule.json": "bb1b57391a8b7ac6bd2ef5feb72874ddcb9d47a46593b37130c1596f06b95b1c",
       "Account.json": "7f661922852b06d5662a0a49197851b865c87f42646475f0c4227262202719bb",
       "ApGroups.json": "868a7093921da983dcf92eaa18340f37b79689926ece3047dcfd8335aa2f8938",
       "AuthenticationRequest.json": "5bff8bbbc83744a67af12a9f985251b80991b7b029d8362bfc9edfec9570613f",
@@ -115,6 +116,7 @@
       "WireGuardPeer.json": "1a599648491ae2731344d70c32fbd8bec7d3c74c5397a1c474360e4f68de6a41",
       "WlanConf.json": "125293dbd6f897472b964c64672e5879287f96a12a31d7fcf6f6b62dd571e631",
       "ui/NetworkConf.sends-when.json": "42fbfe122ac5880e752bca6af336984cbe1c0cd678ceee2f232ddbb24250e559",
+      "v2/ACLRule.enum-candidates.json": "58c6b1020fd3726245f26b7c65a3d90359e9c2ddba0ac75d893b7d8c8f1f45c1",
       "v2/BgpConfig.enum-candidates.json": "88970c888a5d1009a6f2672515780e739b35724951ad8cfc7fc8ee3b22debd26",
       "v2/BgpConfig.read-only.json": "e979932d9c6b0f5807ed7478d2bf76de579d593e79ba73291854f441389641bb",
       "v2/ClientInfo.branches.json": "c473cfe05534dbcabe083cb9eddfe2719d2e195895c00c887f956a31907cd0c5",

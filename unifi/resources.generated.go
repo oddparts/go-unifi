@@ -6,6 +6,7 @@ package unifi
 // collection its objects belong to: the lowercased name of the definition the
 // type was generated from, and the key SensitiveFieldsByCollection uses.
 var ResourceCollections = map[string]string{
+	"ACLRule":             "aclrule",
 	"APGroup":             "apgroups",
 	"Account":             "account",
 	"BGPConfig":           "bgpconfig",
@@ -58,6 +59,7 @@ var ResourceCollections = map[string]string{
 // them, so a type an override retagged lists the retagged name, and a type
 // whose objects have no envelope lists nothing.
 var EnvelopeFields = map[string][]string{
+	"ACLRule":             {"_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "site_id"},
 	"APGroup":             {"_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "site_id"},
 	"Account":             {"_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "site_id"},
 	"BGPConfig":           {"_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "site_id"},

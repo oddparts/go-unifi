@@ -17,10 +17,11 @@
     "generator_inputs_sha256": "548b656b9ee927398768bc73748679e0c05e87543ee94503ed59c6e5bd6d1a0d"
   },
   "snapshots": {
-    "structural_sha256": "0fe5f303730554543992c32ce20b14f99fbceefc779cf8272cdcdcdeea99db54",
+    "structural_sha256": "d483181846b9fdd988930ff6f06cc58448045174cbd2ba094021055e6616c5a7",
     "sensitivity_sha256": "7cbf064aadf45fc601ed52bffcfb88e657d64460f35c1bb9719858cdee44434c",
     "field_documents": {
-      ".extracted": "0e505ff2db28c6bc99774e8aae66adae085aee2e1615a04e0022e3e13e679eb7",
+      ".extracted": "7ae75e7b9fd6681ca231eae1649beb0fe3e15e3b2b2e0fc24c500863aed55d73",
+      "ACLRule.json": "bb1b57391a8b7ac6bd2ef5feb72874ddcb9d47a46593b37130c1596f06b95b1c",
       "Account.json": "7f661922852b06d5662a0a49197851b865c87f42646475f0c4227262202719bb",
       "ApGroups.json": "868a7093921da983dcf92eaa18340f37b79689926ece3047dcfd8335aa2f8938",
       "AuthenticationRequest.json": "5bff8bbbc83744a67af12a9f985251b80991b7b029d8362bfc9edfec9570613f",
@@ -115,6 +116,7 @@
       "WlanConf.json": "125293dbd6f897472b964c64672e5879287f96a12a31d7fcf6f6b62dd571e631",
       "WlanGroup.json": "4cf6d0e554f271a79b1c180b38d1fa79dab4be697b55952615537ddaf244cd85",
       "ui/NetworkConf.sends-when.json": "27bf8c8aef381bb153a97be386f3e8a898b9aac3ed2bb2674b6f1ab8ee898234",
+      "v2/ACLRule.enum-candidates.json": "58c6b1020fd3726245f26b7c65a3d90359e9c2ddba0ac75d893b7d8c8f1f45c1",
       "v2/BgpConfig.enum-candidates.json": "88970c888a5d1009a6f2672515780e739b35724951ad8cfc7fc8ee3b22debd26",
       "v2/BgpConfig.read-only.json": "e979932d9c6b0f5807ed7478d2bf76de579d593e79ba73291854f441389641bb",
       "v2/ClientInfo.branches.json": "f194a50d55d83628d1fe8d4e83ce1f87cbc1647db06e24e065a96aa532249dda",

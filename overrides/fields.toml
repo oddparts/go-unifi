@@ -1362,3 +1362,23 @@ patch_only = true
 path = "wan-slas"
 v2_route = "/api/site/{site}/wan-slas"
 patch_only = true
+
+# ACL rules. New here, so there is no full-object Update to publish.
+[ACLRule]
+path = "acl-rules"
+v2_route = "/api/site/{site}/acl-rules"
+patch_only = true
+
+[ACLRule.field.acl_index]
+name = "ACLIndex"
+
+[ACLRule.field.ip_acl_protocol]
+name = "IPACLProtocol"
+
+[ACLRule.field.mac_acl_network_id]
+name = "MACACLNetworkID"
+
+# The classes require the list, so an empty one must be sent as [].
+[ACLRule.field.specific_enforcers]
+omitempty = false
+nil_as_empty = true

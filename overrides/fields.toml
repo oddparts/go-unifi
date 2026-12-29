@@ -700,7 +700,9 @@ type = "bool"
 
 [Device]
 wrapped = ["get"] # GetDevice filters the list; the by-MAC read stays internal
-hand_written = ["update"] # writes only the difference from the stored object
+# A device is adopted and forgotten rather than created and deleted, and an
+# update writes only the difference from the stored object.
+hand_written = ["create", "update", "delete"]
 # Devices are read under stat/, and every unset field is omitted.
 omitempty = true
 stat_path = true

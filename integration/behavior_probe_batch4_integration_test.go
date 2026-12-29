@@ -24,7 +24,7 @@ import (
 // CreatePath equal to its UpdateVerb/UpdatePath.
 
 // TestIntegrationDeviceWriteContract measures the Device write path
-// (api/s/{site}/rest/device/{id}). There is no create: CreateDevice (POST
+// (api/s/{site}/rest/device/{id}). There is no create: a create (POST
 // api/s/{site}/stat/device) is confirmed here to answer 200 with the
 // existing adopted device unchanged, and POST api/s/{site}/rest/device
 // answers a hard 404 -- so this only measures the update side, on a real
@@ -53,7 +53,7 @@ func TestIntegrationDeviceWriteContract(t *testing.T) {
 		return firstData(t, body)
 	}
 
-	// Confirm there is no create verb: CreateDevice's own endpoint (POST
+	// Confirm there is no create verb: a create's endpoint (POST
 	// stat/device) is a no-op that returns the unchanged existing device,
 	// and the REST collection root refuses a POST outright.
 	before := read()
@@ -63,7 +63,7 @@ func TestIntegrationDeviceWriteContract(t *testing.T) {
 	}
 	if status/100 == 2 {
 		if got, _ := firstData(t, body)["mac"].(string); got == "aa:bb:cc:dd:ee:ff" {
-			t.Error("LOUD: POST stat/device now creates a device from the posted body; CreateDevice may work after all")
+			t.Error("LOUD: POST stat/device now creates a device from the posted body; a create may work after all")
 		} else {
 			t.Logf("POST %s answered HTTP 200 but echoed the existing device (mac=%s), not the posted body -- confirms no create", statPath, got)
 		}
@@ -71,7 +71,7 @@ func TestIntegrationDeviceWriteContract(t *testing.T) {
 		t.Logf("POST %s answered HTTP %d, not 2xx", statPath, status)
 	}
 	if after := read(); !jsonEqual(after["mac"], before["mac"]) || !jsonEqual(after["name"], before["name"]) {
-		t.Errorf("the no-op CreateDevice POST changed the device: before mac=%v name=%v, after mac=%v name=%v",
+		t.Errorf("the no-op create POST changed the device: before mac=%v name=%v, after mac=%v name=%v",
 			before["mac"], before["name"], after["mac"], after["name"])
 	}
 	if _, status, _ := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/device", map[string]any{"mac": "aa:bb:cc:dd:ee:ff"}); status == 404 {

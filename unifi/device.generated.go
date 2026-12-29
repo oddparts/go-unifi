@@ -1990,14 +1990,6 @@ func (c *ApiClient) getDevice(ctx context.Context, site string, id string) (*Dev
 	return envelopeOne[Device](ctx, c, http.MethodGet, fmt.Sprintf("api/s/%s/stat/device/%s", site, id), nil)
 }
 
-func (c *ApiClient) DeleteDevice(ctx context.Context, site string, id string) error {
-	return deleteResource(ctx, c, fmt.Sprintf("api/s/%s/stat/device/%s", site, id))
-}
-
-func (c *ApiClient) CreateDevice(ctx context.Context, site string, d *Device) (*Device, error) {
-	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/stat/device", site), d, func(v *Device) string { return v.ID })
-}
-
 // UpdateDeviceFields writes only the named wire fields and leaves
 // the rest of the stored object untouched. Use it when the caller models some
 // of the object rather than all of it: an unnamed field keeps its stored

@@ -383,6 +383,9 @@ func (c *ApiClient) CreateNetwork{{ .Name }}(ctx context.Context, site string, d
 
 // PatchNetwork{{ .Name }} writes only the fields set in p; the controller keeps
 // the rest. The caller must pass the id of a network of this type.
+{{- if .PatchFields }}
+// Setting Purpose moves the network between corporate, guest and vlan-only.
+{{- end }}
 func (c *ApiClient) PatchNetwork{{ .Name }}(ctx context.Context, site, id string, p *{{ .Name }}Patch) (*Network, error) {
 	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .Path }}/%s", site, id), p, func(ctx context.Context) (*Network, error) {
 		return c.GetNetwork(ctx, site, id)

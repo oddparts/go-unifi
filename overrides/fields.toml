@@ -283,10 +283,14 @@ common_fields = [
 # the controller rejects any write whose dhcpd_ip_1 is absent with
 # api.err.MissingIPAddress, so omitting the slots made every PUT on a
 # guarded network fail, not just creates.
+#
+# The controller moves a network between corporate, guest and vlan-only in
+# place, so a LAN patch can send purpose. LAN's fields include all of VLAN's.
 [[Network.purpose]]
 name = "Corporate"
 type = "LAN"
 derive = true
+patch_fields = ["purpose"]
 fields = [
   "networkgroup", "ip_subnet", "vlan", "vlan_enabled",
   "l3_interface_type", "routed_port_idx", "routed_lag_idx",

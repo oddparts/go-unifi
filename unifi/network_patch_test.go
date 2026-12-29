@@ -154,6 +154,10 @@ func TestPatchNetwork(t *testing.T) {
 	}{
 		{"unset", lanPatch(&LANPatch{}), ""},
 		{"a set field alone", lanPatch(&LANPatch{Name: Set("x")}), `{"name":"x"}`},
+		{
+			"purpose", lanPatch(&LANPatch{Purpose: Set(PurposeVLANOnly), VLAN: Set(int64(7))}),
+			`{"purpose":"vlan-only","vlan":7}`,
+		},
 		{"empty clearable", lanPatch(&LANPatch{DomainName: Set("")}), `{"domain_name":""}`},
 		{"null clearable", lanPatch(&LANPatch{DomainName: Null[string]()}), `{"domain_name":null}`},
 		{"no DHCP range from a subnet", lanPatch(&LANPatch{IPSubnet: Set("10.0.0.1/24")}), `{"ip_subnet":"10.0.0.1/24"}`},
@@ -247,13 +251,22 @@ func lanPatch(p *LANPatch) func(context.Context, *ApiClient) (*Network, error) {
 	}
 }
 
+// One LAN patch can carry every field of the purpose it moves a network to.
+func TestLANPatchHoldsTheVLANFields(t *testing.T) {
+	for f := range reflect.TypeFor[VLANPatch]().Fields() {
+		if p, ok := reflect.TypeFor[LANPatch]().FieldByName(f.Name); !ok || p.Type != f.Type || p.Tag != f.Tag {
+			t.Errorf("LANPatch does not hold VLANPatch.%s", f.Name)
+		}
+	}
+}
+
 // A Patch holds its Create's fields, in the same Go types.
 func TestNetworkPatchFieldsMatchCreate(t *testing.T) {
 	for _, tc := range []struct {
 		create, patch reflect.Type
-		patchOnly     []string // computed on create
+		patchOnly     []string // computed or chosen on create
 	}{
-		{reflect.TypeFor[LANCreate](), reflect.TypeFor[LANPatch](), nil},
+		{reflect.TypeFor[LANCreate](), reflect.TypeFor[LANPatch](), []string{"Purpose"}},
 		{reflect.TypeFor[VLANCreate](), reflect.TypeFor[VLANPatch](), nil},
 		{reflect.TypeFor[WANCreate](), reflect.TypeFor[WANPatch](), []string{"IPV6Enabled"}},
 		{reflect.TypeFor[SiteVPNCreate](), reflect.TypeFor[SiteVPNPatch](), nil},

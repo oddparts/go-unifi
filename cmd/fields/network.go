@@ -21,6 +21,9 @@ type networkPurpose struct {
 	Without []string `toml:"without"`
 	// Derive calls the hand-written derive method before encoding a create.
 	Derive bool `toml:"derive"`
+	// PatchFields are common fields a patch of the type sends although its
+	// create does not hold them.
+	PatchFields []string `toml:"patch_fields"`
 }
 
 // networkSynthetic is a listed wire key the struct does not have: create
@@ -51,6 +54,7 @@ type networkType struct {
 	Patch                  []patchField
 	EmptyArrays, DropEmpty []string
 	Synthetic              []networkSynthetic
+	PatchFields            []string
 }
 
 type networkVariant struct {
@@ -98,7 +102,7 @@ func (r *ResourceInfo) Network() *networkData {
 		fields := p.Fields
 		t := types[p.Type]
 		if t == nil {
-			t = &networkType{Name: p.Type, Path: r.ResourcePath, Method: r.CreateMethod, Derive: p.Derive}
+			t = &networkType{Name: p.Type, Path: r.ResourcePath, Method: r.CreateMethod, Derive: p.Derive, PatchFields: p.PatchFields}
 			types[p.Type], fieldsOf[p.Type] = t, p.Fields
 			data.Types = append(data.Types, t)
 		}
@@ -144,6 +148,13 @@ func (t *networkType) fill(byWire map[string]*FieldInfo, synthetic map[string]ne
 		}
 		members = append(members, f)
 	}
+	for _, wire := range t.PatchFields {
+		f := byWire[wire]
+		if f == nil {
+			panic(fmt.Sprintf("network type %s patches %q, which is not a Network field", t.Name, wire))
+		}
+		t.Patch = append(t.Patch, patchField{f, "Opt[" + f.FieldType + "]"})
+	}
 	slices.SortFunc(members, func(a, b *FieldInfo) int { return strings.Compare(a.FieldName, b.FieldName) })
 
 	for _, f := range members {
@@ -185,4 +196,5 @@ func (t *networkType) fill(byWire map[string]*FieldInfo, synthetic map[string]ne
 		}
 		t.Create = append(t.Create, networkField{f, typ, tag})
 	}
+	slices.SortFunc(t.Patch, func(a, b patchField) int { return strings.Compare(a.FieldName, b.FieldName) })
 }

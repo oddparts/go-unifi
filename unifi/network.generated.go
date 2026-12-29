@@ -1096,6 +1096,7 @@ type LANPatch struct {
 	Name                    Opt[string]                             `json:"name,omitzero"`         // .{1,128}
 	NetworkGroup            Opt[string]                             `json:"networkgroup,omitzero"` // LAN[2-8]?
 	NetworkIsolationEnabled Opt[bool]                               `json:"network_isolation_enabled,omitzero"`
+	Purpose                 Opt[string]                             `json:"purpose,omitzero"`            // corporate|guest|remote-user-vpn|site-vpn|vlan-only|vpn-client|wan
 	RoutedLagIDX            Opt[int64]                              `json:"routed_lag_idx,omitzero"`     // ([0-9]|[1-9][0-9])
 	RoutedPortIDX           Opt[int64]                              `json:"routed_port_idx,omitzero"`    // ([0-9]|[1-9][0-9])
 	SettingPreference       Opt[string]                             `json:"setting_preference,omitzero"` // auto|manual
@@ -1112,6 +1113,7 @@ func (c *ApiClient) CreateNetworkLAN(ctx context.Context, site string, d *LANCre
 
 // PatchNetworkLAN writes only the fields set in p; the controller keeps
 // the rest. The caller must pass the id of a network of this type.
+// Setting Purpose moves the network between corporate, guest and vlan-only.
 func (c *ApiClient) PatchNetworkLAN(ctx context.Context, site, id string, p *LANPatch) (*Network, error) {
 	return mergePut(ctx, c, fmt.Sprintf("api/s/%s/rest/networkconf/%s", site, id), p, func(ctx context.Context) (*Network, error) {
 		return c.GetNetwork(ctx, site, id)

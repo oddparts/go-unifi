@@ -33,14 +33,13 @@ extend.
 | What | Source | Lands in |
 |---|---|---|
 | Fields and types of v1 objects (`networkconf`, `wlanconf`, settings, ...) | `api/fields/*.json` in the locked jar | `unifi/*.generated.go`, `unifi/settings/*.generated.go` |
-| Validation patterns and enums | the same field definitions | `FieldValidationPatterns` and the `<Type><Field>Values` enums |
+| Validation patterns and enums | the same field definitions | `Constraint` on the field in `meta` |
 | Which fields are secrets | `sensitive_metadata.json` in the jar | `SensitiveFieldsByCollection`, and the error-path redactor |
-| Which release defines a field | the floor and current captures, compared | `FieldLifecycle` |
+| Which release defines a field | the floor and current captures, compared | `Since` and `Until` in `meta` |
 | Fields of v2 objects (`/v2/api/...`) | the controller's compiled classes, read at extraction (`cmd/fields/v2classes.go`, see below) | the same generated files |
 | Behaviour: required fields, ranges, clearing semantics, capability gates, platform rules | integration probes, recorded | `schemas/behavior.json` (current release), `schemas/behavior.floor.json` (floor release) |
-| Which network type the UI sends a field for (`UISendsWhen`, positive only) | the release's web UI bundle, its form serialisers read with a JavaScript parser (`cmd/fields/uibundle.go`) | `BehaviorFor(version).UISendsWhen` |
-| Each resource's collection name and envelope fields | the definition each type is generated from, and the envelope the generator adds | `ResourceCollections`, `EnvelopeFields`, and `collection` and `envelope` in the wire contract |
-| What the client puts on the wire, per type and field | the generated types and the behaviour artifacts | `wirecontract/wire_contract.json` |
+| Which network type the UI sends a field for (positive only) | the release's web UI bundle, its form serialisers read with a JavaScript parser (`cmd/fields/uibundle.go`) | `UISends` on the field in `meta` |
+| Each resource's collection name and envelope fields | the definition each type is generated from, and the envelope the generator adds | `Collection` and `Envelope` in `meta` |
 
 Package `meta` gathers the fields, rules and per-release measurements above
 into `meta.Resources`, and `meta.QuirksFor(version)` states what differs
@@ -48,9 +47,8 @@ between controller majors and matters at run time. `unifi` does not import it.
 
 The SDK serves two releases at once: a floor (`schemas/FLOOR_VERSION`) and
 the current capture (`schemas/VERSION`). Each has its own lock and its own
-behaviour artifact. `BehaviorFor(version)` returns the behaviour measured on
-the release a running controller matches, so a consumer never has to assume
-two releases agree.
+behaviour artifact. Every measurement in `meta` names the releases it holds
+for, so a consumer never has to assume two releases agree.
 
 ## v2 objects come from the classes
 
@@ -164,7 +162,7 @@ Facts are recorded by the integration workflow
 4. Record runs print the artifact change as a `git diff` in each job's log.
    Extract it, `git apply` it, regenerate, and pin the verdicts in the probe's
    table (`checkFacts`). A verdict that is not pinned fails as `UNPINNED`.
-5. Add a unit test that reads the published value through `BehaviorFor`, so
+5. Add a unit test that reads the published value from `meta`, so
    a regeneration that drops it fails without a controller.
 
 Steps 3 and 4 need maintainer access to CI. A contributor writes the probe

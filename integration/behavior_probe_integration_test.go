@@ -4490,7 +4490,7 @@ func wlanPassphraseless(ctx context.Context, t *testing.T, s *livetest.Session, 
 // field definitions declare against each VPN purpose, and records nothing.
 //
 // The three vpn_type branches above are the ones this probe has an accepted
-// body for. NetworkVPNTypeValues names thirteen, and the artifact says
+// body for. the vpn_type rule names thirteen, and the artifact says
 // nothing about the other ten -- which is correct and which is also
 // invisible unless something says so. So this sweep sends the smallest body
 // that names the branch and reports what came back:
@@ -4515,7 +4515,7 @@ func networkVPNBranchesUnmeasured(ctx context.Context, t *testing.T, s *livetest
 	}
 	for _, purpose := range []string{PurposeSiteVPN, PurposeVPNClient, PurposeUserVPN} {
 		var reachable, refused, notInEnum []string
-		for _, vpnType := range NetworkVPNTypeValues {
+		for _, vpnType := range networkConstraint(t, "vpn_type").Values {
 			if measured[purpose+"/"+vpnType] {
 				continue
 			}

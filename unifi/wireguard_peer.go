@@ -131,7 +131,7 @@ func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id 
 		method:   http.MethodPut,
 		path:     c.wireGuardPeersPath(site, networkID) + "/batch",
 		body:     func(peer json.RawMessage) any { return []json.RawMessage{peer} },
-		readOnly: measuredReadOnly("WireGuardPeer"),
+		readOnly: measuredReadOnly["WireGuardPeer"],
 	}, p)
 }
 

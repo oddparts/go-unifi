@@ -45,8 +45,7 @@ func enumRelease(version string, vocab map[string]behavior.EnumVocabulary) relea
 
 // TestMeasuredEnumPublishesValues checks the whole path for a field measured
 // on both releases: the spellings both round-trip become the validator, and
-// renderValidationFile turns that into the pattern and the Values variable a
-// v1 enumeration gets.
+// constraintBody turns that into the rule a v1 enumeration gets.
 func TestMeasuredEnumPublishesValues(t *testing.T) {
 	both := behavior.EnumVocabulary{
 		Accepted: map[string]string{"AUTO": "auto", "MANUAL": "manual", "auto": "auto", "manual": "manual"},
@@ -64,18 +63,12 @@ func TestMeasuredEnumPublishesValues(t *testing.T) {
 	if err := applyMeasuredEnums(r, values); err != nil {
 		t.Fatal(err)
 	}
-	src, err := renderValidationFile("unifi", collectValidation(r))
-	if err != nil {
-		t.Fatal(err)
+	rules := map[string]string{}
+	for _, e := range collectValidation(r) {
+		rules[e.JSONName] = constraintBody(e, map[string]bounds{})
 	}
-	for _, want := range []string{
-		`"setting_preference": "auto|manual"`,
-		`var NatSettingPreferenceValues = []string{"auto", "manual"}`,
-		`"setting_preference": {Pattern: "auto|manual", Values: []string{"auto", "manual"}}`,
-	} {
-		if !strings.Contains(string(src), want) {
-			t.Errorf("validation file lacks %s:\n%s", want, src)
-		}
+	if got, want := rules["setting_preference"], `Pattern: "auto|manual", Values: []string{"auto", "manual"}`; got != want {
+		t.Errorf("setting_preference rule = %s, want %s", got, want)
 	}
 }
 
@@ -118,13 +111,10 @@ func TestUnmeasuredEnumPublishesNothing(t *testing.T) {
 			if err := applyMeasuredEnums(r, values); err != nil {
 				t.Fatal(err)
 			}
-			src, err := renderValidationFile("unifi", append(collectValidation(r),
-				validationEntry{TypeName: "Nat", FieldName: "Placeholder", JSONName: "placeholder", Pattern: "a|b", FieldType: fields.String}))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(string(src), "FilterType") || strings.Contains(string(src), "filter_type") {
-				t.Errorf("an incomplete measurement reached the validation file:\n%s", src)
+			for _, e := range collectValidation(r) {
+				if e.JSONName == "filter_type" {
+					t.Errorf("an incomplete measurement was published as %q", e.Pattern)
+				}
 			}
 		})
 	}
@@ -205,26 +195,6 @@ func TestEnumPatternQuotesSpellings(t *testing.T) {
 	}
 	if enumValues(p) != nil {
 		t.Errorf("enumValues split a quoted pattern: %v", enumValues(p))
-	}
-}
-
-// TestReleaseBehaviorPublishesFieldEnums checks each release's own
-// vocabulary reaches BehaviorFor, unmeasured constants included, since that
-// is where a consumer reads what the shared validator leaves out.
-func TestReleaseBehaviorPublishesFieldEnums(t *testing.T) {
-	src, err := generateReleaseBehaviorFile([]releaseBehavior{
-		enumRelease("11.0.104", map[string]behavior.EnumVocabulary{"source_filter.filter_type": {
-			Accepted:   map[string]string{"NONE": "NONE"},
-			Refused:    []string{"none"},
-			Unmeasured: []string{"FIREWALL_GROUPS"},
-		}}),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `"source_filter.filter_type": {Accepted: map[string]string{"NONE": "NONE"}, Refused: []string{"none"}, Unmeasured: []string{"FIREWALL_GROUPS"}}`
-	if !strings.Contains(string(src), want) {
-		t.Errorf("release behaviour lacks %s:\n%s", want, src)
 	}
 }
 

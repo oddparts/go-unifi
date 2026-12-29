@@ -1,10 +1,7 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"go/format"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -20,11 +17,9 @@ type bounds struct {
 }
 
 // validationEntry is one generated field's schema validation metadata,
-// captured while the resource is generated so it can be written out as
-// consumable Go instead of a comment nobody can read at compile time.
+// captured while the resource is generated so meta can publish it.
 type validationEntry struct {
 	TypeName  string // the Go type the field belongs to
-	FieldName string
 	JSONName  string
 	Pattern   string
 	FieldType string
@@ -44,7 +39,6 @@ func collectValidation(r *ResourceInfo) []validationEntry {
 			}
 			out = append(out, validationEntry{
 				TypeName:  typeName,
-				FieldName: f.FieldName,
 				JSONName:  f.JSONName,
 				Pattern:   f.FieldValidation,
 				FieldType: f.FieldType,
@@ -54,163 +48,7 @@ func collectValidation(r *ResourceInfo) []validationEntry {
 	return out
 }
 
-// renderValidationFile writes the pattern table and the enumeration values
-// for one package.
-//
-// The controller ships a validation regex per field and the generator has
-// always had them, but only ever rendered them as a trailing `//` comment.
-// A comment cannot be consumed, so every downstream project re-typed the
-// enumerations by hand and had no way to notice when the schema moved
-// underneath them. This file is that same data, in a form a compiler sees.
-func renderValidationFile(pkg string, entries []validationEntry) ([]byte, error) {
-	sort.Slice(entries, func(i, j int) bool {
-		if entries[i].TypeName != entries[j].TypeName {
-			return entries[i].TypeName < entries[j].TypeName
-		}
-		return entries[i].JSONName < entries[j].JSONName
-	})
-
-	var buf bytes.Buffer
-	fmt.Fprintf(&buf, `// Code generated from the controller schema in the capture lock
-// DO NOT EDIT.
-
-package %s
-
-// FieldValidationPatterns holds the controller's own validation regex for
-// every generated field that has one, keyed by Go type name and then by wire
-// (JSON) name. A v2 enum field, whose definition comes from the controller's
-// classes and carries no regex, has one here only once a probe has measured
-// the spellings every release stores and reads back as written.
-//
-// This is the raw form, useful for building a regex-matching validator. The
-// TypeFieldValues variables below are the subset of these patterns that is a
-// plain enumeration, already split into values.
-var FieldValidationPatterns = map[string]map[string]string{
-`, pkg)
-
-	var currentType string
-	for _, e := range entries {
-		if e.TypeName != currentType {
-			if currentType != "" {
-				buf.WriteString("\t},\n")
-			}
-			fmt.Fprintf(&buf, "\t%q: {\n", e.TypeName)
-			currentType = e.TypeName
-		}
-		fmt.Fprintf(&buf, "\t\t%q: %q,\n", e.JSONName, e.Pattern)
-	}
-	if currentType != "" {
-		buf.WriteString("\t},\n")
-	}
-	buf.WriteString("}\n")
-
-	// numericRange scans a large domain per pattern, and patterns repeat
-	// across fields, so resolve each one once.
-	rangeCache := map[string]bounds{}
-
-	for _, e := range entries {
-		prefix := e.TypeName + e.FieldName
-		values := prefix + "Values"
-
-		if e.FieldType == fields.Int {
-			if vs := enumInt64Values(e.Pattern); vs != nil {
-				fmt.Fprintf(&buf, "\n// %s are the values the controller accepts for %s.%s.\nvar %s = []int64{%s}\n",
-					values, e.TypeName, e.JSONName, values, int64List(vs))
-				continue
-			}
-			b, cached := rangeCache[e.Pattern]
-			if !cached {
-				b.low, b.high, b.ok = numericRange(e.Pattern)
-				rangeCache[e.Pattern] = b
-			}
-			if b.ok {
-				fmt.Fprintf(&buf, "\n// %sMin and %sMax are the inclusive bounds the controller accepts for %s.%s.\nconst (\n\t%sMin int64 = %d\n\t%sMax int64 = %d\n)\n",
-					prefix, prefix, e.TypeName, e.JSONName, prefix, b.low, prefix, b.high)
-			}
-			continue
-		}
-
-		if vs := enumValues(e.Pattern); vs != nil {
-			fmt.Fprintf(&buf, "\n// %s are the values the controller accepts for %s.%s.\nvar %s = []string{%s}\n",
-				values, e.TypeName, e.JSONName, values, quotedList(vs))
-			continue
-		}
-
-		if low, high, ok := lengthBounds(e.Pattern); ok {
-			fmt.Fprintf(&buf, "\n// %sMinLength and %sMaxLength are the character-count bounds the controller accepts for %s.%s.\nconst (\n\t%sMinLength int64 = %d\n\t%sMaxLength int64 = %d\n)\n",
-				prefix, prefix, e.TypeName, e.JSONName, prefix, low, prefix, high)
-		}
-	}
-
-	renderConstraintTable(&buf, entries, rangeCache)
-
-	return format.Source(buf.Bytes())
-}
-
-// renderConstraintTable writes the same facts as the variables above, keyed
-// by Go type and wire name instead of by a composed identifier.
-//
-// Both forms are generated from one pass over the same entries, so they
-// cannot disagree; TestFieldConstraintsMatchTheVariables checks that in the
-// generated package rather than trusting it.
-//
-// The variables read well when the field is known while the code is being
-// written. A consumer deriving something for every field -- the Terraform
-// provider builds a validator per attribute -- knows the type and the wire
-// name and has to reach the value by composing an identifier, which makes
-// the naming scheme load-bearing for code the generator never sees. A table
-// is a contract; a naming scheme is a convention.
-func renderConstraintTable(buf *bytes.Buffer, entries []validationEntry, rangeCache map[string]bounds) {
-	buf.WriteString(`
-// FieldConstraint is everything the controller's own validator says about
-// one field. The zero value means the pattern is none of the shapes below:
-// consult Pattern directly.
-type FieldConstraint struct {
-	// Pattern is the controller's raw validation regex.
-	Pattern string
-
-	// Values and Int64Values are set when the pattern is a plain
-	// enumeration, already split. Only one of them is ever set.
-	Values      []string
-	Int64Values []int64
-
-	// Min and Max are the inclusive bounds of a contiguous numeric range,
-	// present only when HasBounds. A set with holes is not a range, so it
-	// arrives as Int64Values instead.
-	Min, Max  int64
-	HasBounds bool
-
-	// MinLength and MaxLength are character-count bounds, present only when
-	// HasLength.
-	MinLength, MaxLength int64
-	HasLength            bool
-}
-
-// FieldConstraints holds every generated field that carries a validation
-// rule, keyed by Go type name and then by wire (JSON) name.
-var FieldConstraints = map[string]map[string]FieldConstraint{
-`)
-
-	var currentType string
-	for _, e := range entries {
-		if e.TypeName != currentType {
-			if currentType != "" {
-				buf.WriteString("\t},\n")
-			}
-			fmt.Fprintf(buf, "\t%q: {\n", e.TypeName)
-			currentType = e.TypeName
-		}
-
-		fmt.Fprintf(buf, "\t\t%q: {%s},\n", e.JSONName, constraintBody(e, rangeCache))
-	}
-	if currentType != "" {
-		buf.WriteString("\t},\n")
-	}
-	buf.WriteString("}\n")
-}
-
-// constraint is one field's rule, laid out as the generated FieldConstraint so
-// the two encode alike.
+// constraint is one field's rule, laid out as meta.Constraint.
 type constraint struct {
 	Pattern              string
 	Values               []string
@@ -246,18 +84,6 @@ func constraintFor(e validationEntry, rangeCache map[string]bounds) constraint {
 		}
 	}
 	return c
-}
-
-// constraintTable is a package's FieldConstraints as a value.
-func constraintTable(entries []validationEntry) map[string]map[string]constraint {
-	table, rangeCache := map[string]map[string]constraint{}, map[string]bounds{}
-	for _, e := range entries {
-		if table[e.TypeName] == nil {
-			table[e.TypeName] = map[string]constraint{}
-		}
-		table[e.TypeName][e.JSONName] = constraintFor(e, rangeCache)
-	}
-	return table
 }
 
 // constraintBody renders e's rule as the fields of a constraint literal.

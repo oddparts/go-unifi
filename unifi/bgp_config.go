@@ -84,6 +84,6 @@ func (c *ApiClient) PatchBGPConfig(ctx context.Context, site string, p *BGPConfi
 		},
 		method:   http.MethodPost,
 		path:     path,
-		readOnly: measuredReadOnly("BGPConfig"),
+		readOnly: measuredReadOnly["BGPConfig"],
 	}, p)
 }

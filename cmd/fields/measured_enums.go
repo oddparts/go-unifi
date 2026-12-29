@@ -21,9 +21,8 @@ import (
 // each candidate spelling records what the controller took and what it read
 // back (behavior.WriteContract.Enums), and that measurement becomes the
 // field's validator here -- the slot a v1 field's pattern fills from the
-// controller's own schema -- so FieldValidationPatterns, the <Type><Field>
-// Values variables and FieldConstraints all carry it the way they carry a v1
-// enumeration.
+// controller's own schema -- so meta's
+// constraints carry it the way they carry a v1 enumeration.
 
 // enumCandidatesSuffix names the side file the capture writes for a v2
 // object with enum fields: per dotted path (no "[]" markers), the class's

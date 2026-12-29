@@ -360,9 +360,8 @@ func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
 		// already owns that list, and this probe measures the write
 		// contract and empty/omit facts alongside it.
 		// The Empty section is keyed "DevicePortOverrides" (the Go type
-		// name), not a lowercase collection alias: the wire contract only
-		// registers an api_paths alias for a type when one comes from the
-		// schema capture, and this nested type carries none.
+		// name), not a lowercase collection alias: a nested type has no
+		// collection of its own.
 		recordWrite(t, root, captured, "DevicePortOverrides", "DevicePortOverrides", contract, nil, measured)
 		return
 	}
@@ -592,9 +591,8 @@ func TestIntegrationSettingMgmtWriteContract(t *testing.T) {
 		UpdateVerb: "PUT", UpdatePath: "api/s/{site}/set/setting/mgmt",
 	}
 	if behaviorWriteRequested() {
-		// settings.Mgmt carries no api_paths alias in the wire contract
-		// (only generated: true types backed by a schema capture get one),
-		// so the Empty section has to key on SettingMgmt itself.
+		// A settings section has no collection of its own, so the Empty
+		// section has to key on SettingMgmt itself.
 		recordWrite(t, root, captured, "SettingMgmt", "SettingMgmt", contract, nil, measured)
 		return
 	}
@@ -872,8 +870,8 @@ func TestIntegrationSiteWriteContract(t *testing.T) {
 	}
 
 	// Site is now generated (unifi/site.generated.go, from
-	// overrides/resources/Site.json), so its resource key is claimed in the
-	// wire contract and this lands in the artifact same as any other
+	// overrides/resources/Site.json), so meta has a type for its key and
+	// this lands in the artifact same as any other
 	// resource -- create, update and delete all share one command endpoint,
 	// which the generic verb/path shape represents as identical create and
 	// update paths.

@@ -31,15 +31,15 @@ type Artifact struct {
 	// Ownership: per resource, per preference mode field, the wire names the
 	// controller silently manages when that mode is set -- accepted on write,
 	// stored as the controller's own value, never reported. Measured on the
-	// standalone controller; the generator derives
-	// unifi/preference.generated.go from this.
+	// standalone controller; meta publishes it as
+	// Measured.Owns.
 	Ownership map[string]map[string][]string `json:"ownership,omitempty"`
 
 	// UOSPins: keyed like Ownership, the subset of a mode's owns the UniFi
 	// OS console stores its own value for under BOTH modes -- fields neither
 	// mode reaches inside UniFi OS. The ownership sweep records them when it
-	// runs on the UOS harness; the generator publishes them as
-	// Preference.UOSExcludes. A key absent here has no measured exclusions.
+	// runs on the UOS harness; meta publishes them as
+	// Measured.UOSExcludes. A key absent here has no measured exclusions.
 	UOSPins map[string]map[string][]string `json:"uos_pins,omitempty"`
 
 	// OwnershipPlatform names the product the Ownership section was

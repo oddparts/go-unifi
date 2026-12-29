@@ -25,7 +25,7 @@ import (
 //
 // DeviceTag joins this batch once WireGuardPeer's own generated form lands:
 // all three of Site, WireGuardPeer and DeviceTag were hand-written types
-// the wire contract could not assign a resource key to, and DeviceTag's own
+// the generator could not assign a resource key to, and DeviceTag's own
 // probe below records nothing into the artifact either -- not because it
 // was never tried, but because the create path it measures is a confirmed
 // no-op, not an unmeasured one.
@@ -130,10 +130,10 @@ func TestIntegrationBGPConfigWriteContract(t *testing.T) {
 	}
 	measured := map[string]behavior.EmptySemantics{"description": description}
 	if behaviorWriteRequested() {
-		// The Empty section keys on the wire contract's own api_paths alias
-		// for this type ("bgp/config", the literal path segment), not a
+		// The Empty section keys on this type's own path
+		// ("bgp/config", the literal path segment), not a
 		// shorthand -- a mismatched key here fails go generate outright
-		// (the wire contract has no type registered under a bare "bgp").
+		// (no type is served under a bare "bgp").
 		recordWrite(t, root, captured, "BGPConfig", "bgp/config", contract, nil, measured)
 		return
 	}
@@ -394,7 +394,7 @@ func TestIntegrationWireGuardPeerWriteContract(t *testing.T) {
 	}
 
 	// WireGuardPeer is now generated (unifi/wire_guard_peer.generated.go),
-	// so its resource key is claimed in the wire contract and this lands in
+	// so meta has a type for its key and this lands in
 	// the artifact: create and update are both the batch endpoint, and
 	// there is no by-id path at all -- the batch array IS the unit of
 	// write, so CreatePath and UpdatePath are identical.

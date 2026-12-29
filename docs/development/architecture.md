@@ -19,7 +19,6 @@ schemas/capture.lock.json — artifact digest, extracted-schema digests,
         ▼
 unifi/*.generated.go
 meta/meta.generated.go — the same facts as plain Go data
-wirecontract/wire_contract.json — the published wire contract
 schemas/GENERATED_SHA256 — digest of everything generated
 ```
 
@@ -32,14 +31,13 @@ lock's input digests and `schemas/GENERATED_SHA256`, so `go generate`
 leaves the tree consistent. A dependency bump touches nothing but
 go.mod/go.sum. The `rebuild` workflow is what proves dependency-caused drift.
 
-The same run then records `wirecontract/wire_contract.json`: every wire
-object, its fields in declaration order with their Go declarations and
-omitempty, the constraint tables it generated, and the measured behaviour from
-`schemas/behavior.json` rekeyed onto the same type keys. It reads the types
-from the source just written, and takes the tables from the same data it wrote
-them from, so the two cannot drift apart. Package `wirecontract` embeds the
-result, so a consumer
-imports it instead of walking this SDK's source.
+The same run then writes `meta/meta.generated.go`: every wire object and its
+fields, with their validation rules, the releases that define them and what
+`schemas/behavior.json` and `schemas/behavior.floor.json` measured. It reads the
+types from the source just written. A tool that needs these facts imports
+`meta`. `unifi` does not, so a program that only calls the API does not carry
+them; the client's own needs are the short `sensitive.generated.go` and
+`read_only.generated.go`.
 
 The artifact comes from Ubiquiti's public CDN but cannot be redistributed,
 so git carries the lock, not the bytes. Anyone can re-run capture against

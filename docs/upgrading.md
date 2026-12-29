@@ -61,6 +61,25 @@ What differs:
 
 `LANCreate` and the other network create types have not changed.
 
+## The fact tables moved to package `meta`
+
+`unifi` no longer exports what the controller's definitions and measurements
+say about a field, only the types and the client. A program that needs those
+facts imports `oddparts.dev/go-unifi/meta`.
+
+| Removed from `unifi` and `unifi/settings` | In `meta` |
+|---|---|
+| `FieldConstraints`, `FieldValidationPatterns` | `FieldMeta.Constraint` |
+| `NetworkVLANMin`, `WLANSecurityValues` and the like | `Constraint.Min`, `Max`, `MinLength`, `MaxLength`, `Values`, `Int64Values` |
+| `BehaviorByRelease`, `BehaviorFor` | `FieldMeta.Measured`, `ResourceMeta.Measured`, `QuirksFor` |
+| `PreferenceOwnedFields` and its per-release forms | `Measured.Owns`, `UOSExcludes` |
+| `FieldLifecycle` | `Since`, `Until` |
+| `ResourceCollections`, `EnvelopeFields` | `ResourceMeta.Collection`, `FieldMeta.Envelope` |
+| `FieldCoercionFloors` | none; `schemas/behavior.json` in this module has them |
+| package `wirecontract` | the whole of `meta` |
+
+`meta.Lookup("unifi", "WLAN")` returns a type's fields.
+
 ## New
 
 - `LANPatch.Purpose` moves a network between corporate, guest and vlan-only.

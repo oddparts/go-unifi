@@ -16,7 +16,7 @@ import (
 // picks its matching fields by matching_target. The capture writes that
 // structure beside the definition as fields/v2/<Document>.branches.json --
 // discriminator path, then subtype name, then the dotted paths the subtype
-// declares -- and here it becomes the same applicability BehaviorFor
+// declares -- and here it becomes the same applicability meta
 // publishes for a measured branch sweep. It is structure the classes
 // state, so it needs no probe; nothing in it says what a controller does
 // with a field it was sent.
@@ -106,8 +106,8 @@ func declaredApplicabilityFrom(byDiscriminator map[string]map[string][]string) (
 	return out, nil
 }
 
-// releaseApplicability is what BehaviorFor publishes as Branches and
-// AppliesWhen for one release: the measured sweeps, and the branches the
+// releaseApplicability is one release's branches and the fields each
+// stores: the measured sweeps, and the branches the
 // release's classes declare. A type with both is an error. The two would
 // have to agree to be merged, and nothing checks that they do, so the
 // artifact entry is the one to take out until something does.

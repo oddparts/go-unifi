@@ -14,7 +14,7 @@ import (
 // READ_ONLY): Jackson writes them into a response and never reads them from
 // a request, so a client cannot set them. The capture writes their wire
 // paths beside the definition as fields/v2/<Document>.read-only.json, and
-// here they join the measured read-only fields BehaviorFor publishes. Like
+// here they join the measured read-only fields meta publishes. Like
 // the declared branches, it is structure the classes state and needs no
 // probe.
 
@@ -49,9 +49,8 @@ func loadDeclaredReadOnly(fieldsDir string) (map[string][]string, error) {
 	return out, nil
 }
 
-// releaseReadOnly is what BehaviorFor publishes as ReadOnly for one release:
-// the fields a measurement found read-only, and those the release's classes
-// declare read-only. Where a type has both, the declared fields must be
+// releaseReadOnly is one release's read-only fields: those a measurement
+// found read-only, and those the release's classes declare read-only. Where a type has both, the declared fields must be
 // among the measured ones. A declared field a measurement found writable
 // would mean the two sources disagree, and that fails generation rather
 // than publishing either.

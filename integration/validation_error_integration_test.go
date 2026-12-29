@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/integration/livetest"
+	"oddparts.dev/go-unifi/meta"
 	. "oddparts.dev/go-unifi/unifi"
 )
 
@@ -51,7 +52,7 @@ func TestIntegrationValidationErrorShape(t *testing.T) {
 				defer s.DeleteJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf/"+id) //nolint:errcheck
 			}
 		}
-		t.Fatalf("controller accepted an out-of-range openvpn_encryption_cipher; the enum in FieldValidationPatterns may be stale")
+		t.Fatalf("controller accepted an out-of-range openvpn_encryption_cipher; the generated enum may be stale")
 	}
 
 	// Find validationError wherever it sits. Measured on 10.4.57 it rides on
@@ -102,7 +103,7 @@ func TestIntegrationValidationErrorShape(t *testing.T) {
 	}
 	if got, _ := detail["pattern"].(string); got == "" {
 		t.Errorf("validationError.pattern is empty; the pattern is the half that makes the error actionable")
-	} else if want := FieldValidationPatterns["Network"]["openvpn_encryption_cipher"]; got != want {
+	} else if want := networkConstraint(t, "openvpn_encryption_cipher").Pattern; got != want {
 		// The generated tables carry the captured release's patterns. A
 		// floor controller may answer with an older, narrower enum (10.6.109
 		// knows two ciphers, 11.0.104 four), so there every value it names
@@ -113,6 +114,19 @@ func TestIntegrationValidationErrorShape(t *testing.T) {
 			t.Logf("controller pattern %q is a narrower enum than the generated %q; expected on the floor", got, want)
 		}
 	}
+}
+
+// networkConstraint is the generated validation rule of a Network field.
+func networkConstraint(t *testing.T, wire string) meta.Constraint {
+	t.Helper()
+	fields, _ := meta.Lookup("unifi", "Network")
+	for _, f := range fields {
+		if f.Wire == wire && f.Constraint != nil {
+			return *f.Constraint
+		}
+	}
+	t.Fatalf("meta has no rule for Network.%s", wire)
+	return meta.Constraint{}
 }
 
 // enumWithin reports whether every alternative of an enum pattern a|b|c is

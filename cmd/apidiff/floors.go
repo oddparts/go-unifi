@@ -29,7 +29,7 @@ import (
 // release's own code rather than a recorded file somebody accepted.
 
 // floorDirs are the packages whose structs reach the wire, each with the
-// qualifier its type names need. Dashboard, FieldConstraint and Setting are
+// qualifier its type names need. Dashboard and Setting are
 // declared in both, so a bare "Dashboard.is_public" cannot say which package's
 // field moved -- and the one that exists today is unifi's, with
 // settings.Dashboard inert only by luck.

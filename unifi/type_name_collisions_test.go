@@ -21,11 +21,10 @@ import (
 // package-qualified names), but the collision set is ours to publish, and a
 // new one arriving unannounced is what makes it dangerous.
 //
-// Setting is the sharpest of the three: a struct here, an interface there.
+// Setting is the sharpest of them: a struct here, an interface there.
 var knownTypeNameCollisions = []string{
 	"Dashboard",
 	"DashboardPatch",
-	"FieldConstraint",
 	"Setting",
 }
 

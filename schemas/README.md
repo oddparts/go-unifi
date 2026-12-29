@@ -26,16 +26,15 @@ Do not edit `VERSION`, `SOURCE`, or `ARTIFACT`. Generation rewrites them from
 the lock.
 
 `GENERATED_SHA256` covers generated Go, the lock, the three compatibility
-projections, `meta/meta.generated.go`, and
-`wirecontract/wire_contract.json`. It does not hash itself.
+projections, and `meta/meta.generated.go`. It does not hash itself.
 
 ## What the input digest covers
 
 The lock's generator-input digest covers the generators themselves
 (`cmd/fields`, `internal/behavior`, `internal/capturelock`,
 `internal/fields`), `overrides/`, the generate directive (`unifi/unifi.go`),
-the wire contract's published layout (`wirecontract/`), and `behavior.json`. A
-re-measure therefore moves the digest exactly as an override edit does.
+and `behavior.json`. A re-measure therefore moves the digest exactly as an
+override edit does.
 
 Two inputs are deliberately not digested. `go.mod`/`go.sum` are left out
 because a dependency bump changes nothing the generator reads. The other

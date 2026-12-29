@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 func TestMetaUnset(t *testing.T) {
@@ -36,5 +37,38 @@ func TestMetaUnset(t *testing.T) {
 	}
 	if f := got["qos"].facts[0]; f.empty != "EMPTY-CLEARS" || f.null != "NULL-REJECTED" {
 		t.Errorf("verdicts carry detail into meta: %q %q", f.empty, f.null)
+	}
+}
+
+// A sweep that found no branch storing a field, and a mode that owns nothing,
+// are results: dropping either would read as "not measured".
+func TestMetaKeepsMeasuredNothing(t *testing.T) {
+	r := &metaResource{name: "Thing", fields: []*metaField{{wire: "mode"}, {wire: "vlan"}}}
+	b := &metaBuilder{resources: []*metaResource{r}, releases: 1}
+	err := b.addRelease(0, releaseBehavior{Measured: behavior.Artifact{Writes: map[string]behavior.WriteContract{
+		"Thing": {Branches: []string{"purpose=guest"}, AppliesWhen: map[string][]string{"vlan": {}}},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	withPreferences(t, map[string]map[string]fields.Preference{"Thing": {"mode": {}}}, func() {
+		_, err = b.addOwnership()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := r.fields[0].facts[0].body(), ", Owns: []string{}"; got != want {
+		t.Errorf("mode = %q, want %q", got, want)
+	}
+	if got, want := r.fields[1].facts[0].body(), ", Swept: true"; got != want {
+		t.Errorf("vlan = %q, want %q", got, want)
+	}
+
+	// Ownership left behind by a resource that is gone fails the run.
+	withPreferences(t, map[string]map[string]fields.Preference{"Gone": {"mode": {}}}, func() {
+		_, err = b.addOwnership()
+	})
+	if err == nil {
+		t.Error("ownership of a type nothing generates was accepted")
 	}
 }

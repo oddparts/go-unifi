@@ -12,11 +12,10 @@ import (
 //
 // A field the controller does not describe was carrying the words
 // "non-generated field" where its validator goes. Everything downstream
-// treats that slot as a regex, so the sentence was published three times
-// over: as the field's trailing comment, as its entry in
-// FieldValidationPatterns and FieldConstraints, and -- worst -- as a
-// generated Terraform validator, RegexMatches on the sentence itself, which
-// accepts one value and it is not an IP address.
+// treats that slot as a regex, so the sentence was published as the field's
+// trailing comment, as its rule, and -- worst -- as a generated Terraform
+// validator, RegexMatches on the sentence itself, which accepts one value
+// and it is not an IP address.
 //
 // The fix is that such a field has no validation. This keeps the note from
 // coming back the next time someone wants to explain a field in the only

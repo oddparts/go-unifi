@@ -293,9 +293,7 @@ func NewResource(structName string, resourcePath string) *ResourceInfo {
 	case resource.StructName == "Client":
 		// No validation: the controller has no schema for this field, and
 		// the validation slot is for what the controller's own validator
-		// says. A note there would be published as a rule -- as a pattern in
-		// FieldValidationPatterns, and as a RegexMatches in the generated
-		// specification that accepts only the note's own text.
+		// says. A note there would be published as a rule in meta.
 		baseType.Fields[" DisplayName"] = NewFieldInfo("DisplayName", "display_name", fields.String, "", true, false, false, "")
 	}
 
@@ -367,9 +365,8 @@ func NewFieldInfo(
 		panic(fmt.Sprintf("refusing to generate code for unsafe schema field name %q", jsonName))
 	}
 	// A field the controller does not describe has no validation, and saying
-	// so in prose puts the prose where a validator belongs: it reaches
-	// FieldValidationPatterns as a pattern and the generated specification as
-	// a validator matching only that sentence. Leave it empty instead.
+	// so in prose puts the prose where a validator belongs, and meta publishes
+	// it as a pattern. Leave it empty instead.
 	if _, prose := nonValidatorNotes[fieldValidation]; prose {
 		panic(fmt.Sprintf(
 			"field %q carries the note %q where its validator belongs; leave the validation "+
@@ -824,15 +821,10 @@ func main() {
 		writtenGenerated[path] = true
 	}
 
-	// Resources this run actually produced, so a preference table naming a
-	// resource the schema no longer defines is reported rather than emitted
-	// against nothing.
-	generatedResources := map[string]bool{}
 	resourceInfos := map[string]*ResourceInfo{}
 	unifiResources := map[string]resourceIndexEntry{}
 
-	// Schema validation patterns, accumulated across every resource and
-	// written out per package once the loop finishes.
+	// Schema validation patterns, accumulated across every resource.
 	var unifiValidation, settingsValidation []validationEntry
 
 	sensitive, err := loadSensitiveMetadata(filepath.Join(metadataDir, "sensitive_metadata.json"))
@@ -851,35 +843,18 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	// Each release's own capture says which branches its polymorphic v2
-	// objects declare, and which constants and spellings its enum fields
-	// have: the floor's side files under schemas/floor, the captured
-	// release's staged under schemas/fields.
-	for i := range releaseBehaviors {
-		dir := fieldsDir
-		if releaseBehaviors[i].Release == floorVersion {
-			dir = floorFieldsDir
+	if err := loadDeclaredFacts(releaseBehaviors, func(release string) string {
+		if release == floorVersion {
+			return floorFieldsDir
 		}
-		if releaseBehaviors[i].Declared, err = loadDeclaredBranches(dir); err != nil {
-			panic(err)
-		}
-		if releaseBehaviors[i].DeclaredReadOnly, err = loadDeclaredReadOnly(dir); err != nil {
-			panic(err)
-		}
-		if releaseBehaviors[i].UISendsWhen, err = loadUISendsWhen(dir); err != nil {
-			panic(err)
-		}
-		candidates, err := loadEnumCandidates(dir)
-		if err != nil {
-			panic(err)
-		}
-		releaseBehaviors[i].markUnresolvedConstants(candidates)
+		return fieldsDir
+	}); err != nil {
+		panic(err)
 	}
 	sharedWrites := sharedWriteContracts(releaseBehaviors)
 
 	// Per Go type, which releases carry each field the floor and current
-	// captures do not share; written out as FieldLifecycle once the loop
-	// finishes.
+	// captures do not share.
 	lifecycleTable := map[string]map[string]lifecycle{}
 
 	for _, fieldsFile := range fieldsFiles {
@@ -942,7 +917,6 @@ func main() {
 		if err := applyMeasuredEnums(resource, enums); err != nil {
 			panic(err)
 		}
-		generatedResources[resource.StructName] = true
 		resourceInfos[resource.StructName] = resource
 		// A settings document's envelope is BaseSetting, which the settings
 		// package declares by hand, so only unifi resources are indexed.
@@ -951,8 +925,7 @@ func main() {
 		}
 
 		// Capture the schema's validation patterns before the template
-		// renders them into comments, so they can be emitted as consumable
-		// Go alongside the structs.
+		// renders them into comments; meta publishes them.
 		if resource.IsSetting() {
 			settingsValidation = append(settingsValidation, collectValidation(resource)...)
 		} else {
@@ -1007,8 +980,8 @@ package unifi
 
 // UnifiVersion is the newest UniFi Network release the SDK was generated
 // from, and FloorVersion the oldest it still serves. Together they are the
-// span the generated types cover; behaviour that differs between them is in
-// BehaviorByRelease and PreferenceOwnedFieldsByRelease.
+// span the generated types cover; what was measured to differ between them is
+// in package meta.
 const (
 	UnifiVersion = %q
 	FloorVersion = %q
@@ -1028,42 +1001,11 @@ const (
 	}
 	writeGenerated(filepath.Join(outDir, "not_served.generated.go"), notServedGo)
 
-	releaseBehaviorGo, err := generateReleaseBehaviorFile(releaseBehaviors)
+	readOnlyGo, err := generateReadOnlyFile(releaseBehaviors)
 	if err != nil {
 		panic(err)
 	}
-	writeGenerated(filepath.Join(outDir, "release_behavior.generated.go"), releaseBehaviorGo)
-
-	lifecycleGo, err := generateLifecycleFile(lifecycleTable)
-	if err != nil {
-		panic(err)
-	}
-	writeGenerated(filepath.Join(outDir, "lifecycle.generated.go"), lifecycleGo)
-
-	preferenceGo, err := generatePreferenceFile(generatedResources)
-	if err != nil {
-		panic(err)
-	}
-	writeGenerated(filepath.Join(outDir, "preference.generated.go"), preferenceGo)
-
-	// Write the validation patterns and enumeration values per package.
-	for _, target := range []struct {
-		pkg     string
-		dir     string
-		entries []validationEntry
-	}{
-		{pkg: "unifi", dir: outDir, entries: unifiValidation},
-		{pkg: "settings", dir: filepath.Join(outDir, "settings"), entries: settingsValidation},
-	} {
-		if len(target.entries) == 0 {
-			continue
-		}
-		validationGo, err := renderValidationFile(target.pkg, target.entries)
-		if err != nil {
-			panic(fmt.Errorf("render %s validation file: %w", target.pkg, err))
-		}
-		writeGenerated(filepath.Join(target.dir, "validation.generated.go"), validationGo)
-	}
+	writeGenerated(filepath.Join(outDir, "read_only.generated.go"), readOnlyGo)
 
 	// The controller's own sensitive-field list, so the client redacts by
 	// name instead of guessing from substrings.
@@ -1072,22 +1014,6 @@ const (
 		panic(fmt.Errorf("render sensitive file: %w", err))
 	}
 	writeGenerated(filepath.Join(outDir, "sensitive.generated.go"), sensitiveGo)
-
-	// Each resource's collection and envelope, which the wire contract
-	// publishes, so a consumer need not rebuild either from the Go types.
-	resourcesGo, err := renderResourcesFile("unifi", unifiResources)
-	if err != nil {
-		panic(fmt.Errorf("render resources file: %w", err))
-	}
-	writeGenerated(filepath.Join(outDir, "resources.generated.go"), resourcesGo)
-
-	// The measured coercion floors, exported so a caller can know before
-	// writing that the controller will silently rewrite a value.
-	coercionsGo, err := renderCoercionsFile("unifi", measured.Coercions)
-	if err != nil {
-		panic(fmt.Errorf("render coercions file: %w", err))
-	}
-	writeGenerated(filepath.Join(outDir, "coercions.generated.go"), coercionsGo)
 
 	// A resource that left the schema must also leave the SDK, or the public
 	// API silently diverges from the controller (and apidiff never sees the
@@ -1140,13 +1066,6 @@ const (
 		panic(err)
 	}
 	writeGenerated(filepath.Join(moduleRoot, "meta", "meta.generated.go"), metaGo)
-
-	// After every file the run writes, which it reads.
-	if err := writeWireContract(moduleRoot, lock,
-		map[string][]validationEntry{"unifi": unifiValidation, "unifi/settings": settingsValidation},
-		unifiResources); err != nil {
-		panic(fmt.Errorf("write the wire contract: %w", err))
-	}
 
 	// A successful run leaves the tree consistent, so an input edit is
 	// committed together with its regenerate and nothing else.

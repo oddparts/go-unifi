@@ -5,116 +5,73 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 )
 
-// The generated validator tables are a published surface: consumers build
-// their own validation from them, and at least one downstream provider
-// derives plan-time rules directly. A pattern that changes can start refusing
-// a value it used to accept, which breaks that consumer -- and apidiff sees
-// none of it, because the Go API and the always-serialized field set are both
+// The controller's validators are a published surface: consumers build their
+// own validation from them, and at least one downstream provider derives
+// plan-time rules directly. A pattern that changes can start refusing a value
+// it used to accept, which breaks that consumer -- and apidiff sees none of
+// it, because the Go API and the always-serialized field set are both
 // unchanged when only a pattern string moves.
 //
 // v1.111.0 is the case in point: `ax.25` gained the escape its dot always
 // needed, which narrowed FirewallPolicy.protocol from accepting `axX25` to
 // refusing it. Correct, and invisible to every other guard here.
-var validatorTablePaths = []string{
-	"unifi/validation.generated.go",
-	"unifi/settings/validation.generated.go",
-}
 
-// validatorPatterns reads FieldValidationPatterns out of the generated tables
-// under root, keyed "Type.wire_name".
-//
-// FieldConstraints in the same file carries the same patterns again. Reading
-// only the one table keeps a single edit from being reported twice.
+// validatorPatterns reads the pattern the generator writes beside each field
+// of the generated types under root, keyed "Type.wire_name". Every release has
+// that comment, whichever table published the patterns.
 func validatorPatterns(root string) (map[string]string, bool, error) {
 	out := map[string]string{}
 	found := false
-	for _, rel := range validatorTablePaths {
-		path := filepath.Join(root, rel)
-		src, err := os.ReadFile(path)
-		if os.IsNotExist(err) {
-			continue
-		}
+	for _, pkg := range floorDirs {
+		files, err := filepath.Glob(filepath.Join(root, pkg.dir, "*.generated.go"))
 		if err != nil {
 			return nil, false, err
 		}
-		found = true
-		file, err := parser.ParseFile(token.NewFileSet(), path, src, 0)
-		if err != nil {
-			return nil, false, fmt.Errorf("parse %s: %w", rel, err)
+		for _, name := range files {
+			file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.ParseComments|parser.SkipObjectResolution)
+			if err != nil {
+				return nil, false, fmt.Errorf("parse %s: %w", name, err)
+			}
+			found = true
+			collectPatterns(file, pkg.prefix, out)
 		}
-		prefix := ""
-		if strings.Contains(rel, "/settings/") {
-			prefix = "settings."
-		}
-		collectPatterns(file, prefix, out)
 	}
 	return out, found, nil
 }
 
 func collectPatterns(file *ast.File, prefix string, out map[string]string) {
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.VAR {
-			continue
+	ast.Inspect(file, func(n ast.Node) bool {
+		spec, ok := n.(*ast.TypeSpec)
+		if !ok {
+			return true
 		}
-		for _, spec := range gen.Specs {
-			value, ok := spec.(*ast.ValueSpec)
-			if !ok || len(value.Names) != 1 || value.Names[0].Name != "FieldValidationPatterns" {
+		structType, ok := spec.Type.(*ast.StructType)
+		// A patch or a create repeats the rules of the type it writes.
+		if !ok || strings.HasSuffix(spec.Name.Name, "Patch") || strings.HasSuffix(spec.Name.Name, "Create") {
+			return true
+		}
+		for _, field := range structType.Fields.List {
+			if field.Tag == nil || field.Comment == nil {
 				continue
 			}
-			if len(value.Values) != 1 {
+			tag, err := strconv.Unquote(field.Tag.Value)
+			if err != nil {
 				continue
 			}
-			byType, ok := value.Values[0].(*ast.CompositeLit)
-			if !ok {
-				continue
-			}
-			for _, typeEntry := range byType.Elts {
-				pair, ok := typeEntry.(*ast.KeyValueExpr)
-				if !ok {
-					continue
-				}
-				typeName, ok := stringLit(pair.Key)
-				if !ok {
-					continue
-				}
-				byWire, ok := pair.Value.(*ast.CompositeLit)
-				if !ok {
-					continue
-				}
-				for _, wireEntry := range byWire.Elts {
-					wirePair, ok := wireEntry.(*ast.KeyValueExpr)
-					if !ok {
-						continue
-					}
-					wire, wireOK := stringLit(wirePair.Key)
-					pattern, patternOK := stringLit(wirePair.Value)
-					if wireOK && patternOK {
-						out[prefix+typeName+"."+wire] = pattern
-					}
-				}
+			wire, _, _ := strings.Cut(structTag(tag, "json"), ",")
+			pattern := strings.TrimSpace(strings.TrimPrefix(field.Comment.List[0].Text, "//"))
+			if wire != "" && pattern != "" {
+				out[prefix+spec.Name.Name+"."+wire] = pattern
 			}
 		}
-	}
-}
-
-func stringLit(expr ast.Expr) (string, bool) {
-	lit, ok := expr.(*ast.BasicLit)
-	if !ok || lit.Kind != token.STRING {
-		return "", false
-	}
-	value, err := strconv.Unquote(lit.Value)
-	if err != nil {
-		return "", false
-	}
-	return value, true
+		return true
+	})
 }
 
 // validatorSurfaceDelta compares the published validators in baseTree against
@@ -129,8 +86,8 @@ func validatorSurfaceDelta(baseTree string) (changed, added, removed []string, e
 		return nil, nil, nil, err
 	}
 	if !baseFound {
-		// The baseline predates the published tables; there is nothing to
-		// compare against, which is not the same as nothing having changed.
+		// The baseline has no generated types; there is nothing to compare
+		// against, which is not the same as nothing having changed.
 		return nil, nil, nil, nil
 	}
 	for key, basePattern := range baseTable {

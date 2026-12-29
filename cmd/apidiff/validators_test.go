@@ -7,63 +7,61 @@ import (
 	"testing"
 )
 
-const fakeTable = `package unifi
+const fakeTypes = `package unifi
 
-var FieldValidationPatterns = map[string]map[string]string{
-	"FirewallPolicy": {
-		"protocol": "all|ax.25|tcp",
-		"kept":     "same",
-		"dropped":  "gone-next",
-	},
+type FirewallPolicy struct {
+	// Only on UniFi Network 11.1.61 and later.
+	Protocol *string 'json:"protocol,omitempty"' // all|ax.25|tcp
+	Kept     *string 'json:"kept,omitempty"'     // same
+	Dropped  *string 'json:"dropped,omitempty"'  // gone-next
+	Free     *string 'json:"free,omitempty"'
 }
 
-var FieldConstraints = map[string]map[string]any{
-	"FirewallPolicy": {
-		"protocol": {Pattern: "all|ax.25|tcp"},
-	},
+type FirewallPolicyPatch struct {
+	Protocol Opt[string] 'json:"protocol,omitzero"' // all|ax.25|tcp
 }
 `
 
-func writeTable(t *testing.T, root, rel, src string) {
+func writeTypes(t *testing.T, root, rel, src string) {
 	t.Helper()
 	path := filepath.Join(root, rel)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(strings.ReplaceAll(src, "'", "`")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// TestValidatorPatternsReadsTheRealTable is the positive control. Every other
+// TestValidatorPatternsReadsTheRealTypes is the positive control. Every other
 // test here builds its own fixture, so a reader that silently returned nothing
 // against the real generated files would still pass them -- and apidiff would
 // report "no validator changes" forever, which is indistinguishable from a
 // clean release.
-func TestValidatorPatternsReadsTheRealTable(t *testing.T) {
+func TestValidatorPatternsReadsTheRealTypes(t *testing.T) {
 	patterns, found, err := validatorPatterns("../..")
 	if err != nil {
 		t.Fatalf("validatorPatterns: %v", err)
 	}
 	if !found {
-		t.Fatal("no validator tables found in the repository")
+		t.Fatal("no generated types found in the repository")
 	}
 	if len(patterns) < 100 {
-		t.Fatalf("read %d patterns from the real tables; the reader is not working", len(patterns))
+		t.Fatalf("read %d patterns from the real types; the reader is not working", len(patterns))
 	}
 	if _, ok := patterns["FirewallRule.protocol"]; !ok {
 		t.Error("FirewallRule.protocol missing; keys are not Type.wire_name")
 	}
-	if _, ok := patterns["settings.SettingGuestAccess.expire"]; !ok {
-		t.Error("settings.SettingGuestAccess.expire missing; the settings table is not being read")
+	if _, ok := patterns["settings.GuestAccess.expire"]; !ok {
+		t.Error("settings.GuestAccess.expire missing; the settings package is not being read")
 	}
 }
 
-// FieldConstraints carries the same patterns, so reading both tables would
-// report one edit twice.
-func TestValidatorPatternsReadsOneTableOnly(t *testing.T) {
+// A patch repeats its type's patterns, so reading both would report one edit
+// twice.
+func TestValidatorPatternsSkipsPatches(t *testing.T) {
 	base := t.TempDir()
-	writeTable(t, base, "unifi/validation.generated.go", fakeTable)
+	writeTypes(t, base, "unifi/firewall_policy.generated.go", fakeTypes)
 	patterns, _, err := validatorPatterns(base)
 	if err != nil {
 		t.Fatal(err)
@@ -75,13 +73,13 @@ func TestValidatorPatternsReadsOneTableOnly(t *testing.T) {
 
 func TestValidatorSurfaceDeltaReportsEachDirection(t *testing.T) {
 	base := t.TempDir()
-	writeTable(t, base, "unifi/validation.generated.go", fakeTable)
+	writeTypes(t, base, "unifi/firewall_policy.generated.go", fakeTypes)
 
 	current := t.TempDir()
-	writeTable(t, current, "unifi/validation.generated.go", strings.NewReplacer(
-		`"protocol": "all|ax.25|tcp"`, `"protocol": "all|ax\\.25|tcp"`,
-		`"dropped":  "gone-next",`, `"appeared": "brand-new",`,
-	).Replace(fakeTable))
+	writeTypes(t, current, "unifi/firewall_policy.generated.go", strings.NewReplacer(
+		`// all|ax.25|tcp`, `// all|ax\.25|tcp`,
+		`Dropped  *string 'json:"dropped,omitempty"'  // gone-next`, `Appeared *string 'json:"appeared,omitempty"' // brand-new`,
+	).Replace(fakeTypes))
 
 	wd, err := os.Getwd()
 	if err != nil {
@@ -112,18 +110,18 @@ func TestValidatorSurfaceDeltaReportsEachDirection(t *testing.T) {
 	}
 }
 
-// TestValidatorPatternsReportsAMissingTable pins the flag validatorSurfaceDelta
-// reads to tell "the baseline predates the published tables" from "nothing
+// TestValidatorPatternsReportsAMissingTree pins the flag validatorSurfaceDelta
+// reads to tell "the baseline has no generated types" from "nothing
 // changed".
 //
 // This used to assert the outcome instead, by calling validatorSurfaceDelta
 // with an empty baseline and expecting no report. That test could not fail:
-// validatorSurfaceDelta reads the current table from ".", which is cmd/apidiff
-// when the test runs, and there are no tables there either -- so both sides
+// validatorSurfaceDelta reads the current types from ".", which is cmd/apidiff
+// when the test runs, and there are none there either -- so both sides
 // were empty and the early return it meant to cover made no difference.
 // Deleting that return outright left the package green. The flag is the part
 // that can actually be tested from here.
-func TestValidatorPatternsReportsAMissingTable(t *testing.T) {
+func TestValidatorPatternsReportsAMissingTree(t *testing.T) {
 	if _, found, err := validatorPatterns(t.TempDir()); err != nil || found {
 		t.Errorf("validatorPatterns(empty tree) found = %v, err = %v; want false, nil", found, err)
 	}

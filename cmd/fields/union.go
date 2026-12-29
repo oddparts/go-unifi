@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"go/format"
 	"maps"
 	"os"
 	"path/filepath"
@@ -239,42 +238,4 @@ func lifecycleDoc(l lifecycle) string {
 		return "Removed in UniFi Network " + l.Until + "; only older controllers carry it."
 	}
 	return ""
-}
-
-// generateLifecycleFile renders FieldLifecycle, the table of every field and
-// resource only one of the floor and current releases defines. A consumer
-// that targets both releases reads it to keep a field off a controller that
-// does not have it. It is empty without a floor lock.
-func generateLifecycleFile(table map[string]map[string]lifecycle) ([]byte, error) {
-	var b strings.Builder
-	b.WriteString(`// Code generated from ace.jar fields *.json files
-// DO NOT EDIT.
-
-package unifi
-
-// Lifecycle names the UniFi Network releases that carry a field. Since is the
-// first release that has it and Until the first that no longer does; empty
-// means the field reaches that end of the range the SDK serves.
-type Lifecycle struct {
-	Since string
-	Until string
-}
-
-// FieldLifecycle lists, per generated type, every field that the oldest and
-// newest controllers this SDK serves do not both define, keyed by wire path
-// (nested fields joined with "."). The empty path is the type itself, for a
-// resource one release lacks entirely. A field absent from this table exists
-// on every release in range.
-var FieldLifecycle = map[string]map[string]Lifecycle{
-`)
-	for _, typ := range slices.Sorted(maps.Keys(table)) {
-		fmt.Fprintf(&b, "\t%q: {\n", typ)
-		for _, path := range slices.Sorted(maps.Keys(table[typ])) {
-			l := table[typ][path]
-			fmt.Fprintf(&b, "\t\t%q: {Since: %q, Until: %q},\n", path, l.Since, l.Until)
-		}
-		b.WriteString("\t},\n")
-	}
-	b.WriteString("}\n")
-	return format.Source([]byte(b.String()))
 }

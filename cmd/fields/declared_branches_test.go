@@ -2,6 +2,7 @@ package main
 
 import (
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -77,31 +78,32 @@ func TestDeclaredBranchKeyRefusesAmbiguousNames(t *testing.T) {
 	}
 }
 
-// TestReleaseBehaviorPublishesDeclaredBranches checks the class-declared
-// branches reach BehaviorFor beside a measured sweep, and that a type
-// carrying both is refused.
-func TestReleaseBehaviorPublishesDeclaredBranches(t *testing.T) {
-	declared := map[string]declaredApplicability{"ClientInfo": {
-		Branches:    []string{"type=VPN", "type=WIRED"},
-		AppliesWhen: map[string][]string{"vpn_type": {"type=VPN"}},
-	}}
-	measured := behavior.Artifact{Writes: map[string]behavior.WriteContract{
-		"Network": {Branches: []string{"purpose=corporate"}, AppliesWhen: map[string][]string{"vlan": {}}},
-	}}
-	src := flatSource(t, []releaseBehavior{{Release: "11.0.104", Measured: measured, Declared: declared}})
-	for _, want := range []string{
-		`Branches: map[string][]string{ "ClientInfo": {"type=VPN", "type=WIRED"}, "Network": {"purpose=corporate"}, },`,
-		`AppliesWhen: map[string]map[string][]string{ "ClientInfo": { "vpn_type": {"type=VPN"}, }, "Network": { "vlan": {}, }, },`,
-	} {
-		if !strings.Contains(src, want) {
-			t.Errorf("release behaviour lacks %s", want)
-		}
+// TestReleaseApplicabilityJoinsDeclaredBranches checks the class-declared
+// branches stand beside a measured sweep, and that a type carrying both is
+// refused.
+func TestReleaseApplicabilityJoinsDeclaredBranches(t *testing.T) {
+	r := releaseBehavior{
+		Declared: map[string]declaredApplicability{"ClientInfo": {
+			Branches:    []string{"type=VPN", "type=WIRED"},
+			AppliesWhen: map[string][]string{"vpn_type": {"type=VPN"}},
+		}},
+		Measured: behavior.Artifact{Writes: map[string]behavior.WriteContract{
+			"Network": {Branches: []string{"purpose=corporate"}, AppliesWhen: map[string][]string{"vlan": {}}},
+		}},
+	}
+	branches, applies, err := releaseApplicability(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := map[string][]string{"ClientInfo": {"type=VPN", "type=WIRED"}, "Network": {"purpose=corporate"}}; !reflect.DeepEqual(branches, want) {
+		t.Errorf("branches = %v, want %v", branches, want)
+	}
+	if want := map[string]map[string][]string{"ClientInfo": {"vpn_type": {"type=VPN"}}, "Network": {"vlan": {}}}; !reflect.DeepEqual(applies, want) {
+		t.Errorf("applies = %v, want %v", applies, want)
 	}
 
-	measured.Writes["ClientInfo"] = behavior.WriteContract{Branches: []string{"type=VPN"}}
-	if _, err := generateReleaseBehaviorFile([]releaseBehavior{
-		{Release: "11.0.104", Artifact: behavior.Path, Measured: measured, Declared: declared},
-	}); err == nil {
+	r.Measured.Writes["ClientInfo"] = behavior.WriteContract{Branches: []string{"type=VPN"}}
+	if _, _, err := releaseApplicability(r); err == nil {
 		t.Error("a type with measured and declared branches was published")
 	}
 }

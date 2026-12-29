@@ -18,12 +18,12 @@ One set of Go types serves both releases, so it carries every field either
 one has. Where they differ, the SDK publishes the difference rather than
 picking a winner:
 
-- `FieldLifecycle` names the fields and resources only one release defines.
-- `PreferencesFor(version)` returns the auto|manual ownership measured on
-  that release.
-- `BehaviorFor(version)` returns that release's required-on-create fields,
-  coercion floors and refused collections, with the path of its full
-  measurement in the module.
+- Package `meta` has, per field, the releases that define it (`Since`,
+  `Until`) and what each release was measured to do with it (`Measured`):
+  whether a create needs it, its range, what clears it, and which fields an
+  auto|manual mode owns.
+- `meta.QuirksFor(version)` returns the few differences that matter while a
+  program talks to a controller. Pass it `ApiClient.Version()`.
 - A field is always sent, zero value included, only when every release
   that serves the resource requires it on create. FirewallRule keeps
   10.6.109's `action` and `ruleset`, since 11.0.104 no longer serves
@@ -31,8 +31,6 @@ picking a winner:
   omitempty:
   10.6.109 refuses `name: ""` where it stores an omitted name, and
   11.0.104 rejects an empty name either way.
-
-Pass `ApiClient.Version()` to the two lookups.
 
 If you run a controller older than the floor, pin an older SDK tag. The
 tag history is the multi-version story: every release names its controller

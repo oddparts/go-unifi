@@ -1,11 +1,12 @@
-package unifi
+package meta_test
 
 import (
 	"regexp"
 	"sort"
+	"strings"
 	"testing"
 
-	"oddparts.dev/go-unifi/unifi/settings"
+	"oddparts.dev/go-unifi/meta"
 )
 
 // The controller evaluates these patterns with java.util.regex, through
@@ -17,10 +18,6 @@ import (
 // a construct they cannot reproduce should say so -- not in a downstream
 // build, months later, against a pattern nobody can explain.
 //
-// Both published tables are checked. The lookaround guard in
-// TestFieldValidationPatternsCompile reads only the unifi one, which leaves
-// the settings patterns unexamined by anything.
-
 // untranslatableConstructs have no equivalent in the engines consumers
 // actually use (RE2, .NET). A pattern using one cannot be mechanically
 // translated at all, so it needs a decision rather than a rewrite.
@@ -83,19 +80,38 @@ var asciiClassFields = []string{
 	"settings.SettingGuestAccess.expire",
 }
 
-// eachPublishedPattern walks both generated tables. Settings keys carry a
-// "settings." prefix so the two namespaces cannot collide on a shared type
-// name.
+// eachPublishedPattern walks every constraint, keyed by Go type and wire name.
+// Settings keys carry a "settings." prefix so the two namespaces cannot
+// collide on a shared type name.
 func eachPublishedPattern(fn func(key, pattern string)) {
-	walk := func(prefix string, tbl map[string]map[string]string) {
-		for typeName, byWire := range tbl {
-			for wire, pattern := range byWire {
-				fn(prefix+typeName+"."+wire, pattern)
+	seen := map[string]bool{}
+	var walk func(goType string, fields []meta.FieldMeta)
+	walk = func(goType string, fields []meta.FieldMeta) {
+		if seen[goType] {
+			return
+		}
+		seen[goType] = true
+		for _, f := range fields {
+			if f.Constraint != nil {
+				fn(goType+"."+f.Wire, f.Constraint.Pattern)
+			}
+			if f.Struct != "" {
+				prefix, _, _ := strings.Cut(goType, ".")
+				if prefix != "settings" {
+					walk(f.Struct, f.Fields)
+				} else {
+					walk("settings."+f.Struct, f.Fields)
+				}
 			}
 		}
 	}
-	walk("", FieldValidationPatterns)
-	walk("settings.", settings.FieldValidationPatterns)
+	for _, r := range meta.Resources {
+		if r.Package == "unifi/settings" {
+			walk("settings."+r.Name, r.Fields)
+		} else {
+			walk(r.GoType, r.Fields)
+		}
+	}
 }
 
 func TestNoUntranslatableValidatorConstructs(t *testing.T) {
@@ -280,4 +296,58 @@ func TestShorthandsOutsideAClass(t *testing.T) {
 			t.Errorf("shorthandsOutsideAClass(%q) found %d, want %d", c.pattern, got, c.want)
 		}
 	}
+}
+
+// goRefuses are the controller validators Go's regexp cannot compile: the
+// first four use lookaround and the settings ones a repeat count over 1000. They are published verbatim, since a rewrite could refuse input the
+// controller accepts, so a consumer that compiles patterns has to skip these.
+var goRefuses = []string{
+	"DHCPOption.code",
+	"Network.dhcpd_boot_server",
+	"Network.domain_name",
+	"Network.pptpc_server_ip",
+	"settings.SettingGuestAccess.walled_garden_link_url",
+	"settings.SettingGuestAccess.x_external_authorization_url",
+	"settings.SettingGuestAccess.x_guest_data_webhook_url",
+}
+
+// TestPatternsCompile checks every published pattern against
+// Go's regexp, so a controller release that adds another unusable one says so
+// rather than surfacing as a compile failure in somebody else's generator.
+func TestPatternsCompile(t *testing.T) {
+	expected := map[string]bool{}
+	for _, key := range goRefuses {
+		expected[key] = true
+	}
+
+	seen := map[string]bool{}
+	checked := 0
+	eachPublishedPattern(func(key, pattern string) {
+		checked++
+		_, err := regexp.Compile(pattern)
+		switch {
+		case err == nil && expected[key]:
+			t.Errorf("%s compiles now; take it off goRefuses", key)
+		case err != nil && !expected[key]:
+			t.Errorf("%s does not compile under Go's regexp: %v\n\n"+
+				"pattern: %s\n\n"+
+				"Do not rewrite the controller's validator to suit Go -- an equivalent "+
+				"this project invents can reject input the controller accepts. Add it to "+
+				"goRefuses so consumers know to skip it.", key, err, pattern)
+		}
+		if err != nil {
+			seen[key] = true
+		}
+	})
+
+	for key := range expected {
+		if !seen[key] {
+			t.Errorf("goRefuses lists %s, but no such pattern failed to compile; "+
+				"the entry is stale", key)
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no patterns were checked")
+	}
+	t.Logf("checked %d patterns; Go refuses %d", checked, len(seen))
 }

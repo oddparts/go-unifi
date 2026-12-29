@@ -426,6 +426,8 @@ fields = [
   "mss_clamp", "mss_clamp_mss", "mss_clamp_ipv6", "mss_clamp_mss_ipv6",
   "upnp_enabled", "upnp_wan_interface", "upnp_nat_pmp_enabled", "upnp_secure_mode",
   "wan_load_balance_type", "wan_load_balance_weight", "wan_failover_priority",
+  # The _id of the WANSLA profile that decides when the WAN is down.
+  "wan_sla",
   # Measured PERSISTED on 11.0.104; the 10.6.101 simulator stripped both.
   "wan_pppoe_rfc4638_enabled", "sdwan_underlay",
   "igmp_proxy_for", "igmp_proxy_upstream",

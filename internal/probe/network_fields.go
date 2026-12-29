@@ -82,7 +82,6 @@ func buildNetworkEncoderAllowlist() map[string]bool {
 		"gateway_device":       true, // MAC of the gateway device serving the network, assigned by the controller
 		"is_nat":               true, // NAT status computed by the controller
 		"wireguard_public_key": true, // derived by the controller from x_wireguard_private_key
-		"wan_sla":              true, // WAN SLA/monitoring data reported by the controller
 
 		// Legacy PPTP VPN client. Deprecated by UniFi and not a vpn_type the
 		// encoder's vpn-client marshaler (WireGuard only) supports.

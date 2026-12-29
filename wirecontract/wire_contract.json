@@ -14813,6 +14813,12 @@
           "omit_empty": true
         },
         {
+          "wire": "wan_sla",
+          "go_name": "WANSla",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
           "wire": "wan_smartq_down_rate",
           "go_name": "WANSmartQDownRate",
           "go_type": "*int64",

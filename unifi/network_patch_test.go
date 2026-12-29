@@ -182,6 +182,13 @@ func TestPatchNetwork(t *testing.T) {
 			`{"wan_type_v6":"dhcpv6"}`,
 		},
 		{
+			"the SLA profile a WAN uses",
+			func(ctx context.Context, c *ApiClient) (*Network, error) {
+				return c.PatchNetworkWAN(ctx, "default", "id1", &WANPatch{WANSla: Set("sla1")})
+			},
+			`{"wan_sla":"sla1"}`,
+		},
+		{
 			"nil lists are empty",
 			lanPatch(&LANPatch{
 				IPAliases:              SetSlice[string](nil),

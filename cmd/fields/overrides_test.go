@@ -103,7 +103,7 @@ func TestApplyOverridesAddOnlyWhenMissing(t *testing.T) {
 	withOverrides(t, map[string]resourceOverride{
 		"Thing": {Field: map[string]fieldOverride{
 			// Present in schema: add is ignored, schema validation kept.
-			"existing": {Add: true, Name: "Existing", Type: "string", Validation: "clobbered"},
+			"existing": {Add: true, Name: "Existing", Type: "string", Validation: new("clobbered")},
 			// Absent: created with the given shape.
 			"compat": {Add: true, Name: "Compat", Type: "bool", OmitEmpty: ptr(true), Pointer: ptr(true)},
 		}},

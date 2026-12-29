@@ -211,14 +211,14 @@ func (dst *{{ $k }}) UnmarshalJSON(b []byte) error {
 {{ end }}
 
 {{- if not .IsSetting }}
-{{- if and (ne .StructName "BGPConfig") (.Emits "List") }}
+{{- if and (not .Singleton) (.Emits "List") }}
 func (c *ApiClient) {{ .Method "List" }}(ctx context.Context, site string{{ if not (.Exports "List") }}, query ...map[string]string{{ end }}) ([]{{ .StructName }}, error) {
-	return {{ if .IsV2 }}bareList{{ else }}envelopeList{{ end }}[{{ .StructName }}](ctx, c, fmt.Sprintf("{{ if .IsV2 }}v2/{{ end }}api/s{{ if .IsV2 }}ite{{ end }}/%s/{{ if eq .StructName "Device" }}stat/{{ else if not .IsV2 }}rest/{{ end }}{{ .ListResourcePath }}", site){{ if not (.Exports "List") }}, query...{{ end }})
+	return {{ if .IsV2 }}bareList{{ else }}envelopeList{{ end }}[{{ .StructName }}](ctx, c, fmt.Sprintf("{{ if .IsV2 }}v2/{{ end }}api/s{{ if .IsV2 }}ite{{ end }}/%s/{{ if .StatPath }}stat/{{ else if not .IsV2 }}rest/{{ end }}{{ .ListResourcePath }}", site){{ if not (.Exports "List") }}, query...{{ end }})
 }
 {{- end }}
 
 {{ if .Emits "Get" }}
-{{- if and .IsV2 (ne .StructName "BGPConfig") }}
+{{- if and .IsV2 (not .Singleton) }}
 func (c *ApiClient) {{ .Method "Get" }}(ctx context.Context, site string, id string) (*{{ .StructName }}, error) {
 	stored, err := c.{{ .Method "List" }}(ctx, site)
 	if err != nil {
@@ -226,7 +226,7 @@ func (c *ApiClient) {{ .Method "Get" }}(ctx context.Context, site string, id str
 	}
 	return findByID(stored, id, func(v *{{ .StructName }}) string { return v.ID })
 }
-{{- else if eq .StructName "BGPConfig" }}
+{{- else if .Singleton }}
 func (c *ApiClient) {{ .Method "Get" }}(ctx context.Context, site string) (*{{ .StructName }}, error) {
 	stored, err := bareList[{{ .StructName }}](ctx, c, fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}", site))
 	if err != nil {
@@ -236,14 +236,14 @@ func (c *ApiClient) {{ .Method "Get" }}(ctx context.Context, site string) (*{{ .
 }
 {{- else }}
 func (c *ApiClient) {{ .Method "Get" }}(ctx context.Context, site string, id string) (*{{ .StructName }}, error) {
-	return envelopeOne[{{ .StructName }}](ctx, c, http.MethodGet, fmt.Sprintf("api/s/%s/{{ if eq .StructName "Device" }}stat{{ else }}rest{{ end }}/{{ .ResourcePath }}/%s", site, id), nil)
+	return envelopeOne[{{ .StructName }}](ctx, c, http.MethodGet, fmt.Sprintf("api/s/%s/{{ if .StatPath }}stat{{ else }}rest{{ end }}/{{ .ResourcePath }}/%s", site, id), nil)
 }
 {{- end }}
 {{- end }}
 
 {{ if .Emits "Delete" }}
-func (c *ApiClient) {{ .Method "Delete" }}(ctx context.Context, site string{{ if ne .StructName "BGPConfig" }}, id string{{ end }}) error {
-	return deleteResource(ctx, c, fmt.Sprintf("{{ if .IsV2 }}v2/{{ end }}api/s{{ if .IsV2 }}ite{{ end }}/%s/{{ if eq .StructName "Device" }}stat/{{ else if not .IsV2 }}rest/{{ end }}{{ .ResourcePath }}{{ if ne .StructName "BGPConfig" }}/%s{{ end }}", site{{ if ne .StructName "BGPConfig" }}, id{{ end }}))
+func (c *ApiClient) {{ .Method "Delete" }}(ctx context.Context, site string{{ if not .Singleton }}, id string{{ end }}) error {
+	return deleteResource(ctx, c, fmt.Sprintf("{{ if .IsV2 }}v2/{{ end }}api/s{{ if .IsV2 }}ite{{ end }}/%s/{{ if .StatPath }}stat/{{ else if not .IsV2 }}rest/{{ end }}{{ .ResourcePath }}{{ if not .Singleton }}/%s{{ end }}", site{{ if not .Singleton }}, id{{ end }}))
 }
 {{- end }}
 
@@ -252,12 +252,12 @@ func (c *ApiClient) {{ .Method "Create" }}(ctx context.Context, site string, d *
 {{- if .IsV2 }}
 	return bareOne[{{ .StructName }}](ctx, c, {{ if eq .CreateMethod "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("v2/api/site/%s/{{ .CreateResourcePath }}", site), d)
 {{- else }}
-	return envelopeCreate(ctx, c, {{ if eq .CreateMethod "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("api/s/%s/{{ if eq .StructName "Device" }}stat/{{ else }}rest/{{ end }}{{ .CreateResourcePath }}", site), d, func(v *{{ .StructName }}) string { return v.ID })
+	return envelopeCreate(ctx, c, {{ if eq .CreateMethod "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("api/s/%s/{{ if .StatPath }}stat/{{ else }}rest/{{ end }}{{ .CreateResourcePath }}", site), d, func(v *{{ .StructName }}) string { return v.ID })
 {{- end }}
 }
 {{- end }}
 
-{{ if and (ne .StructName "BGPConfig") (ne .StructName "GlobalConfigNetwork") (ne .StructName "Site") (ne .StructName "WireGuardPeer") (ne .StructName "DeviceTag") (ne .StructName "ClientInfo") (ne .StructName "SiteHealth") (not .PatchOnly) }}
+{{ if .UpdateFields }}
 // Update{{ .StructName }}Fields writes only the named wire fields and leaves
 // the rest of the stored object untouched. Use it when the caller models some
 // of the object rather than all of it: an unnamed field keeps its stored
@@ -265,19 +265,19 @@ func (c *ApiClient) {{ .Method "Create" }}(ctx context.Context, site string, d *
 // See maskedBody for how the named fields become the request body.
 func (c *ApiClient) Update{{ .StructName }}Fields(ctx context.Context, site string, d *{{ .StructName }}, fields ...string) (*{{ .StructName }}, error) {
 {{- if .IsV2 }}
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/{{ if eq .StructName "NetworkMembersGroup" }}network-members-groups{{ else }}{{ .ResourcePath }}{{ end }}", site), fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}/%s", site, d.ID), d.ID, d, fields)
+	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/{{ .ListResourcePath }}", site), fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}/%s", site, d.ID), d.ID, d, fields)
 {{- else }}
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, d.ID), d, fields, func() (*{{ .StructName }}, error) { return c.{{ if eq .StructName "Device" }}rereadDevice(ctx, site, d){{ else }}{{ .Method "Get" }}(ctx, site, d.ID){{ end }} })
+	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, d.ID), d, fields, func() (*{{ .StructName }}, error) { return c.{{ if .Reread }}{{ .Reread }}(ctx, site, d){{ else }}{{ .Method "Get" }}(ctx, site, d.ID){{ end }} })
 {{- end }}
 }
 {{- end }}
 
-{{ if and (ne .StructName "BGPConfig") (.Emits "Update") }}
+{{ if and (not .Singleton) (.Emits "Update") }}
 func (c *ApiClient) {{ .Method "Update" }}(ctx context.Context, site string, d *{{ .StructName }}) (*{{ .StructName }}, error) {
 {{- if .IsV2 }}
 	return bareOne[{{ .StructName }}](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}/%s", site, d.ID), d)
 {{- else }}
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, d.ID), d, func() (*{{ .StructName }}, error) { return c.{{ if eq .StructName "Device" }}rereadDevice(ctx, site, d){{ else }}{{ .Method "Get" }}(ctx, site, d.ID){{ end }} })
+	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, d.ID), d, func() (*{{ .StructName }}, error) { return c.{{ if .Reread }}{{ .Reread }}(ctx, site, d){{ else }}{{ .Method "Get" }}(ctx, site, d.ID){{ end }} })
 {{- end }}
 }
 {{- end }}

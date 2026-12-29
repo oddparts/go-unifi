@@ -23,6 +23,10 @@
 # changing how the read struct encodes it. patch = "keyed" keeps an array out
 # too and emits a patch type for its element, for a write by element.
 #
+# A [Resource] table also takes skip, omitempty, pointer_omitempty,
+# nested_types, wrapped, hand_written, update_fields, singleton, stat_path and
+# reread; see resourceOverride in cmd/fields/overrides.go.
+#
 # Network alone takes common_fields, [[Network.purpose]] lists, synthetic wire
 # keys, and the field flags clearable, drop_empty, always_array and
 # create_default (published by meta only).
@@ -31,10 +35,9 @@
 # lives in the ownership and uos_pins sections of schemas/behavior.json,
 # written by the probes under BEHAVIOR_WRITE=1.
 #
-# Field entries are applied AFTER the resource's FieldProcessor, so they
-# always win. Anything conditional on the schema-derived type, pattern-based
-# renames, or nested fields stays in the FieldProcessor cases in main.go —
-# see the "Override layers" section of schemas/README.md.
+# Field entries are applied after the [Resource] rules, the measured write
+# contract and the decoding rules, so they always win. A table named for a
+# nested type ([FirewallPolicySource.field.port]) addresses that type.
 #
 # A v2 object's v2_route names the controller's own mapping for its
 # collection, without the /v2 prefix the client adds. The write DTO is read
@@ -84,6 +87,9 @@ readonly = true
 # the plural one. The client used the plural path throughout, so every verb
 # except the list was broken -- create answered 405 and the rest 404.
 [NetworkMembersGroup]
+# Every verb is hand-written: it reads the per-id path, clears the id on
+# create and deletes with no body.
+hand_written = ["list", "get", "create", "update", "delete"]
 patch = "type"
 path = "network-members-group"
 list_path = "network-members-groups"
@@ -155,14 +161,19 @@ remove = true
 # (mdns_enabled_for, and the networks it covers under "some"), IGMP snooping
 # scope, IPv6 prefix-delegation interfaces and the default security posture.
 # The classes serve it at one path, GET to read and PUT to replace, with no
-# per-object id, so its client is hand-written (handWrittenCRUD).
+# per-object id, so its client is hand-written.
 [GlobalConfigNetwork]
+# One object per site, read with GET and replaced with PUT.
+hand_written = ["list", "get", "create", "update", "delete"]
+update_fields = false
 patch = "type"
 path = "global/config/network"
 v2_route = "/api/site/{site}/global/config/network"
 
 # A singleton written by POST, with a hand-written client.
 [BGPConfig]
+singleton = true
+update_fields = false
 patch = "type"
 path = "bgp/config"
 v2_route = "/api/site/{site}/bgp/config"
@@ -175,11 +186,13 @@ patch = false
 patch = false
 
 [Nat]
+wrapped = ["list"] # publishes the query pass-through
 v2_route = "/api/site/{site}/nat"
 
 # Published in v1.33.43+ from a hand-written schema; the controller does not
 # describe this resource in its field spec.
 [ContentFiltering]
+wrapped = ["list"] # publishes the query pass-through
 path = "content-filtering"
 v2_route = "/api/site/{site}/content-filtering"
 
@@ -264,6 +277,10 @@ nil_as_empty = true
 
 # Network writes differ by purpose, which one patch type cannot express.
 [Network]
+wrapped = ["list"] # published with a parameter
+hand_written = ["delete"] # sends the name in the body
+# Every omitted bool and string is a pointer.
+pointer_omitempty = true
 patch = false
 
 # Per-purpose field lists: Network.MarshalJSON and the per-purpose Create and
@@ -524,30 +541,48 @@ create = "ipv6Enabled"
 # sends nothing, so only a caller who went out of their way to point at ""
 # clears anything.
 [Network.field.dhcpd_dns_1]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_dns_2]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_dns_3]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_dns_4]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_ntp_1]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_ntp_2]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_wins_1]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.dhcpd_wins_2]
+omitempty = true
+pointer = true
 clearable = true
 
 [Network.field.domain_name]
+omitempty = true
+pointer = true
 clearable = true
 
 # drop_empty marks string fields the generated struct
@@ -661,6 +696,12 @@ name = "MdnsEnabled"
 type = "bool"
 
 [Device]
+wrapped = ["get"] # GetDevice filters the list; the by-MAC read stays internal
+hand_written = ["update"] # writes only the difference from the stored object
+# Devices are read under stat/, and every unset field is omitted.
+omitempty = true
+stat_path = true
+reread = "rereadDevice"
 patch = "type"
 
 # Serialized unconditionally, so a Device the caller never gave overrides
@@ -670,6 +711,7 @@ patch = "type"
 # The controller replaces this array, so a whole-array patch would drop the
 # ports the caller did not list. It is written by element only.
 [Device.field.port_overrides]
+omitempty = false
 nil_as_empty = true
 patch = "keyed"
 
@@ -729,6 +771,10 @@ name = "IP"
 type = "string"
 omitempty = true
 
+[Device.field.stp_priority]
+type = "int64"
+unmarshal_type = "types.Number"
+
 # The controller reports the client's most recent IP on /rest/user but
 # ace.jar has no schema for it; surface it as a read-only field.
 [Client.field.last_ip]
@@ -738,6 +784,26 @@ patch = false
 doc = "The client's most recent IP, reported by the controller on /rest/user. Read-only: the controller publishes no schema for it, so it carries no validation."
 type = "string"
 omitempty = true
+
+# Some controllers return "true"/"false" as strings (terraform-provider-unifi #132).
+[Client.field.blocked]
+type = "bool"
+pointer = true
+unmarshal_type = "*types.Bool"
+unmarshal_func = "boolPtrValue"
+
+[Client.field.virtual_network_override_enabled]
+type = "bool"
+pointer = true
+omitempty = true
+
+[Client.field.last_seen]
+type = "int64"
+pointer = true
+
+[Client]
+wrapped = ["list"] # publishes the query pass-through
+hand_written = ["delete"] # forgotten through stamgr
 
 # A slice serialized unconditionally marshals as null when the caller has not
 # set it, and the controller answers api.err.InvalidPayload for a null here.
@@ -812,6 +878,9 @@ readonly = true
 # published; _id keeps the envelope default and the rest of the envelope
 # (site_id, attr_*) does not apply to a self/sites entry.
 [Site]
+# Read from api/self/sites and written through sitemgr.
+hand_written = ["list", "get", "create", "update", "delete"]
+update_fields = false
 patch = "type"
 
 [Site.field.site_id]
@@ -844,6 +913,9 @@ omitempty = false
 # WireGuard server network. The controller only exposes batch
 # create/update/delete endpoints, so the CRUD stays hand-written.
 [WireGuardPeer]
+# The controller has batch endpoints only.
+hand_written = ["list", "get", "create", "update", "delete"]
+update_fields = false
 patch = "type"
 v2_route = "/api/site/{site}/wireguard/{network}/users"
 
@@ -891,6 +963,9 @@ sensitive = true
 
 # True-v2 object, no envelope.
 [DeviceTag]
+# Only the list and the tag assignment command have been measured.
+hand_written = ["list", "get", "create", "update", "delete"]
+update_fields = false
 v2_route = "/api/site/{site}/device-tags"
 
 [DeviceTag.field.site_id]
@@ -925,6 +1000,9 @@ omitempty = false
 # ClientInfo.json); only its Go name needs pinning back to what already
 # shipped.
 [ClientInfo]
+# Three read endpoints with their own queries, and no writes.
+hand_written = ["list", "get", "create", "update", "delete"]
+update_fields = false
 v2_route = "/api/site/{site}/clients/active"
 
 [ClientInfo.field._id]
@@ -1237,6 +1315,10 @@ type = "types.Number"
 [SiteHealth.field.site_to_site_tx_packets]
 type = "types.Number"
 
+[SiteHealth]
+hand_written = ["list", "get", "create", "update", "delete"]
+update_fields = false
+
 # SiteHealthGwSystemStats: same types.Number preservation.
 [SiteHealthGwSystemStats.field.cpu]
 name = "CPU"
@@ -1262,6 +1344,11 @@ unmarshal_whole = true
 # Stored networks carry no enabled key, and one without it is enabled, so
 # decoding absence as "not reported" would say less than is known.
 [Network.field.enabled]
+# Stored documents carry no enabled key (measured on 10.6.101), and writing
+# false back onto a default network is refused. Absent means enabled.
+type = "bool"
+unmarshal_type = "*bool"
+unmarshal_func = "emptyBoolToTrue"
 pointer = false
 
 # What a create computes when unset (unifi/network_create.go), for meta.
@@ -1269,9 +1356,13 @@ pointer = false
 create_default = true
 
 [Network.field.dhcpd_start]
+omitempty = true
+pointer = true
 create_default = true
 
 [Network.field.dhcpd_stop]
+omitempty = true
+pointer = true
 create_default = true
 
 [Network.field.vlan_enabled]
@@ -1279,6 +1370,54 @@ create_default = true
 
 [Network.field.networkgroup]
 create_default = true
+
+# Network 10.x can return "true"/"false" as strings (terraform-provider-unifi #65).
+[Network.field.dhcpd_enabled]
+type = "bool"
+unmarshal_type = "*types.Bool"
+unmarshal_func = "boolPtrValue"
+
+[Network.field.ipsec_esp_lifetime]
+type = "int64"
+pointer = true
+
+[Network.field.ipsec_ike_lifetime]
+type = "int64"
+pointer = true
+
+# A pointer: nil leaves the stored slot alone, "" clears it (only "" does,
+# measured on 10.6.101).
+[Network.field.wan_dns1]
+omitempty = true
+pointer = true
+
+[Network.field.wan_dns2]
+omitempty = true
+pointer = true
+
+[Network.field.wan_ipv6_dns1]
+omitempty = true
+pointer = true
+
+[Network.field.wan_ipv6_dns2]
+omitempty = true
+pointer = true
+
+[Network.field.dhcpd_unifi_controller]
+omitempty = true
+pointer = true
+
+[Network.field.dhcpd_tftp_server]
+omitempty = true
+pointer = true
+
+[Network.field.dhcpd_wpad_url]
+omitempty = true
+pointer = true
+
+[Network.field.dhcpd_gateway]
+omitempty = true
+pointer = true
 
 # QoS rules. New here, so there is no full-object Update to publish.
 [QOSRule]
@@ -1311,3 +1450,128 @@ name = "MACACLNetworkID"
 [ACLRule.field.specific_enforcers]
 omitempty = false
 nil_as_empty = true
+
+[AuthenticationRequest]
+skip = true
+
+[Setting]
+skip = true
+
+[Wall]
+skip = true
+
+# A port is stored as a string that may hold a comma-separated list
+# ("80,443") and is read as a bare number or a string. "" is omitted,
+# which port_matching_type ANY expects (terraform-provider-unifi #288).
+[FirewallPolicySource.field.port]
+type = "string"
+omitempty = true
+validation = ""
+unmarshal_type = "types.Number"
+
+[FirewallPolicyDestination.field.port]
+type = "string"
+omitempty = true
+validation = ""
+unmarshal_type = "types.Number"
+
+# ip's validator admits "", which reads as always sent; omit it when unset.
+[Account.field.ip]
+omitempty = true
+
+[DeviceRadioTable.field.ht]
+unmarshal_type = "types.Number"
+unmarshal_func = "types.ToInt64Pointer"
+
+# Not in the JAR schema.
+[DevicePortOverrides.field.tagged_networkconf_ids]
+add = true
+name = "TaggedNetworkIDs"
+type = "string"
+array = true
+omitempty = true
+
+[SettingUsg.field.icmp_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.other_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_close_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_close_wait_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_established_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_fin_wait_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_last_ack_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_syn_recv_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_syn_sent_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.tcp_time_wait_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.udp_other_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+[SettingUsg.field.udp_stream_timeout]
+type = "int64"
+unmarshal_type = "types.Number"
+
+# The schema gives x_ssh_keys no shape.
+[SettingMgmt]
+nested_types = ["SettingMgmtSSHKeys"]
+
+[SettingMgmt.field.x_ssh_keys]
+type = "SettingMgmtSSHKeys"
+
+[SettingMgmtSSHKeys.field.name]
+add = true
+name = "Name"
+type = "string"
+
+[SettingMgmtSSHKeys.field.type]
+add = true
+name = "KeyType"
+type = "string"
+
+[SettingMgmtSSHKeys.field.key]
+add = true
+name = "Key"
+type = "string"
+
+[SettingMgmtSSHKeys.field.comment]
+add = true
+name = "Comment"
+type = "string"
+
+[SettingMgmtSSHKeys.field.date]
+add = true
+name = "Date"
+type = "string"
+
+[SettingMgmtSSHKeys.field.fingerprint]
+add = true
+name = "Fingerprint"
+type = "string"

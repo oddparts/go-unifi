@@ -87,9 +87,8 @@ rotation are release-workflow concerns, not part of this initial contract.
 
 Schema adjustments are human-maintained under [overrides/](../overrides)
 (the two legacy whole-resource definitions in `resources/`, declarative
-field pins, compat fields and v2 routes in `fields.toml`), with conditional
-logic in `cmd/fields/main.go` FieldProcessors and hand-written client code
-in `unifi/`. Overrides shape what the controller defined. They never add a
+field pins, compat fields, v2 routes and per-resource client shape in
+`fields.toml`), and hand-written client code in `unifi/`. Overrides shape what the controller defined. They never add a
 field or state a value the controller did not, and an edit to `resources/`
 needs a live measurement behind it.
 [Where go-unifi's facts come from](../docs/development/where-facts-come-from.md)

@@ -16,18 +16,19 @@ import (
 // fieldOverride is one [Resource.field.<wire>] entry from
 // overrides/fields.toml.
 type fieldOverride struct {
-	Add           bool   `toml:"add"`
-	Remove        bool   `toml:"remove"`
-	Name          string `toml:"name"`
-	JSON          string `toml:"json"`
-	Type          string `toml:"type"`
-	Validation    string `toml:"validation"`
-	OmitEmpty     *bool  `toml:"omitempty"`
-	ReadOnly      bool   `toml:"readonly"`
-	Pointer       *bool  `toml:"pointer"`
-	Array         *bool  `toml:"array"`
-	UnmarshalType string `toml:"unmarshal_type"`
-	UnmarshalFunc string `toml:"unmarshal_func"`
+	Add    bool   `toml:"add"`
+	Remove bool   `toml:"remove"`
+	Name   string `toml:"name"`
+	JSON   string `toml:"json"`
+	Type   string `toml:"type"`
+	// Validation is a pointer so an entry can clear the schema's.
+	Validation    *string `toml:"validation"`
+	OmitEmpty     *bool   `toml:"omitempty"`
+	ReadOnly      bool    `toml:"readonly"`
+	Pointer       *bool   `toml:"pointer"`
+	Array         *bool   `toml:"array"`
+	UnmarshalType string  `toml:"unmarshal_type"`
+	UnmarshalFunc string  `toml:"unmarshal_func"`
 	// UnmarshalWhole decodes a list field's whole value into
 	// UnmarshalType, instead of each element, for a controller that sends
 	// something other than a list there.
@@ -73,6 +74,28 @@ type resourceOverride struct {
 	// (DnsRecord generates DNSRecord), and the document name is what the
 	// generator derives the default REST path and the lifecycle keys from.
 	V2Document string `toml:"v2_document"`
+	// Skip generates nothing from the document of this name.
+	Skip bool `toml:"skip"`
+	// OmitEmpty omits every unset field, and PointerOmitEmpty makes every
+	// omitted bool and string a pointer.
+	OmitEmpty        bool `toml:"omitempty"`
+	PointerOmitEmpty bool `toml:"pointer_omitempty"`
+	// NestedTypes declares types the schema has no definition for; their
+	// fields are add = true entries under their own names.
+	NestedTypes []string `toml:"nested_types"`
+	// CRUD verbs the hand-written client publishes: a wrapped one is still
+	// generated, unexported; a hand-written one is not.
+	Wrapped     []string `toml:"wrapped"`
+	HandWritten []string `toml:"hand_written"`
+	// UpdateFields false withholds UpdateXFields.
+	UpdateFields *bool `toml:"update_fields"`
+	// Singleton is one object per site: no list, and no id to address.
+	Singleton bool `toml:"singleton"`
+	// StatPath reads, creates and deletes a v1 object under stat/ instead of
+	// rest/.
+	StatPath bool `toml:"stat_path"`
+	// Reread replaces GetX for reading an object back after a masked write.
+	Reread string `toml:"reread"`
 	// Patch false withholds the patch type and PatchX method. "type" emits
 	// the type alone, for a resource whose client is hand-written.
 	Patch any `toml:"patch"`
@@ -124,9 +147,25 @@ func resourceOverrides() map[string]resourceOverride {
 				"property this tool does not support. A key nothing reads sets nothing, and TOML "+
 				"will not complain about it.", path, len(keys), strings.Join(keys, ", ")))
 		}
+		if err := checkVerbs(overrides); err != nil {
+			panic(fmt.Sprintf("%s: %v", path, err))
+		}
 		resourceOverridesMap = overrides
 	})
 	return resourceOverridesMap
+}
+
+// checkVerbs refuses a verb name nothing matches, which would silently publish
+// the generated method.
+func checkVerbs(overrides map[string]resourceOverride) error {
+	for name, o := range overrides {
+		for _, verb := range slices.Concat(o.Wrapped, o.HandWritten) {
+			if !slices.Contains([]string{"list", "get", "create", "update", "delete"}, verb) {
+				return fmt.Errorf("[%s] names an unknown verb %q", name, verb)
+			}
+		}
+	}
+	return nil
 }
 
 // applyOverrides applies the resource's overrides/fields.toml entries to its
@@ -210,6 +249,10 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 				}
 				f.JSONName = fo.JSON
 			}
+			// An add entry's validation is only for a field the schema lacks.
+			if fo.Validation != nil && !fo.Add {
+				f.FieldValidation = *fo.Validation
+			}
 			if fo.Type != "" {
 				f.FieldType = fo.Type
 			}
@@ -252,8 +295,12 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 			if _, taken := base.Fields[fo.Name]; taken {
 				return fmt.Errorf("%s field %q: add target %q already exists", typeName, jsonName, fo.Name)
 			}
+			var validation string
+			if fo.Validation != nil {
+				validation = *fo.Validation
+			}
 			f := NewFieldInfo(
-				fo.Name, jsonName, fo.Type, fo.Validation,
+				fo.Name, jsonName, fo.Type, validation,
 				fo.OmitEmpty != nil && *fo.OmitEmpty,
 				fo.Array != nil && *fo.Array,
 				fo.Pointer != nil && *fo.Pointer,

@@ -56,3 +56,8 @@ func TestImageLayerMemberThatCannotBeWrittenFails(t *testing.T) {
 	err = captureTarMembers(tar.NewReader(bytes.NewReader(bytes.Repeat([]byte("x"), 1024))), t.TempDir(), &artifacts{})
 	require.ErrorIs(t, err, errNotTar)
 }
+
+func TestUnknownVerbFails(t *testing.T) {
+	err := checkVerbs(map[string]resourceOverride{"Thing": {HandWritten: []string{"Delete"}}})
+	require.ErrorContains(t, err, `[Thing] names an unknown verb "Delete"`)
+}

@@ -210,9 +210,10 @@ func (f *FieldInfo) HasNilAsEmpty() bool {
 }
 
 // HasZeroRules reports whether the generated type needs a MarshalJSON that
-// leaves out or fills in zeros. Network's is hand-written.
+// leaves out or fills in zeros. A type with per-purpose field lists has a
+// hand-written one.
 func (f *FieldInfo) HasZeroRules() bool {
-	if f.FieldName == "Network" {
+	if len(resourceOverrides()[f.FieldName].Purpose) > 0 {
 		return false
 	}
 	for _, child := range f.Fields {
@@ -256,7 +257,7 @@ func NewResource(structName string, resourcePath string) *ResourceInfo {
 		Types: map[string]*FieldInfo{
 			structName: baseType,
 		},
-		FieldProcessor: func(name string, f *FieldInfo) error { return nil },
+		FieldProcessor: resourceRules(resourceOverrides()[structName]),
 	}
 
 	// Since template files iterate through map keys in sorted order, these initial fields
@@ -283,25 +284,6 @@ func NewResource(structName string, resourcePath string) *ResourceInfo {
 		resource.ResourcePath = strcase.ToSnake(strings.TrimPrefix(structName, "Setting"))
 		resource.ListResourcePath = resource.ResourcePath
 		baseType.Fields[" Key"] = NewFieldInfo("Key", "key", fields.String, "", false, false, false, "")
-	case resource.StructName == "FirewallPolicy":
-		resource.FieldProcessor = func(name string, f *FieldInfo) error {
-			// The source/destination `port` is not a single number: the
-			// firmware stores and expects it as a string, and it may carry a
-			// comma-separated list (e.g. "80,443"). Model it as a string and
-			// decode either wire form (bare number or quoted string) through
-			// types.Number. An empty string is dropped by omitempty, which is
-			// what the controller expects for port_matching_type ANY
-			// (terraform-provider-unifi #288, #286).
-			if name == "Port" {
-				f.FieldType = fields.String
-				f.IsPointer = false
-				f.OmitEmpty = true
-				f.FieldValidation = ""
-				f.CustomUnmarshalType = fields.Number
-				f.CustomUnmarshalFunc = ""
-			}
-			return nil
-		}
 	case resource.StructName == "Device":
 		// Keyed with a leading space so it sorts to the top of the struct;
 		// stays here rather than overrides/fields.toml for that reason.
@@ -313,6 +295,10 @@ func NewResource(structName string, resourcePath string) *ResourceInfo {
 		// FieldValidationPatterns, and as a RegexMatches in the generated
 		// specification that accepts only the note's own text.
 		baseType.Fields[" DisplayName"] = NewFieldInfo("DisplayName", "display_name", fields.String, "", true, false, false, "")
+	}
+
+	for _, name := range resourceOverrides()[structName].NestedTypes {
+		resource.Types[name] = &FieldInfo{FieldName: name, FieldType: "struct", Fields: map[string]*FieldInfo{}}
 	}
 
 	// REST paths that differ from the schema name come from
@@ -328,6 +314,23 @@ func NewResource(structName string, resourcePath string) *ResourceInfo {
 	}
 
 	return resource
+}
+
+// resourceRules applies the [Resource] properties that shape every field, of
+// every type the resource declares.
+func resourceRules(o resourceOverride) func(string, *FieldInfo) error {
+	return func(_ string, f *FieldInfo) error {
+		if o.OmitEmpty {
+			f.OmitEmpty = true
+		}
+		if o.PointerOmitEmpty && f.OmitEmpty && !f.IsArray {
+			switch f.FieldType {
+			case fields.Bool, fields.String:
+				f.IsPointer = true
+			}
+		}
+		return nil
+	}
 }
 
 // jsonNameRe bounds what a schema wire name may contain. Names are rendered
@@ -866,11 +869,6 @@ func main() {
 	for _, fieldsFile := range fieldsFiles {
 		name := fieldsFile.Name()
 
-		switch name {
-		case "AuthenticationRequest.json", "Setting.json", "Wall.json":
-			continue
-		}
-
 		if filepath.Ext(name) != ".json" {
 			continue
 		}
@@ -879,6 +877,9 @@ func main() {
 
 		urlPath := strings.ToLower(name)
 		structName := cleanName(name, fileReps)
+		if resourceOverrides()[structName].Skip {
+			continue
+		}
 
 		goFile := strcase.ToSnake(structName) + ".generated.go"
 		if after, ok := strings.CutPrefix(structName, "Setting"); ok {
@@ -896,145 +897,6 @@ func main() {
 			lifecycleTable[structName] = life
 		}
 
-		switch resource.StructName {
-		case "Account":
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				// ip's validator admits "" (a trailing |^$ branch), which
-				// the schema path reads as always-serialize; keep the field
-				// omitted when unset instead.
-				if name == "IP" {
-					f.OmitEmpty = true
-				}
-				return nil
-			}
-		case "Device":
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				switch name {
-				case "StpPriority":
-					f.FieldType = fields.Int
-					f.CustomUnmarshalType = fields.Number
-				case "Ht":
-					// Field within DeviceRadioTable nested type
-					f.CustomUnmarshalType = "types.Number"
-					f.CustomUnmarshalFunc = "types.ToInt64Pointer"
-				}
-
-				f.OmitEmpty = true
-				switch name {
-				case "PortOverrides":
-					f.OmitEmpty = false
-				}
-
-				return nil
-			}
-		case "Network":
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				switch name {
-				case "Enabled":
-					// Stored rest/networkconf documents carry no enabled key
-					// at all (measured on live 10.6.101), so decoding absence
-					// as false made every network read back as disabled --
-					// and writing that back onto a default network draws
-					// api.err.DisablingDefaultNetworkNotAllowed. An absent
-					// key means enabled.
-					if f.FieldType == fields.Bool {
-						f.CustomUnmarshalType = "*bool"
-						f.CustomUnmarshalFunc = "emptyBoolToTrue"
-					}
-				case "DHCPDEnabled":
-					// Some controllers (UniFi Network 10.x) return "true"/"false"
-					// as JSON strings for this flag, which breaks a plain bool.
-					// Decode through the tolerant types.Bool. See
-					// terraform-provider-unifi #65.
-					if f.FieldType == fields.Bool {
-						f.CustomUnmarshalType = "*types.Bool"
-						f.CustomUnmarshalFunc = "boolPtrValue"
-					}
-				case "IPSecEspLifetime", "IPSecIkeLifetime":
-					f.FieldType = fields.Int
-					f.IsPointer = true
-				case "WANDNS1", "WANDNS2", "WANIPV6DNS1", "WANIPV6DNS2", "DHCPDStart", "DHCPDStop", "DHCPDUnifiController",
-					"DHCPDTFTPServer", "DHCPDWins1", "DHCPDWins2", "DHCPDWPAdUrl", "DomainName", "DHCPDGateway", "DHCPDNtp1", "DHCPDNtp2",
-					"DHCPDDNS1", "DHCPDDNS2", "DHCPDDNS3", "DHCPDDNS4":
-					// A pointer so the field carries three states, not two.
-					//
-					// The DHCP slots used to be plain strings, pinned that way
-					// for type stability. Measured on 10.6.101, that made them
-					// impossible to clear: sending "" is the only thing that
-					// clears a slot -- omitting the key leaves the stored value
-					// alone -- and a plain string with omitempty cannot put ""
-					// on the wire. A caller emptying a DNS list had no way to
-					// say so.
-					//
-					// nil is "leave it alone" and a pointer to "" is "clear it".
-					f.OmitEmpty = true
-					f.IsPointer = true
-				}
-				if f.OmitEmpty && !f.IsArray {
-					switch f.FieldType {
-					case fields.Bool, fields.String:
-						f.IsPointer = true
-					}
-				}
-				return nil
-			}
-		case "SettingGlobalAp":
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				if strings.HasPrefix(name, "6E") {
-					f.FieldName = strings.Replace(f.FieldName, "6E", "SixE", 1)
-				}
-
-				return nil
-			}
-		case "SettingMgmt":
-			sshKeyField := NewFieldInfo(resource.StructName+"SSHKeys", "x_ssh_keys", "struct", "", false, false, false, "")
-			sshKeyField.Fields = map[string]*FieldInfo{
-				"name":        NewFieldInfo("Name", "name", fields.String, "", false, false, false, ""),
-				"keyType":     NewFieldInfo("KeyType", "type", fields.String, "", false, false, false, ""),
-				"key":         NewFieldInfo("Key", "key", fields.String, "", false, false, false, ""),
-				"comment":     NewFieldInfo("Comment", "comment", fields.String, "", false, false, false, ""),
-				"date":        NewFieldInfo("Date", "date", fields.String, "", false, false, false, ""),
-				"fingerprint": NewFieldInfo("Fingerprint", "fingerprint", fields.String, "", false, false, false, ""),
-			}
-			resource.Types[sshKeyField.FieldName] = sshKeyField
-
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				if name == "SSHKeys" {
-					f.FieldType = sshKeyField.FieldName
-				}
-				return nil
-			}
-		case "SettingUsg":
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				if strings.HasSuffix(name, "Timeout") && name != "ArpCacheTimeout" {
-					f.FieldType = fields.Int
-					f.CustomUnmarshalType = fields.Number
-				}
-				return nil
-			}
-		case "Client":
-			resource.FieldProcessor = func(name string, f *FieldInfo) error {
-				switch name {
-				case "Blocked":
-					f.FieldType = fields.Bool
-					f.IsPointer = true
-					// Some controllers return "true"/"false" as JSON strings
-					// for this flag, which breaks a plain *bool. Decode through
-					// the tolerant types.Bool. See terraform-provider-unifi #132.
-					f.CustomUnmarshalType = "*types.Bool"
-					f.CustomUnmarshalFunc = "boolPtrValue"
-				case "VirtualNetworkOverrideEnabled":
-					f.FieldType = fields.Bool
-					f.IsPointer = true
-					f.OmitEmpty = true
-				case "LastSeen":
-					f.FieldType = fields.Int
-					f.IsPointer = true
-				}
-				return nil
-			}
-		}
-
 		// After the resource's own processor, so one that installs its own
 		// does not lose the rule -- and so a hand-written decision, which
 		// runs first, still wins.
@@ -1049,13 +911,6 @@ func main() {
 
 		if err := resource.processJSON(b); err != nil {
 			panic(fmt.Errorf("%s: %w", fieldsFile.Name(), err))
-		}
-
-		// Add fields not present in the JAR schema to nested types.
-		if resource.StructName == "Device" {
-			if portOverrides, ok := resource.Types["DevicePortOverrides"]; ok {
-				portOverrides.Fields["TaggedNetworkIDs"] = NewFieldInfo("TaggedNetworkIDs", "tagged_networkconf_ids", fields.String, "", true, true, false, "")
-			}
 		}
 
 		if err := resource.applyOverrides(); err != nil {
@@ -1294,116 +1149,14 @@ func (r *ResourceInfo) IsV2() bool {
 	return isV2(r.StructName, w)
 }
 
-// handWrittenCRUD names the CRUD methods whose exported form the
-// hand-written client owns, because what this SDK publishes for them is not
-// the generic shape. The generator never publishes those names. The value
-// says whether the hand-written method calls the generated implementation,
-// which is then emitted unexported, or issues its own request, in which case
-// the generator emits nothing for that verb.
-var handWrittenCRUD = map[string]map[string]bool{
-	"Client": {
-		"List": true, // publishes the list endpoint's query pass-through
-		// A client is forgotten through stamgr (DeleteClientByMAC); no REST
-		// delete of a client object is published.
-		"Delete": false,
-	},
-	"ContentFiltering": {
-		"List": true, // publishes the list endpoint's query pass-through
-	},
-	"Device": {
-		// The device read endpoint is keyed by MAC, so the published
-		// GetDevice filters the list by id and the generated by-MAC read
-		// stays internal (GetDeviceByMAC, rereadDevice, UpdateDevice).
-		"Get": true,
-		// UpdateDevice writes only the difference from the stored object.
-		"Update": false,
-	},
-	"Nat": {
-		"List": true, // publishes the list endpoint's query pass-through
-	},
-	"Network": {
-		"List": true, // published with a parameter the implementation ignores
-		// DeleteNetwork sends the network name in the request body.
-		"Delete": false,
-	},
-	"NetworkMembersGroup": {
-		// Published as ListNetworkMembersGroups, reads the per-id path
-		// instead of filtering the list, clears the id on create, and
-		// deletes with no request body.
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-	"Site": {
-		// Not a REST object: read via api/self/sites, written via the
-		// sitemgr command. None of the generic CRUD shapes apply.
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-	"WireGuardPeer": {
-		// The controller exposes only batch create/update/delete; there is
-		// no per-peer endpoint at all, so every verb stays hand-written.
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-	"DeviceTag": {
-		// The only published verbs are ListDeviceTags and the
-		// device-tag-assignment command; no single-tag get/create/update/
-		// delete has ever been measured, so none of the generic CRUD
-		// shapes are emitted for it.
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-	"GlobalConfigNetwork": {
-		// One object per site at one path, read with GET and replaced with
-		// PUT (the controller's route declarations): no list, no id, and
-		// no create or delete. See global_config_network.go.
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-	"SiteHealth": {
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-	"ClientInfo": {
-		// Three different read endpoints (clients/active, clients/local/
-		// {mac}, clients/history), each with its own fixed query
-		// parameters -- none of the generic CRUD shapes fit, and there is
-		// no create, update or delete at all. ListClientInfo, GetClientInfo
-		// and ListClientHistory stay entirely hand-written.
-		"List":   false,
-		"Get":    false,
-		"Create": false,
-		"Update": false,
-		"Delete": false,
-	},
-}
-
 // Exports reports whether the generator publishes the exported form of a CRUD
 // verb, rather than leaving that name to the hand-written client.
 func (r *ResourceInfo) Exports(verb string) bool {
 	if verb == "Update" && r.PatchOnly() {
 		return false
 	}
-	_, handWritten := handWrittenCRUD[r.StructName][verb]
-	return !handWritten
+	o, v := resourceOverrides()[r.StructName], strings.ToLower(verb)
+	return !slices.Contains(o.Wrapped, v) && !slices.Contains(o.HandWritten, v)
 }
 
 // PatchOnly reports overrides/fields.toml's patch_only.
@@ -1414,7 +1167,23 @@ func (r *ResourceInfo) PatchOnly() bool {
 // Emits reports whether the generator emits the verb at all: a hand-written
 // method that issues its own request needs no generated implementation.
 func (r *ResourceInfo) Emits(verb string) bool {
-	return r.Exports(verb) || handWrittenCRUD[r.StructName][verb]
+	return r.Exports(verb) || slices.Contains(resourceOverrides()[r.StructName].Wrapped, strings.ToLower(verb))
+}
+
+// Singleton reports overrides/fields.toml's singleton.
+func (r *ResourceInfo) Singleton() bool { return resourceOverrides()[r.StructName].Singleton }
+
+// StatPath reports overrides/fields.toml's stat_path.
+func (r *ResourceInfo) StatPath() bool { return resourceOverrides()[r.StructName].StatPath }
+
+// Reread is the method that reads an object back after a masked write, when
+// GetX cannot.
+func (r *ResourceInfo) Reread() string { return resourceOverrides()[r.StructName].Reread }
+
+// UpdateFields reports whether UpdateXFields is generated.
+func (r *ResourceInfo) UpdateFields() bool {
+	u := resourceOverrides()[r.StructName].UpdateFields
+	return !r.PatchOnly() && (u == nil || *u)
 }
 
 // Method is the name the generator emits for a CRUD verb.
@@ -1435,6 +1204,10 @@ func (r *ResourceInfo) CleanStructName() string {
 func (r *ResourceInfo) fieldInfoFromValidation(name string, validation any) (*FieldInfo, error) {
 	fieldName := strcase.ToCamel(name)
 	fieldName = cleanName(fieldName, fieldReps)
+	// A Go identifier cannot start with the digit of the 6E band.
+	if band, ok := strings.CutPrefix(fieldName, "6E"); ok {
+		fieldName = "SixE" + band
+	}
 
 	var fieldInfo *FieldInfo
 

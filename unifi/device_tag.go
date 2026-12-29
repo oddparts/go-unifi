@@ -13,7 +13,7 @@ import (
 // The only published verbs are List, below, and the assignment command;
 // no single-tag get, create, update or delete has ever been measured
 // against a live controller, so the generator emits none of them either
-// (see handWrittenCRUD in cmd/fields/main.go) -- including the usual
+// (see overrides/fields.toml) -- including the usual
 // generated masked-update helper, which would otherwise guess at an
 // unmeasured per-tag endpoint.
 

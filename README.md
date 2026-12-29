@@ -1,6 +1,35 @@
 # Unifi Go SDK [![Go Reference](https://pkg.go.dev/badge/oddparts.dev/go-unifi.svg)](https://pkg.go.dev/oddparts.dev/go-unifi)
 
-Built primarily for my [Terraform provider for Unifi](https://github.com/ubiquiti-community/terraform-provider-unifi).
+A Go client for the UniFi Network controller. It speaks the API that the UniFi
+UI itself uses, so a program can read and change networks, WiFi, firewall
+rules, VPNs, devices and settings.
+
+It is for Go programs that automate or test a controller. The
+[oddparts/unifi provider](https://github.com/oddparts/terraform-provider-unifi)
+and [ubitofu](https://github.com/oddparts/ubitofu) are built on it.
+[oddparts.dev/unifi](https://oddparts.dev/unifi) shows how they fit together.
+
+Ubiquiti does not document this API and changes it between releases.
+`unifi.FloorVersion` and `unifi.UnifiVersion` name the oldest and newest
+UniFi Network releases your copy serves.
+
+## Why this fork exists
+
+go-unifi began as a fork of
+[ubiquiti-community/go-unifi](https://github.com/ubiquiti-community/go-unifi).
+We keep our own because our tools need more from the client than its types:
+
+- `Patch` methods write only the fields you set, zero values included. The
+  controller keeps the rest.
+- Fields you read are pointers, so a setting the controller did not report is
+  not mistaken for `false` or `0`.
+- Package `meta` says how the controller treats each field: accepted values,
+  secrets, and what happens when you leave it out or clear it.
+- The code is generated from one exact controller release, pinned by checksum.
+- It needs only the standard library.
+
+[Upgrading](docs/upgrading.md) lists what to change if you come from
+v1.118 or from the old module path.
 
 ## Installation
 

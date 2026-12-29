@@ -1002,7 +1002,7 @@ var Resources = []ResourceMeta{
 				{Wire: "template_id", GoName: "TemplateID", Type: "string"},
 			}},
 			{Wire: "connection_state_type", GoName: "ConnectionStateType", Type: "string", Constraint: &Constraint{Pattern: "ALL|CUSTOM|RESPOND_ONLY", Values: []string{"ALL", "CUSTOM", "RESPOND_ONLY"}}, Measured: []Measured{{Releases: 3, Enum: &Enum{Accepted: [][2]string{{"ALL", "ALL"}, {"CUSTOM", "CUSTOM"}, {"RESPOND_ONLY", "RESPOND_ONLY"}}}}}},
-			{Wire: "connection_states", GoName: "ConnectionStates", Type: "array<string>", Constraint: &Constraint{Pattern: "ESTABLISHED|INVALID|NEW|RELATED", Values: []string{"ESTABLISHED", "INVALID", "NEW", "RELATED"}}, Measured: []Measured{{Releases: 3, Enum: &Enum{Accepted: [][2]string{{"ESTABLISHED", "ESTABLISHED"}, {"INVALID", "INVALID"}, {"NEW", "NEW"}, {"RELATED", "RELATED"}}}}}},
+			{Wire: "connection_states", GoName: "ConnectionStates", Type: "array<string>", AlwaysArrayOnCreate: true, Constraint: &Constraint{Pattern: "ESTABLISHED|INVALID|NEW|RELATED", Values: []string{"ESTABLISHED", "INVALID", "NEW", "RELATED"}}, Measured: []Measured{{Releases: 3, Enum: &Enum{Accepted: [][2]string{{"ESTABLISHED", "ESTABLISHED"}, {"INVALID", "INVALID"}, {"NEW", "NEW"}, {"RELATED", "RELATED"}}}}}},
 			{Wire: "create_allow_respond", GoName: "CreateAllowRespond", Type: "bool"},
 			{Wire: "description", GoName: "Description", Type: "string", Measured: []Measured{{Releases: 3, Written: "unmeasured: the listing answers HTTP 500, not JSON since a create answered HTTP 500"}}},
 			{Wire: "destination", GoName: "Destination", Type: "object", Struct: "FirewallPolicyDestination", Pointer: true, Fields: []FieldMeta{

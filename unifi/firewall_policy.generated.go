@@ -66,9 +66,11 @@ func (src FirewallPolicy) MarshalJSON() ([]byte, error) {
 	type Alias FirewallPolicy
 	return json.Marshal(&struct {
 		ReportFlowSupported *struct{} `json:"report_flow_supported,omitempty"`
+		ConnectionStates    []string  `json:"connection_states"`
 		*Alias
 	}{
-		Alias: (*Alias)(&src),
+		ConnectionStates: emptyIfNil(src.ConnectionStates),
+		Alias:            (*Alias)(&src),
 	})
 }
 

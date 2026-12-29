@@ -792,6 +792,7 @@ pointer = true
 # measured write here has sent; keep it.
 [FirewallPolicy.field.connection_states]
 omitempty = false
+nil_as_empty = true
 
 # Network 11.0.104 reports both on every policy. 10.6.109's policies carry
 # neither, and its write DTO has not been measured against

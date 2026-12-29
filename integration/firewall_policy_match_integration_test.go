@@ -56,10 +56,11 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.Regions, []string{"US"}) },
 		},
 		{
+			// 65538 is "BitTorrent Series" in the controller's list; it refuses an id it does not know.
 			"application", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
-				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.AppIDs = "APP", []int64{65536} })
+				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.AppIDs = "APP", []int64{65538} })
 			},
-			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.AppIDs, []int64{65536}) },
+			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.AppIDs, []int64{65538}) },
 		},
 		{
 			"application-category", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
@@ -87,7 +88,9 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 		},
 		{
 			"mac", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
-				return source(func(s *FirewallPolicySource) { s.MatchingTarget, s.MACs = "MAC", []string{mac} })
+				return source(func(s *FirewallPolicySource) {
+					s.MatchingTarget, s.MatchingTargetType, s.MACs = "MAC", "SPECIFIC", []string{mac}
+				})
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Source.MACs, []string{mac}) },
 		},

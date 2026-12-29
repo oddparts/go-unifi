@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -168,4 +169,29 @@ func (c *ApiClient) UpdateSiteFields(ctx context.Context, d *Site, fields ...str
 	}
 
 	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: d.Name}
+}
+
+// PatchSite writes the description set in p, all that the update-site command
+// takes; site is the site's name. An empty patch only reads.
+func (c *ApiClient) PatchSite(ctx context.Context, site string, p *SitePatch) (*Site, error) {
+	if p.Description.IsZero() {
+		return c.GetSiteByName(ctx, site)
+	}
+	desc, ok := p.Description.Get()
+	if !ok {
+		return nil, errors.New("update-site sets a description, so Null() and Delete() cannot be used here")
+	}
+	if site == "" {
+		return nil, errors.New("a site patch needs the site name: it is the address of the update-site command")
+	}
+	sites, err := c.UpdateSite(ctx, site, desc)
+	if err != nil {
+		return nil, err
+	}
+	for i := range sites {
+		if sites[i].Name == site {
+			return &sites[i], nil
+		}
+	}
+	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: site}
 }

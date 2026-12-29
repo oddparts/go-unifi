@@ -30,3 +30,8 @@ func (dst *Site) UnmarshalJSON(b []byte) error {
 
 	return nil
 }
+
+// SitePatch is a partial write of Site: unset fields are not sent.
+type SitePatch struct {
+	Description Opt[string] `json:"desc,omitzero"`
+}

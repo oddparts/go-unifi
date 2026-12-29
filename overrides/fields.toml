@@ -817,6 +817,9 @@ readonly = true
 # schema carries just the two fields the hand-written client already
 # published; _id keeps the envelope default and the rest of the envelope
 # (site_id, attr_*) does not apply to a self/sites entry.
+[Site]
+patch = "type"
+
 [Site.field.site_id]
 remove = true
 
@@ -832,8 +835,10 @@ remove = true
 [Site.field.attr_no_edit]
 remove = true
 
+# update-site is addressed by the site's name and cannot change it.
 [Site.field.name]
 omitempty = false
+patch = false
 
 # Pin the Go name the hand-written type established; cleanName would
 # otherwise render desc as Desc.

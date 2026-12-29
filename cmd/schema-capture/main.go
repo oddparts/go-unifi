@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/capturelock"
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 type captureConfig struct {
@@ -177,19 +178,6 @@ func inspectWithFields(moduleRoot string) inspectorFunc {
 	}
 }
 
-func findModuleRoot(dir string) string {
-	for {
-		if stat, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil && stat.Mode().IsRegular() {
-			return dir
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return ""
-		}
-		dir = parent
-	}
-}
-
 // fail reports an operator-facing error and exits. Every one of these was
 // panic(err), which printed a Go stack trace rooted in main.go for conditions
 // like "you did not pass -media-type". The trace names the tool's internals
@@ -273,7 +261,7 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	moduleRoot := findModuleRoot(wd)
+	moduleRoot := fields.ModuleRootFrom(wd)
 	if moduleRoot == "" {
 		fail(errors.New("unable to locate module root: run this from inside the repository"))
 	}

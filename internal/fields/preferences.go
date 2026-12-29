@@ -163,8 +163,8 @@ func preferencesFrom(a behavior.Artifact, path string) (map[string]map[string]Pr
 	return out, nil
 }
 
-// ModuleRoot walks up from the working directory to the enclosing go.mod,
-// returning "" when there is none.
+// ModuleRoot walks up from the working directory to the repository's root
+// module, returning "" when there is none.
 func ModuleRoot() string {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -173,7 +173,8 @@ func ModuleRoot() string {
 	return ModuleRootFrom(dir)
 }
 
-// ModuleRootFrom walks up from dir to the enclosing go.mod.
+// ModuleRootFrom walks up from dir to the go.mod that sits beside schemas/,
+// passing over the go.mod of a nested module.
 func ModuleRootFrom(dir string) string {
 	if dir == "" {
 		return ""
@@ -181,7 +182,9 @@ func ModuleRootFrom(dir string) string {
 	dir = filepath.Clean(dir)
 	for {
 		if fi, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil && !fi.IsDir() {
-			return dir
+			if fi, err := os.Stat(filepath.Join(dir, "schemas")); err == nil && fi.IsDir() {
+				return dir
+			}
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {

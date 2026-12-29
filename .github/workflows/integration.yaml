@@ -82,9 +82,9 @@ jobs:
   # lanes are balanced by their total measured_minutes plus
   # other_measured_minutes:
   #
-  #   network-1, seeded-3, seeded-2                                  244m
-  #   seeded-1, uos-1, network-2, network-applicability              246m
-  #   uos-3, uos-2, network-3, seeded-applicability                  246m
+  #   network-1, network-2, seeded-2, seeded-applicability           92m
+  #   seeded-1, uos-1                                                88m
+  #   uos-3, uos-2, network-3, seeded-3, network-applicability       92m
   #
   # TestShardsCoverEveryIntegrationTestOnce reads every leg, and
   # TestIntegrationLanes fails when there are more than three lanes, a leg
@@ -130,6 +130,9 @@ jobs:
       # took 8m on network and 24m on uos-seeded, so each harness runs them
       # on one leg.
       #
+      # The leg figures are from the sweeps since its harness began sharing
+      # one controller. UniFi OS Server has had one such sweep so far.
+      #
       # unifi_skip is the leg's -skip pattern. Every other leg skips the
       # TestIntegrationApplicability* sweeps, which run on legs of their
       # own: on network, which records the floor, and on uos-seeded, which
@@ -142,11 +145,11 @@ jobs:
             shard: '1'
             unifi_run: ^TestIntegration[A-M]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 83
-            unifi_timeout: 125m
+            measured_minutes: 18
+            unifi_timeout: 105m
             with_other: true
-            other_measured_minutes: 16
-            job_minutes: 164
+            other_measured_minutes: 15
+            job_minutes: 143
     steps: &leg-steps
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -361,7 +364,7 @@ jobs:
         run: git diff -- schemas/behavior.json schemas/behavior.floor.json
 
   seeded-3:
-    needs: network-1
+    needs: network-3
     # !cancelled() so a red leg does not skip the legs after it in its
     # lane. The rest is network-1's CI guard.
     if: >-
@@ -378,14 +381,14 @@ jobs:
             shard: '3'
             unifi_run: ^TestIntegration[S-Z]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 83
-            unifi_timeout: 125m
+            measured_minutes: 39
+            unifi_timeout: 105m
             with_other: false
-            job_minutes: 140
+            job_minutes: 120
     steps: *leg-steps
 
   seeded-2:
-    needs: seeded-3
+    needs: network-2
     if: >-
       ${{ !cancelled() && (github.server_url == 'https://github.com' ||
       github.event_name != 'pull_request') }}
@@ -400,7 +403,7 @@ jobs:
             shard: '2'
             unifi_run: ^TestIntegration[G-R]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 62
+            measured_minutes: 28
             unifi_timeout: 105m
             with_other: false
             job_minutes: 120
@@ -419,11 +422,11 @@ jobs:
             shard: '1'
             unifi_run: ^TestIntegration[A-F]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 87
-            unifi_timeout: 135m
+            measured_minutes: 33
+            unifi_timeout: 105m
             with_other: true
-            other_measured_minutes: 16
-            job_minutes: 174
+            other_measured_minutes: 31
+            job_minutes: 167
     steps: *leg-steps
 
   uos-1:
@@ -442,15 +445,15 @@ jobs:
             shard: '1'
             unifi_run: ^TestIntegration[A-M]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 86
-            unifi_timeout: 130m
+            measured_minutes: 14
+            unifi_timeout: 105m
             with_other: true
-            other_measured_minutes: 16
-            job_minutes: 169
+            other_measured_minutes: 10
+            job_minutes: 135
     steps: *leg-steps
 
   network-2:
-    needs: uos-1
+    needs: network-1
     if: >-
       ${{ !cancelled() && (github.server_url == 'https://github.com' ||
       github.event_name != 'pull_request') }}
@@ -465,14 +468,14 @@ jobs:
             shard: '2'
             unifi_run: ^TestIntegration[N-R]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 33
+            measured_minutes: 7
             unifi_timeout: 105m
             with_other: false
             job_minutes: 120
     steps: *leg-steps
 
   network-applicability:
-    needs: network-2
+    needs: seeded-3
     if: >-
       ${{ !cancelled() && inputs.record && (github.server_url == 'https://github.com' ||
       github.event_name != 'pull_request') }}
@@ -506,10 +509,10 @@ jobs:
             shard: '3'
             unifi_run: ^TestIntegration[P-Z]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 92
-            unifi_timeout: 140m
+            measured_minutes: 24
+            unifi_timeout: 105m
             with_other: false
-            job_minutes: 155
+            job_minutes: 120
     steps: *leg-steps
 
   uos-2:
@@ -528,10 +531,10 @@ jobs:
             shard: '2'
             unifi_run: ^TestIntegration[N-O]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 78
-            unifi_timeout: 120m
+            measured_minutes: 6
+            unifi_timeout: 105m
             with_other: false
-            job_minutes: 135
+            job_minutes: 120
     steps: *leg-steps
 
   network-3:
@@ -550,14 +553,14 @@ jobs:
             shard: '3'
             unifi_run: ^TestIntegration[S-Z]
             unifi_skip: ^TestIntegrationApplicability
-            measured_minutes: 52
+            measured_minutes: 15
             unifi_timeout: 105m
             with_other: false
             job_minutes: 120
     steps: *leg-steps
 
   seeded-applicability:
-    needs: network-3
+    needs: seeded-2
     if: >-
       ${{ !cancelled() && inputs.record && (github.server_url == 'https://github.com' ||
       github.event_name != 'pull_request') }}

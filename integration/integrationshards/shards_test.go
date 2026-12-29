@@ -131,7 +131,7 @@ func TestShardsCoverEveryIntegrationTestOnce(t *testing.T) {
 }
 
 // maxLanes caps how many legs run at once. Each leg holds one of the CI
-// runners' shared Docker builders for one to two and a half hours.
+// runners' shared Docker builders for its whole run.
 const maxLanes = 3
 
 // workflow is the part of integration.yaml the guards read.

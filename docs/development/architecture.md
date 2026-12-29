@@ -18,6 +18,7 @@ schemas/capture.lock.json — artifact digest, extracted-schema digests,
         │  go generate ./...  (cmd/fields, then cmd/wirecontract; offline)
         ▼
 unifi/*.generated.go
+meta/meta.generated.go — the same facts as plain Go data
 wirecontract/wire_contract.json — the published wire contract
 schemas/GENERATED_SHA256 — digest of everything generated
 ```

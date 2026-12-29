@@ -26,7 +26,8 @@ Do not edit `VERSION`, `SOURCE`, or `ARTIFACT`. Generation rewrites them from
 the lock.
 
 `GENERATED_SHA256` covers generated Go, the lock, the three compatibility
-projections, and `wirecontract/wire_contract.json`. It does not hash itself.
+projections, `meta/meta.generated.go`, and
+`wirecontract/wire_contract.json`. It does not hash itself.
 
 ## What the input digest covers
 

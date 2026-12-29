@@ -201,27 +201,33 @@ var FieldConstraints = map[string]map[string]FieldConstraint{
 			currentType = e.TypeName
 		}
 
-		fmt.Fprintf(buf, "\t\t%q: {Pattern: %q", e.JSONName, e.Pattern)
-		switch e.FieldType {
-		case fields.Int:
-			if vs := enumInt64Values(e.Pattern); vs != nil {
-				fmt.Fprintf(buf, ", Int64Values: []int64{%s}", int64List(vs))
-			} else if b := rangeCache[e.Pattern]; b.ok {
-				fmt.Fprintf(buf, ", Min: %d, Max: %d, HasBounds: true", b.low, b.high)
-			}
-		default:
-			if vs := enumValues(e.Pattern); vs != nil {
-				fmt.Fprintf(buf, ", Values: []string{%s}", quotedList(vs))
-			} else if low, high, ok := lengthBounds(e.Pattern); ok {
-				fmt.Fprintf(buf, ", MinLength: %d, MaxLength: %d, HasLength: true", low, high)
-			}
-		}
-		buf.WriteString("},\n")
+		fmt.Fprintf(buf, "\t\t%q: {%s},\n", e.JSONName, constraintBody(e, rangeCache))
 	}
 	if currentType != "" {
 		buf.WriteString("\t},\n")
 	}
 	buf.WriteString("}\n")
+}
+
+// constraintBody renders e's rule as the fields of a constraint literal. It
+// takes numeric bounds from rangeCache.
+func constraintBody(e validationEntry, rangeCache map[string]bounds) string {
+	body := fmt.Sprintf("Pattern: %q", e.Pattern)
+	switch e.FieldType {
+	case fields.Int:
+		if vs := enumInt64Values(e.Pattern); vs != nil {
+			body += fmt.Sprintf(", Int64Values: []int64{%s}", int64List(vs))
+		} else if b := rangeCache[e.Pattern]; b.ok {
+			body += fmt.Sprintf(", Min: %d, Max: %d, HasBounds: true", b.low, b.high)
+		}
+	default:
+		if vs := enumValues(e.Pattern); vs != nil {
+			body += fmt.Sprintf(", Values: []string{%s}", quotedList(vs))
+		} else if low, high, ok := lengthBounds(e.Pattern); ok {
+			body += fmt.Sprintf(", MinLength: %d, MaxLength: %d, HasLength: true", low, high)
+		}
+	}
+	return body
 }
 
 // quotedList renders vs as Go source: `"a", "b"`.

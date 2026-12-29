@@ -42,6 +42,10 @@ extend.
 | Each resource's collection name and envelope fields | the definition each type is generated from, and the envelope the generator adds | `ResourceCollections`, `EnvelopeFields`, and `collection` and `envelope` in the wire contract |
 | What the client puts on the wire, per type and field | the generated types and the behaviour artifacts | `wirecontract/wire_contract.json` |
 
+Package `meta` gathers the fields, rules and per-release measurements above
+into `meta.Resources`, and `meta.QuirksFor(version)` states what differs
+between controller majors and matters at run time. `unifi` does not import it.
+
 The SDK serves two releases at once: a floor (`schemas/FLOOR_VERSION`) and
 the current capture (`schemas/VERSION`). Each has its own lock and its own
 behaviour artifact. `BehaviorFor(version)` returns the behaviour measured on

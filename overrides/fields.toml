@@ -21,7 +21,8 @@
 # too and emits a patch type for its element, for a write by element.
 #
 # Network alone takes common_fields, [[Network.purpose]] lists, synthetic wire
-# keys, and the field flags clearable, drop_empty and always_array.
+# keys, and the field flags clearable, drop_empty, always_array and
+# create_default (published by meta only).
 #
 # Preference ownership is not overridden here: every auto|manual measurement
 # lives in the ownership and uos_pins sections of schemas/behavior.json,
@@ -1333,3 +1334,19 @@ unmarshal_func = "identityTypesNumber"
 unmarshal_type = "json.RawMessage"
 unmarshal_func = "dynamicDNSOptionsFromRaw"
 unmarshal_whole = true
+
+# What a create computes when unset (unifi/network_create.go), for meta.
+[Network.field.purpose]
+create_default = true
+
+[Network.field.dhcpd_start]
+create_default = true
+
+[Network.field.dhcpd_stop]
+create_default = true
+
+[Network.field.vlan_enabled]
+create_default = true
+
+[Network.field.networkgroup]
+create_default = true

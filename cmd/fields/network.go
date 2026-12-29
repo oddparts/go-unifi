@@ -68,6 +68,7 @@ func (f *FieldInfo) setNetworkFlags(o fieldOverride) {
 	f.Clearable = f.Clearable || o.Clearable
 	f.DropEmpty = f.DropEmpty || o.DropEmpty
 	f.AlwaysArray = f.AlwaysArray || o.AlwaysArray
+	f.CreateDefault = f.CreateDefault || o.CreateDefault
 }
 
 // Network is nil for every resource but Network.

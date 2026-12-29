@@ -48,6 +48,9 @@ type fieldOverride struct {
 	Clearable   bool `toml:"clearable"`
 	DropEmpty   bool `toml:"drop_empty"`
 	AlwaysArray bool `toml:"always_array"`
+	// CreateDefault marks a field a create computes when it is left unset.
+	// Only meta publishes it.
+	CreateDefault bool `toml:"create_default"`
 }
 
 // resourceOverride is one [Resource] table from overrides/fields.toml.

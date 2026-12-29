@@ -19,6 +19,7 @@ var requiredOutputs = []string{
 	"schemas/SOURCE",
 	"schemas/VERSION",
 	"schemas/capture.lock.json",
+	"meta/meta.generated.go",
 	"wirecontract/wire_contract.json",
 }
 

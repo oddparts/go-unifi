@@ -26,6 +26,7 @@ func completeFixture(t *testing.T) string {
 		"schemas/VERSION":                 "10.4.57\n",
 		"schemas/SOURCE":                  "source\n",
 		"schemas/ARTIFACT":                "artifact\n",
+		"meta/meta.generated.go":          "package meta\n",
 		"wirecontract/wire_contract.json": "{}\n",
 		"unifi/a.generated.go":            "package unifi\n",
 		"unifi/settings/b.generated.go":   "package settings\n",
@@ -61,6 +62,12 @@ func TestOutputDigestCoversGeneratedOutputOnly(t *testing.T) {
 	writeFixture(t, root, "unifi/settings/b.generated.go", "package settings\n// drift\n")
 	if after := digest(t, root); after == before {
 		t.Fatal("a nested generated file changed without moving the digest")
+	}
+
+	before = digest(t, root)
+	writeFixture(t, root, "meta/meta.generated.go", "package meta\n// drift\n")
+	if after := digest(t, root); after == before {
+		t.Fatal("the generated metadata changed without moving the digest")
 	}
 }
 

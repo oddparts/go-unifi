@@ -176,6 +176,7 @@ type FieldInfo struct {
 	NoPatch, KeyedPatch bool
 	// How a Network field is sent; see fieldOverride.
 	Clearable, DropEmpty, AlwaysArray bool
+	CreateDefault                     bool
 }
 
 // HasReadOnly reports whether any of the type's fields is read-only, i.e.
@@ -783,6 +784,7 @@ func main() {
 	// resource the schema no longer defines is reported rather than emitted
 	// against nothing.
 	generatedResources := map[string]bool{}
+	resourceInfos := map[string]*ResourceInfo{}
 	unifiResources := map[string]resourceIndexEntry{}
 
 	// Schema validation patterns, accumulated across every resource and
@@ -1058,6 +1060,7 @@ func main() {
 			panic(err)
 		}
 		generatedResources[resource.StructName] = true
+		resourceInfos[resource.StructName] = resource
 		// A settings document's envelope is BaseSetting, which the settings
 		// package declares by hand, so only unifi resources are indexed.
 		if !resource.IsSetting() {
@@ -1237,6 +1240,20 @@ const (
 			strings.Join(orphans, ", "),
 		))
 	}
+
+	// Last, because it reads the types the run has just written.
+	metaGo, err := generateMeta(moduleRoot, metaInput{
+		resources:  resourceInfos,
+		index:      unifiResources,
+		validation: map[string][]validationEntry{"unifi": unifiValidation, "unifi/settings": settingsValidation},
+		lifecycles: lifecycleTable,
+		sensitive:  sensitive,
+		releases:   releaseBehaviors,
+	})
+	if err != nil {
+		panic(err)
+	}
+	writeGenerated(filepath.Join(moduleRoot, "meta", "meta.generated.go"), metaGo)
 
 	// A successful run leaves the tree consistent, so an input edit is
 	// committed together with its regenerate and nothing else.

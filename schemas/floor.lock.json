@@ -17,10 +17,10 @@
     "generator_inputs_sha256": "548b656b9ee927398768bc73748679e0c05e87543ee94503ed59c6e5bd6d1a0d"
   },
   "snapshots": {
-    "structural_sha256": "13ae5a0aa5d9b52736b53c881ef913c0dd50fec24b4e5e9365a79e3a6cdf87ff",
+    "structural_sha256": "90f348f9279e7d69addf5df485639a0360d8f7d8a63bc177cb063da017a8b250",
     "sensitivity_sha256": "7cbf064aadf45fc601ed52bffcfb88e657d64460f35c1bb9719858cdee44434c",
     "field_documents": {
-      ".extracted": "8501c8618864a29c74c9ea14ec91d014d31b1a7fabe392f79225fa99f13136b4",
+      ".extracted": "1e886ba80f53ed6a8132d0675cadf88e215b103636f96547e05d46dd60f8983e",
       "Account.json": "7f661922852b06d5662a0a49197851b865c87f42646475f0c4227262202719bb",
       "ApGroups.json": "868a7093921da983dcf92eaa18340f37b79689926ece3047dcfd8335aa2f8938",
       "AuthenticationRequest.json": "5bff8bbbc83744a67af12a9f985251b80991b7b029d8362bfc9edfec9570613f",
@@ -52,6 +52,7 @@
       "OSPFRouter.json": "e3419f9fcfa36a38703b1e93749819334eb0a26bcff391634ef26d1e7b98d056",
       "PortConf.json": "d364f56926adc71c9c3c4b7509e0555ac8f9acaae0b86b1e706abefb291b8fab",
       "PortForward.json": "750f41373e7478a270f8bd8dfe94ec82cd8c7d918e99ac868928dbffecf1967a",
+      "QOSRule.json": "a64b72a4c0ae122be0b31069f3d5e98fc9c81047e96421a7c656d929f8ffad21",
       "RadiusProfile.json": "f842c1a3fcca3dbcce1a796edafc31644a869e730d8c63e1e9684008ca106e4d",
       "Routing.json": "26210d0d626aa8e9ea7ac5a6a242cb1654a319eac8f404cc42ab5b20a756c33f",
       "ScheduleTask.json": "b71aadf402609467e8abbb798d1f019c69d51f2e5ed24baa59770a3826053f45",
@@ -125,6 +126,8 @@
       "v2/Nat.enum-candidates.json": "d2677b383426c559fa81e4f1101f539d4feca0f8b11033a0c4db9cc309361319",
       "v2/NetworkMembersGroup.enum-candidates.json": "88d437ee35e8aff08f53c44ba1f4cfb0c8770c006d7c6c4943de05822f8cdb8f",
       "v2/OSPFRouter.enum-candidates.json": "1cc7410c9aff14b4801f9dd78bacec7e668405e9ff5dabf978f3659b3e061d77",
+      "v2/QOSRule.branches.json": "9f78c21023d137872352930495a2445547c809c7504df72c4077120071b23785",
+      "v2/QOSRule.enum-candidates.json": "e69df2efadbc7f2e1f0f70a5c88f0eeac8702bb77c5e4dd3bae84bb325158908",
       "v2/TrafficRoute.enum-candidates.json": "8c0addbab7d53ed3919ccc74a505eb0f74da137db98129d507179345f05802a1"
     }
   },

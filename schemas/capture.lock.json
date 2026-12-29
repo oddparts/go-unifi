@@ -15,13 +15,13 @@
   },
   "inputs": {
     "extraction_rules_sha256": "cde72ab3aa969829456f3efda452d6809c48bdf44b268ba014e57ffc10af6472",
-    "generator_inputs_sha256": "12a95dd1b5123ec7be1957122a8ea3070c1287b537fb4cb102b6c117b21d095f"
+    "generator_inputs_sha256": "8ba61b3ff63f4ea56c4765fc6298655317a3dc0114fb66c2ffc9e462837dc9b3"
   },
   "snapshots": {
-    "structural_sha256": "45c0306a069f5e39e68bd049aa164feb58fdc51698f7ca214af754cdfa1bd3bf",
+    "structural_sha256": "22506d2d7944b0afe0329a7229d6f91ec9bea2e98b5d56f2ee3a3493ddcacced",
     "sensitivity_sha256": "a597a749502e10c515a4e49a1b37d6f2b3e342eebe90ce1bc42c18f2588e049d",
     "field_documents": {
-      ".extracted": "8eaab5e964d58d9a13204b5fc50bd2496fedd291397d6f63e33cbb2bd9cfc47d",
+      ".extracted": "1383ca9088523076571aed08d0fd4f062d9e105b24399a0c53bd3e82ba2d91d6",
       "Account.json": "7f661922852b06d5662a0a49197851b865c87f42646475f0c4227262202719bb",
       "ApGroups.json": "868a7093921da983dcf92eaa18340f37b79689926ece3047dcfd8335aa2f8938",
       "AuthenticationRequest.json": "5bff8bbbc83744a67af12a9f985251b80991b7b029d8362bfc9edfec9570613f",
@@ -53,6 +53,7 @@
       "OSPFRouter.json": "e3419f9fcfa36a38703b1e93749819334eb0a26bcff391634ef26d1e7b98d056",
       "PortConf.json": "de2319b6510eca241e0a2987fd41d505c44a828e62543c59b7a81b514b6a4bbe",
       "PortForward.json": "750f41373e7478a270f8bd8dfe94ec82cd8c7d918e99ac868928dbffecf1967a",
+      "QOSRule.json": "0f53dfdec26598fa858df9cdf73fbb11b0c71ad5c8bfa14f3bd238a8051e3f99",
       "RadiusProfile.json": "f842c1a3fcca3dbcce1a796edafc31644a869e730d8c63e1e9684008ca106e4d",
       "Routing.json": "26210d0d626aa8e9ea7ac5a6a242cb1654a319eac8f404cc42ab5b20a756c33f",
       "ScheduleTask.json": "b71aadf402609467e8abbb798d1f019c69d51f2e5ed24baa59770a3826053f45",
@@ -126,6 +127,8 @@
       "v2/Nat.enum-candidates.json": "47b228be196087e507e7b596d32faa30dcda478518dd904463fd73917712452f",
       "v2/NetworkMembersGroup.enum-candidates.json": "88d437ee35e8aff08f53c44ba1f4cfb0c8770c006d7c6c4943de05822f8cdb8f",
       "v2/OSPFRouter.enum-candidates.json": "1cc7410c9aff14b4801f9dd78bacec7e668405e9ff5dabf978f3659b3e061d77",
+      "v2/QOSRule.branches.json": "9f78c21023d137872352930495a2445547c809c7504df72c4077120071b23785",
+      "v2/QOSRule.enum-candidates.json": "a4bb4a2d31cc7b6fc277683273837833a1eb08c18fc24a00a3102ab8e0b4c879",
       "v2/TrafficRoute.enum-candidates.json": "8c0addbab7d53ed3919ccc74a505eb0f74da137db98129d507179345f05802a1",
       "v2/WireGuardPeer.read-only.json": "1c72ccc7d30e3972900d2505a9b440d2850789427fdbf1c18c0339b209d0c31f"
     }

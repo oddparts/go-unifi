@@ -29,6 +29,7 @@ NetworkMembersGroup.json
 OSPFRouter.json
 PortConf.json
 PortForward.json
+QOSRule.json
 RadiusProfile.json
 Routing.json
 ScheduleTask.json

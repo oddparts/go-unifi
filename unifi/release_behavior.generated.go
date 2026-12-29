@@ -453,6 +453,7 @@ var BehaviorByRelease = []ReleaseBehavior{
 			"ClientInfo":     {"type=VPN", "type=WIRED", "type=WIRELESS"},
 			"FirewallPolicy": {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=NETWORK", "destination.matching_target=REGION", "destination.matching_target=WEB", "source.matching_target=ANY", "source.matching_target=CLIENT", "source.matching_target=IID", "source.matching_target=IP", "source.matching_target=MAC", "source.matching_target=NETWORK", "source.matching_target=REGION", "source.matching_target=USER_IDENTITY", "source.matching_target=VPN_USER"},
 			"Network":        {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
+			"QOSRule":        {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB", "source.matching_target=ANY", "source.matching_target=CLIENT", "source.matching_target=NETWORK"},
 		},
 		AppliesWhen: map[string]map[string][]string{
 			"ClientInfo": {
@@ -855,6 +856,23 @@ var BehaviorByRelease = []ReleaseBehavior{
 				"x_uplink_password":                                   {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
 				"x_wan_password":                                      {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
 				"x_wireguard_private_key":                             {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
+			},
+			"QOSRule": {
+				"destination.app_category_ids":     {"destination.matching_target=APP_CATEGORY"},
+				"destination.app_ids":              {"destination.matching_target=APP"},
+				"destination.iid":                  {"destination.matching_target=IID"},
+				"destination.ip_group_id":          {"destination.matching_target=IP"},
+				"destination.ips":                  {"destination.matching_target=IP"},
+				"destination.matching_target_type": {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.port":                 {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.port_group_id":        {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.port_matching_type":   {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.regions":              {"destination.matching_target=REGION"},
+				"destination.web_domains":          {"destination.matching_target=WEB"},
+				"destination.web_group_id":         {"destination.matching_target=WEB"},
+				"destination.web_matching_type":    {"destination.matching_target=WEB"},
+				"source.client_macs":               {"source.matching_target=CLIENT"},
+				"source.network_ids":               {"source.matching_target=NETWORK"},
 			},
 		},
 		ReadOnly: map[string][]string{
@@ -6666,6 +6684,7 @@ var BehaviorByRelease = []ReleaseBehavior{
 			"ClientInfo":     {"type=MATTER_THREAD", "type=TELEPORT", "type=VPN", "type=WIRED", "type=WIRELESS"},
 			"FirewallPolicy": {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=NETWORK", "destination.matching_target=REGION", "destination.matching_target=WEB", "source.matching_target=ANY", "source.matching_target=CLIENT", "source.matching_target=IID", "source.matching_target=IP", "source.matching_target=MAC", "source.matching_target=NETWORK", "source.matching_target=REGION", "source.matching_target=USER_IDENTITY", "source.matching_target=VPN_USER", "source.matching_target=WEB"},
 			"Network":        {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
+			"QOSRule":        {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB", "source.matching_target=ANY", "source.matching_target=CLIENT", "source.matching_target=NETWORK"},
 		},
 		AppliesWhen: map[string]map[string][]string{
 			"ClientInfo": {
@@ -7097,6 +7116,23 @@ var BehaviorByRelease = []ReleaseBehavior{
 				"x_wan_ipip_password":                                 {},
 				"x_wan_password":                                      {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
 				"x_wireguard_private_key":                             {"ipsec_dynamic_routing=true,purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=corporate", "purpose=guest", "purpose=remote-user-vpn,vpn_type=openvpn-server", "purpose=remote-user-vpn,vpn_type=wireguard-server", "purpose=site-vpn,vpn_type=ipsec-vpn", "purpose=vlan-only", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file", "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual", "purpose=wan"},
+			},
+			"QOSRule": {
+				"destination.app_category_ids":     {"destination.matching_target=APP_CATEGORY"},
+				"destination.app_ids":              {"destination.matching_target=APP"},
+				"destination.iid":                  {"destination.matching_target=IID"},
+				"destination.ip_group_id":          {"destination.matching_target=IP"},
+				"destination.ips":                  {"destination.matching_target=IP"},
+				"destination.matching_target_type": {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.port":                 {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.port_group_id":        {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.port_matching_type":   {"destination.matching_target=ANY", "destination.matching_target=APP", "destination.matching_target=APP_CATEGORY", "destination.matching_target=IID", "destination.matching_target=IP", "destination.matching_target=REGION", "destination.matching_target=WEB"},
+				"destination.regions":              {"destination.matching_target=REGION"},
+				"destination.web_domains":          {"destination.matching_target=WEB"},
+				"destination.web_group_id":         {"destination.matching_target=WEB"},
+				"destination.web_matching_type":    {"destination.matching_target=WEB"},
+				"source.client_macs":               {"source.matching_target=CLIENT"},
+				"source.network_ids":               {"source.matching_target=NETWORK"},
 			},
 		},
 		ReadOnly: map[string][]string{

@@ -1,0 +1,83 @@
+//go:build integration
+
+package unifi_test
+
+import (
+	"cmp"
+	"context"
+	"slices"
+	"testing"
+	"time"
+
+	"oddparts.dev/go-unifi/integration/livetest"
+	. "oddparts.dev/go-unifi/unifi"
+)
+
+// TestIntegrationQOSRuleRoundTrip creates, patches, reorders and deletes QoS
+// rules, and fails on any field the controller does not keep.
+func TestIntegrationQOSRuleRoundTrip(t *testing.T) {
+	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
+	api := harnessClient(ctx, t, c)
+	wan := ensureWANNetwork(ctx, t, s, c.Site)
+
+	create := func(name string) *QOSRule {
+		t.Helper()
+		rule, err := api.CreateQOSRule(ctx, c.Site, &QOSRule{
+			Name: name, Enabled: true, Objective: "LIMIT", WANOrVPNNetwork: wan,
+			DownloadLimitKbps: new(int64(10000)), UploadLimitKbps: new(int64(5000)),
+			DownloadBurst: "OFF", UploadBurst: "OFF",
+			Schedule:    &QOSRuleSchedule{Mode: "ALWAYS"},
+			Source:      &QOSRuleSource{MatchingTarget: "ANY"},
+			Destination: &QOSRuleDestination{MatchingTarget: "ANY", PortMatchingType: "ANY"},
+		})
+		if err != nil {
+			t.Fatalf("create %s: %v", name, err)
+		}
+		t.Cleanup(func() { api.DeleteQOSRule(context.WithoutCancel(ctx), c.Site, rule.ID) }) //nolint:errcheck
+		return rule
+	}
+	first, second := create("probe-qos-1"), create("probe-qos-2")
+
+	if _, err := api.PatchQOSRule(ctx, c.Site, first.ID, &QOSRulePatch{DownloadLimitKbps: Set(int64(20000))}); err != nil {
+		t.Fatalf("patch: %v", err)
+	}
+	got, err := api.GetQOSRule(ctx, c.Site, first.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if got.DownloadLimitKbps == nil || *got.DownloadLimitKbps != 20000 || got.Name != "probe-qos-1" ||
+		got.Objective != "LIMIT" || got.Destination == nil || got.Destination.PortMatchingType != "ANY" {
+		t.Errorf("after the patch: %+v", got)
+	}
+
+	if _, err := api.ReorderQOSRules(ctx, c.Site, []string{second.ID, first.ID}); err != nil {
+		t.Fatalf("reorder: %v", err)
+	}
+	rules, err := api.ListQOSRule(ctx, c.Site)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	index := func(r QOSRule) int64 {
+		if r.Index == nil {
+			t.Fatalf("rule %s has no index", r.ID)
+		}
+		return *r.Index
+	}
+	slices.SortFunc(rules, func(a, b QOSRule) int { return cmp.Compare(index(a), index(b)) })
+	var order []string
+	for _, r := range rules {
+		if r.ID == first.ID || r.ID == second.ID {
+			order = append(order, r.ID)
+		}
+	}
+	if !slices.Equal(order, []string{second.ID, first.ID}) {
+		t.Errorf("order by index = %v, want %v", order, []string{second.ID, first.ID})
+	}
+
+	if err := api.DeleteQOSRule(ctx, c.Site, first.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if _, err := api.GetQOSRule(ctx, c.Site, first.ID); err == nil {
+		t.Error("the rule is still readable after a delete")
+	}
+}

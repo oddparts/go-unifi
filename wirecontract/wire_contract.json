@@ -11709,6 +11709,391 @@
         }
       ]
     },
+    "unifi.QOSRule": {
+      "package": "unifi",
+      "go_name": "QOSRule",
+      "generated": true,
+      "schema_resource": "QOSRule",
+      "schema_source": "classes",
+      "api_paths": [
+        "qos-rules"
+      ],
+      "collection": "qosrule",
+      "fields": [
+        {
+          "wire": "_id",
+          "go_name": "ID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "site_id",
+          "go_name": "SiteID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_hidden",
+          "go_name": "Hidden",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_hidden_id",
+          "go_name": "HiddenID",
+          "go_type": "string",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_no_delete",
+          "go_name": "NoDelete",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "attr_no_edit",
+          "go_name": "NoEdit",
+          "go_type": "bool",
+          "omit_empty": true,
+          "envelope": true
+        },
+        {
+          "wire": "cloud_template",
+          "go_name": "CloudTemplate",
+          "go_type": "*QOSRuleCloudTemplate",
+          "omit_empty": true
+        },
+        {
+          "wire": "destination",
+          "go_name": "Destination",
+          "go_type": "*QOSRuleDestination",
+          "omit_empty": true
+        },
+        {
+          "wire": "download_burst",
+          "go_name": "DownloadBurst",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "download_limit_kbps",
+          "go_name": "DownloadLimitKbps",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "enabled",
+          "go_name": "Enabled",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "index",
+          "go_name": "Index",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "name",
+          "go_name": "Name",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "objective",
+          "go_name": "Objective",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "origin_id",
+          "go_name": "OriginID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "origin_type",
+          "go_name": "OriginType",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "predefined",
+          "go_name": "Predefined",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "schedule",
+          "go_name": "Schedule",
+          "go_type": "*QOSRuleSchedule",
+          "omit_empty": true
+        },
+        {
+          "wire": "source",
+          "go_name": "Source",
+          "go_type": "*QOSRuleSource",
+          "omit_empty": true
+        },
+        {
+          "wire": "upload_burst",
+          "go_name": "UploadBurst",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "upload_limit_kbps",
+          "go_name": "UploadLimitKbps",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "wan_or_vpn_network",
+          "go_name": "WANOrVPNNetwork",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.QOSRuleCloudTemplate": {
+      "package": "unifi",
+      "go_name": "QOSRuleCloudTemplate",
+      "generated": true,
+      "schema_resource": "QOSRuleCloudTemplate",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "allow_overrides",
+          "go_name": "AllowOverrides",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "config_id",
+          "go_name": "ConfigID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "detached",
+          "go_name": "Detached",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "orchestration_id",
+          "go_name": "OrchestrationID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "order",
+          "go_name": "Order",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "organization_id",
+          "go_name": "OrganizationID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "revision_id",
+          "go_name": "RevisionID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "template_id",
+          "go_name": "TemplateID",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.QOSRuleDestination": {
+      "package": "unifi",
+      "go_name": "QOSRuleDestination",
+      "generated": true,
+      "schema_resource": "QOSRuleDestination",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "app_category_ids",
+          "go_name": "AppCategoryIDs",
+          "go_type": "[]int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "app_ids",
+          "go_name": "AppIDs",
+          "go_type": "[]int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ip_group_id",
+          "go_name": "IPGroupID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ips",
+          "go_name": "IPs",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "iid",
+          "go_name": "Iid",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "matching_target",
+          "go_name": "MatchingTarget",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "matching_target_type",
+          "go_name": "MatchingTargetType",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "port",
+          "go_name": "Port",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "port_group_id",
+          "go_name": "PortGroupID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "port_matching_type",
+          "go_name": "PortMatchingType",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "regions",
+          "go_name": "Regions",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "web_domains",
+          "go_name": "WebDomains",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "web_group_id",
+          "go_name": "WebGroupID",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "web_matching_type",
+          "go_name": "WebMatchingType",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.QOSRuleSchedule": {
+      "package": "unifi",
+      "go_name": "QOSRuleSchedule",
+      "generated": true,
+      "schema_resource": "QOSRuleSchedule",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "date",
+          "go_name": "Date",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "date_end",
+          "go_name": "DateEnd",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "date_start",
+          "go_name": "DateStart",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "mode",
+          "go_name": "Mode",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "repeat_on_days",
+          "go_name": "RepeatOnDays",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "time_all_day",
+          "go_name": "TimeAllDay",
+          "go_type": "bool",
+          "omit_empty": false
+        },
+        {
+          "wire": "time_range_end",
+          "go_name": "TimeRangeEnd",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "time_range_start",
+          "go_name": "TimeRangeStart",
+          "go_type": "string",
+          "omit_empty": true
+        }
+      ]
+    },
+    "unifi.QOSRuleSource": {
+      "package": "unifi",
+      "go_name": "QOSRuleSource",
+      "generated": true,
+      "schema_resource": "QOSRuleSource",
+      "schema_source": "classes",
+      "fields": [
+        {
+          "wire": "client_macs",
+          "go_name": "ClientMACs",
+          "go_type": "[]string",
+          "omit_empty": true
+        },
+        {
+          "wire": "matching_target",
+          "go_name": "MatchingTarget",
+          "go_type": "string",
+          "omit_empty": true
+        },
+        {
+          "wire": "network_ids",
+          "go_name": "NetworkIDs",
+          "go_type": "[]string",
+          "omit_empty": true
+        }
+      ]
+    },
     "unifi.RADIUSProfile": {
       "package": "unifi",
       "go_name": "RADIUSProfile",

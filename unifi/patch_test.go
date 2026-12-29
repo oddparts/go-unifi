@@ -194,6 +194,7 @@ func TestPatchFieldsMatchTheFullWrite(t *testing.T) {
 		{reflect.TypeFor[WireGuardPeer](), reflect.TypeFor[WireGuardPeerPatch](), []string{"_id", "legacy_id"}},
 		{reflect.TypeFor[BGPConfig](), reflect.TypeFor[BGPConfigPatch](), append([]string{"error", "last_error"}, excluded...)},
 		{reflect.TypeFor[GlobalConfigNetwork](), reflect.TypeFor[GlobalConfigNetworkPatch](), excluded},
+		{reflect.TypeFor[QOSRule](), reflect.TypeFor[QOSRulePatch](), excluded},
 		// Keyed arrays are written by element, the rest are only reported.
 		{reflect.TypeFor[Device](), reflect.TypeFor[DevicePatch](), append([]string{
 			"port_overrides", "radio_table", "mac", "port_table", "adopted", "model", "state", "type", "inform_ip", "ip",

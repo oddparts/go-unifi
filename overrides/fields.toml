@@ -1350,3 +1350,9 @@ create_default = true
 
 [Network.field.networkgroup]
 create_default = true
+
+# QoS rules. New here, so there is no full-object Update to publish.
+[QOSRule]
+path = "qos-rules"
+v2_route = "/api/site/{site}/qos-rules"
+patch_only = true

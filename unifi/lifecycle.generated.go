@@ -82,6 +82,9 @@ var FieldLifecycle = map[string]map[string]Lifecycle{
 		"dot1x_identity_ulp_user_group_ids": {Since: "11.1.61", Until: ""},
 		"dot1x_identity_ulp_user_ids":       {Since: "11.1.61", Until: ""},
 	},
+	"QOSRule": {
+		"cloud_template.order": {Since: "11.1.61", Until: ""},
+	},
 	"SettingGlobalSwitch": {
 		"port_automation_identification_wait_minutes": {Since: "11.1.61", Until: ""},
 	},

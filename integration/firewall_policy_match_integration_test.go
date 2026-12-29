@@ -58,6 +58,17 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.Regions, []string{"US"}) },
 		},
 		{
+			// A source region is traffic arriving from outside, so it starts in the external zone.
+			"source-region", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
+				src, dst := source(func(s *FirewallPolicySource) {
+					s.ZoneID, s.MatchingTarget, s.Regions = new(external), new("REGION"), []string{"US"}
+				})
+				dst.ZoneID = new(internal)
+				return src, dst
+			},
+			func(p *FirewallPolicy) bool { return slices.Equal(p.Source.Regions, []string{"US"}) },
+		},
+		{
 			// 65538 is "BitTorrent Series" in the controller's list; it refuses an id it does not know.
 			"application", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
 				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.AppIDs = new("APP"), []int64{65538} })

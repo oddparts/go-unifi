@@ -1,0 +1,67 @@
+# Upgrading from v1.118
+
+## The module has a new path
+
+`github.com/ubiquiti-community/go-unifi` is now `oddparts.dev/go-unifi`. Change
+every import, then run `go get oddparts.dev/go-unifi@latest` and
+`go mod tidy`. Package names are the same.
+
+## Fields you read are pointers
+
+A string, bool or number on a struct the SDK reads is now a pointer: `*string`,
+`*bool`, `*int64`. nil means the controller did not report the field. A pointer
+to `false`, `0` or `""` means it reported that value. Settings structs follow
+the same rule. Before, both came back as the zero value.
+
+```go
+// before
+if wlan.Enabled { ... }
+wlan := &unifi.WLAN{Name: "guest", Enabled: true}
+
+// now
+if wlan.Enabled != nil && *wlan.Enabled { ... }
+wlan := &unifi.WLAN{Name: new("guest"), Enabled: new(true)}
+```
+
+`unifi.Ptr("guest")` does the same as `new("guest")`.
+
+These stay plain values: the ids and the `attr_` fields, a setting's `Key`,
+`ClientInfo.Id`, `NetworkMembersGroup.ID`, and `Network.Enabled`, which is true
+when the controller leaves it out.
+
+Look out for code that still compiles but means something else:
+
+- `a.Name == b.Name` compares two pointers.
+- `%v` prints an address.
+- Copying a struct shares its values. Assign a new pointer instead of writing
+  through the old one.
+
+`Network.InternetAccessEnabled` used to read as true when it was missing. It is
+nil now, and nil means the network has access.
+
+A list the controller did not report is nil. Some, such as `WLAN.SaeGroups`,
+came back empty.
+
+## Writes send what they sent before
+
+`CreateX`, `UpdateX` and `UpdateSetting` do not tell nil from zero. A field that
+was always sent still goes out as `false`, `0` or `""` when you leave it nil. A
+string or bool that was left out when empty is still left out when you point it
+at `""` or `false`. To change one field, or to clear one, use `PatchX`.
+`UpdateXFields` also sends exactly the fields you name.
+
+What differs:
+
+- `UpdateNetwork` leaves `internet_access_enabled` out when it is nil, so it
+  cannot turn access off by accident. `CreateNetwork` still sends `false`.
+- `UpdateXFields` with a named field left nil sends `""` or `false` for a string
+  or bool, and `null` for an integer. Set the value you mean.
+- `UpdateSetting`, `UpdateSettingFields` and `PatchSetting` replace the struct
+  you pass with the controller's reply. A field the reply leaves out is nil.
+
+`LANCreate` and the other network create types have not changed.
+
+## New
+
+- `LANPatch.Purpose` moves a network between corporate, guest and vlan-only.
+- `PatchSite` changes a site's description.

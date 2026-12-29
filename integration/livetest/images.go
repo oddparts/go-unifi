@@ -7,19 +7,19 @@ import (
 )
 
 // Images from github.com/oddparts/unifi-containers, pinned by digest because the
-// tags are rebuilt in place. Renovate reads the trailing markers.
+// tags are rebuilt in place. Renovate updates every image:tag@digest here.
 const (
 	// defaultImage is the standalone simulation image of the floor release.
 	// Bump it when schemas/FLOOR_VERSION bumps.
-	defaultImage = "ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:2541173df68864539443189108a3ec067aa1e7444045beff77ff505e1fbaf009" // renovate: datasource=docker
+	defaultImage = "ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:2541173df68864539443189108a3ec067aa1e7444045beff77ff505e1fbaf009"
 
 	// uosDefaultImage is the UniFi OS Server simulation image of the floor
 	// release; TestIntegrationControllerBoots fails when the two part company.
-	uosDefaultImage = "ghcr.io/oddparts/unifi-os-server:10.6.109-uos6.0.24-sim@sha256:aea618f67fdf27aa16be13d7b1c2b420d40ad54ead7c8e8336101aed7004cf55" // renovate: datasource=docker
+	uosDefaultImage = "ghcr.io/oddparts/unifi-os-server:10.6.109-uos6.0.24-sim@sha256:aea618f67fdf27aa16be13d7b1c2b420d40ad54ead7c8e8336101aed7004cf55"
 
 	// uosSeededImage is UniFi OS Server in real mode with an owner seeded,
 	// carrying the captured release.
-	uosSeededImage = "ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-seeded@sha256:56199c44b76d9f2139602271b013cfd17fdb5cc1b7698e3632a53dc942f0fa50" // renovate: datasource=docker
+	uosSeededImage = "ghcr.io/oddparts/unifi-os-server:11.1.61-uos6.0.24-seeded@sha256:56199c44b76d9f2139602271b013cfd17fdb5cc1b7698e3632a53dc942f0fa50"
 )
 
 func imageFromEnv() string {

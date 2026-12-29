@@ -22,16 +22,6 @@
       "datasourceTemplate": "golang-version"
     },
     {
-      "description": "Container images pinned as Go string constants in the test harness, opted in with a trailing `// renovate: datasource=...` marker.",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^integration/livetest/[^/]+\\.go$/"
-      ],
-      "matchStrings": [
-        "\"(?<depName>[^\"@:]+):(?<currentValue>[^\"@:]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"[ \\t]*// renovate: datasource=(?<datasource>[a-z-]+)"
-      ]
-    },
-    {
       "description": "Versions pinned as an input to a workflow action, opted in with a trailing `# renovate:` marker. The github-actions manager reads the action's own ref and nothing else, so a version passed to it in `with:` is invisible without this. The marker has to name the dep as well as the datasource: unlike the harness constants, the value on the line is a bare version with nothing to derive a name from.",
       "customType": "regex",
       "managerFilePatterns": [
@@ -43,6 +33,19 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "The Network 10 images are the oldest supported release, whose version moves with schemas/FLOOR_VERSION. Only their digests are refreshed.",
+      "matchPackageNames": [
+        "ghcr.io/oddparts/unifi-network",
+        "ghcr.io/oddparts/unifi-os-server"
+      ],
+      "matchCurrentValue": "/^10\\./",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "enabled": false
+    },
     {
       "description": "The repository's own modules require each other through local replace directives, so their versions are placeholders.",
       "matchPackageNames": [

@@ -178,6 +178,16 @@ func inspectWithFields(moduleRoot string) inspectorFunc {
 	}
 }
 
+func runIn(root string) commandRunner {
+	return func(env []string, out io.Writer, argv ...string) error {
+		command := exec.Command(argv[0], argv[1:]...)
+		command.Dir = root
+		command.Env = append(os.Environ(), env...)
+		command.Stdout, command.Stderr = out, os.Stderr
+		return command.Run()
+	}
+}
+
 // fail reports an operator-facing error and exits. Every one of these was
 // panic(err), which printed a Go stack trace rooted in main.go for conditions
 // like "you did not pass -media-type". The trace names the tool's internals
@@ -231,7 +241,32 @@ func main() {
 	contentStore := flag.String("content-store", os.Getenv("GO_UNIFI_CONTENT_STORE"), "Restricted content store")
 	output := flag.String("output", "", "Proposed lock output (default: schemas/capture.lock.json)")
 	capturedAtFlag := flag.String("captured-at", "", "Capture time in RFC3339 (default: current UTC time)")
+	complete := flag.Bool("complete", false,
+		"Make the whole change: capture -image, pin its seeded image, regenerate and measure")
+	measureFlag := flag.Bool("measure", true, "With -complete, record behaviour on the seeded image (needs Docker)")
+	runFlag := flag.String("run", "^TestIntegration", "With -complete, the tests to record")
+	skipFlag := flag.String("skip", "", "With -complete, tests to leave out")
+	timeoutFlag := flag.Duration("timeout", 6*time.Hour, "With -complete, the recording run's go test timeout")
+	bodyFlag := flag.String("body", "", "With -complete, write the pull request description here")
 	flag.Parse()
+
+	if *complete {
+		wd, err := os.Getwd()
+		if err != nil {
+			fail(err)
+		}
+		root := fields.ModuleRootFrom(wd)
+		if root == "" {
+			fail(errors.New("unable to locate module root: run this from inside the repository"))
+		}
+		if err := completeCapture(context.Background(), &http.Client{Timeout: 2 * time.Hour}, completeConfig{
+			Root: root, Image: *image, Platform: *platform, ContentStore: *contentStore,
+			Measure: *measureFlag, Run: *runFlag, Skip: *skipFlag, Timeout: *timeoutFlag, BodyPath: *bodyFlag,
+		}, runIn(root)); err != nil {
+			fail(err)
+		}
+		return
+	}
 
 	// Before the artifact is fetched. This used to be checked only inside
 	// captureArtifact, which runs after the download, so a forgotten flag cost

@@ -70,6 +70,7 @@ type descriptor struct {
 
 type manifestDoc struct {
 	MediaType string       `json:"mediaType"`
+	Config    descriptor   `json:"config"`
 	Manifests []descriptor `json:"manifests"`
 	Layers    []descriptor `json:"layers"`
 }
@@ -128,6 +129,39 @@ func (r *registryClient) get(ctx context.Context, kind, digest, accept string) (
 		return nil, fmt.Errorf("GET %s: HTTP %s", u, resp.Status)
 	}
 	return resp, nil
+}
+
+// resolve returns the digest a tag names now.
+func (r *registryClient) resolve(ctx context.Context, tag string) (string, error) {
+	resp, err := r.get(ctx, "manifests", tag, manifestAccept)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return "", err
+	}
+	return sha256Digest(raw), nil
+}
+
+// platformManifest returns the image manifest for platform, following an index.
+func (r *registryClient) platformManifest(ctx context.Context, digest, platform string) (manifestDoc, string, error) {
+	wantOS, wantArch, ok := strings.Cut(platform, "/")
+	if !ok {
+		return manifestDoc{}, "", fmt.Errorf("platform %q must be os/arch, e.g. linux/amd64", platform)
+	}
+	top, err := r.manifest(ctx, digest)
+	if err != nil || len(top.Manifests) == 0 {
+		return top, digest, err
+	}
+	for _, m := range top.Manifests {
+		if m.Platform != nil && m.Platform.OS == wantOS && m.Platform.Architecture == wantArch {
+			image, err := r.manifest(ctx, m.Digest)
+			return image, m.Digest, err
+		}
+	}
+	return manifestDoc{}, "", fmt.Errorf("image index %s has no %s manifest", digest, platform)
 }
 
 // manifest fetches a manifest or index and checks it hashes to the digest it
@@ -197,35 +231,14 @@ func fetchImageLayer(ctx context.Context, client *http.Client, ref, platform, di
 	if err != nil {
 		return "", "", "", err
 	}
-	wantOS, wantArch, ok := strings.Cut(platform, "/")
-	if !ok {
-		return "", "", "", fmt.Errorf("platform %q must be os/arch, e.g. linux/amd64", platform)
-	}
 	r := &registryClient{http: client, ref: parsed}
 	if err := r.authenticate(ctx); err != nil {
 		return "", "", "", err
 	}
 
-	top, err := r.manifest(ctx, parsed.digest)
+	image, manifestDigest, err := r.platformManifest(ctx, parsed.digest, platform)
 	if err != nil {
 		return "", "", "", err
-	}
-	manifestDigest := parsed.digest
-	image := top
-	if len(top.Manifests) > 0 {
-		manifestDigest = ""
-		for _, m := range top.Manifests {
-			if m.Platform != nil && m.Platform.OS == wantOS && m.Platform.Architecture == wantArch {
-				manifestDigest = m.Digest
-				break
-			}
-		}
-		if manifestDigest == "" {
-			return "", "", "", fmt.Errorf("image index %s has no %s manifest", parsed.digest, platform)
-		}
-		if image, err = r.manifest(ctx, manifestDigest); err != nil {
-			return "", "", "", err
-		}
 	}
 	if len(image.Layers) == 0 {
 		return "", "", "", fmt.Errorf("manifest %s lists no layers", manifestDigest)

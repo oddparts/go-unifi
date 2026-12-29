@@ -62,7 +62,9 @@ A successful run re-stamps the lock's input digests and `GENERATED_SHA256`
 for the tree it produced, so an input edit (generator code, an override, a
 re-measure) is committed together with its regenerate and nothing else.
 
-To propose a lock for a new artifact:
+A new controller release is captured with `-complete`, which makes the whole
+change; see [Moving to a new controller release](../docs/development/new-controller.md).
+To propose a lock alone, for an artifact that is not a controller image:
 
 ```sh
 go run ./cmd/schema-capture \

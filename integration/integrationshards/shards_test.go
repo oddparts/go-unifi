@@ -45,7 +45,7 @@ func TestShardsCoverEveryIntegrationTestOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wf := readWorkflow(t, root)
+	wf := readWorkflow(t, root, "integration.yaml")
 	type leg struct{ run, skip *regexp.Regexp }
 	shards := map[string][]leg{}
 	for _, id := range wf.legJobs() {
@@ -153,9 +153,9 @@ type workflow struct {
 	} `yaml:"jobs"`
 }
 
-func readWorkflow(t *testing.T, root string) workflow {
+func readWorkflow(t *testing.T, root, name string) workflow {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "integration.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestIntegrationLanes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wf := readWorkflow(t, root)
+	wf := readWorkflow(t, root, "integration.yaml")
 	legs := wf.legJobs()
 	if len(legs) == 0 {
 		t.Fatal("found no matrix legs in integration.yaml")
@@ -321,7 +321,7 @@ func TestIntegrationLegsRunOnDockerRunners(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wf := readWorkflow(t, root)
+	wf := readWorkflow(t, root, "integration.yaml")
 	legs := wf.legJobs()
 	if len(legs) == 0 {
 		t.Fatal("found no matrix legs in integration.yaml")
@@ -330,5 +330,27 @@ func TestIntegrationLegsRunOnDockerRunners(t *testing.T) {
 		if got := wf.Jobs[id].RunsOn; got != dockerRunner {
 			t.Errorf("%s runs on %q, want %q", id, got, dockerRunner)
 		}
+	}
+}
+
+// The capture workflow must record every test the integration workflow's
+// seeded legs cover.
+func TestCaptureMeasuresTheSeededShards(t *testing.T) {
+	const root = "../.."
+	shards := func(name string) []string {
+		var out []string
+		for _, job := range readWorkflow(t, root, name).Jobs {
+			for _, leg := range job.Strategy.Matrix.Include {
+				if name == "capture.yaml" || leg.Harness == "uos-seeded" {
+					out = append(out, leg.UnifiRun+" -skip "+leg.UnifiSkip)
+				}
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+	want, got := shards("integration.yaml"), shards("capture.yaml")
+	if len(want) == 0 || !slices.Equal(got, want) {
+		t.Errorf("capture.yaml measures %q, integration.yaml's seeded legs run %q", got, want)
 	}
 }

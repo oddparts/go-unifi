@@ -1,0 +1,139 @@
+package main
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"oddparts.dev/go-unifi/internal/capturelock"
+)
+
+// fakeRegistry serves one unifi-os-server release: its tag, the seeded tag
+// when published, and the labels of its config.
+func fakeRegistry(t *testing.T, seededPublished bool) (*http.Client, string) {
+	t.Helper()
+	config := `{"config":{"Labels":{"org.opencontainers.image.title":"unifi-os-server",` +
+		`"org.opencontainers.image.version":"6.1.0-2","org.unifi-containers.network-version":"12.0.1-40000-1"}}}`
+	manifest := `{"config":{"digest":"` + sha256Digest([]byte(config)) + `"},"layers":[]}`
+	serve := map[string]string{
+		"/token": `{"token":"t"}`,
+		"/v2/o/unifi-os-server/manifests/12.0.1-uos6.1.0":                   manifest,
+		"/v2/o/unifi-os-server/manifests/" + sha256Digest([]byte(manifest)): manifest,
+		"/v2/o/unifi-os-server/blobs/" + sha256Digest([]byte(config)):       config,
+	}
+	if seededPublished {
+		serve["/v2/o/unifi-os-server/manifests/12.0.1-uos6.1.0-seeded"] = "seeded"
+	}
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, ok := serve[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		io.WriteString(w, body) //nolint:errcheck
+	}))
+	t.Cleanup(server.Close)
+	return server.Client(), strings.TrimPrefix(server.URL, "https://")
+}
+
+// scratchRepo is the three files -complete reads, at the release before the
+// one the fake registry serves.
+func scratchRepo(t *testing.T, registry string) string {
+	t.Helper()
+	root := t.TempDir()
+	lock, err := os.ReadFile("../../schemas/capture.lock.json")
+	require.NoError(t, err)
+	for name, content := range map[string]string{
+		"schemas/capture.lock.json": string(lock),
+		"schemas/behavior.json":     `{"controller_version":"11.0.0"}`,
+		seededImagePath:             `const uosSeededImage = "` + registry + `/o/unifi-os-server:11.0.0-uos6.0.0-seeded@sha256:00"`,
+	} {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+	}
+	return root
+}
+
+// fakeRun stands in for the commands: the capture writes the new lock, and
+// the recording run writes the measured version.
+func fakeRun(t *testing.T, root string, ran *[]string, probes error) commandRunner {
+	t.Helper()
+	return func(env []string, out io.Writer, argv ...string) error {
+		line := strings.Join(argv, " ")
+		*ran = append(*ran, line)
+		switch {
+		case strings.Contains(line, "./cmd/schema-capture"):
+			path := filepath.Join(root, "schemas", "capture.lock.json")
+			lock, err := capturelock.LoadFile(path)
+			require.NoError(t, err)
+			lock.Controller.NetworkVersion, lock.Controller.UOSVersion = "12.0.1", "6.1.0-2"
+			require.NoError(t, capturelock.WriteFile(path, lock))
+		case strings.Contains(line, "integration,probe"):
+			require.Contains(t, env, "BEHAVIOR_WRITE=1")
+			require.Contains(t, env, "UNIFI_TEST_HARNESS=uos-seeded")
+			require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"),
+				[]byte(`{"controller_version":"12.0.1"}`), 0o644))
+			io.WriteString(out, "--- PASS: TestIntegrationX\n") //nolint:errcheck
+			return probes
+		}
+		return nil
+	}
+}
+
+func complete(t *testing.T, seededPublished bool, probes error) (root string, ran []string, body string, err error) {
+	t.Helper()
+	client, registry := fakeRegistry(t, seededPublished)
+	root = scratchRepo(t, registry)
+	bodyPath := filepath.Join(t.TempDir(), "body.md")
+	err = completeCapture(context.Background(), client, completeConfig{
+		Root: root, Image: registry + "/o/unifi-os-server:12.0.1-uos6.1.0", Platform: "linux/amd64",
+		ContentStore: t.TempDir(), Measure: true, Run: "^TestIntegration", BodyPath: bodyPath,
+	}, fakeRun(t, root, &ran, probes))
+	raw, readErr := os.ReadFile(bodyPath)
+	require.NoError(t, readErr)
+	return root, ran, string(raw), err
+}
+
+func TestCompleteCaptureMakesTheWholeChange(t *testing.T) {
+	root, ran, body, err := complete(t, true, nil)
+	require.NoError(t, err)
+
+	all := strings.Join(ran, "\n")
+	require.Contains(t, ran[0], "-build v12.0.1+atag-12.0.1-40000 -network-version 12.0.1 -uos-version 6.1.0-2")
+	require.Less(t, strings.Index(all, "go generate"), strings.Index(all, "integration,probe"))
+	require.Less(t, strings.Index(all, "integration,probe"), strings.LastIndex(all, "go generate"),
+		"the measured artifact is a generator input")
+
+	images, err := os.ReadFile(filepath.Join(root, seededImagePath))
+	require.NoError(t, err)
+	require.Contains(t, string(images), "/o/unifi-os-server:12.0.1-uos6.1.0-seeded@"+sha256Digest([]byte("seeded")))
+	require.Contains(t, body, "was re-measured")
+}
+
+func TestCompleteCaptureWithNoSeededImageSaysSo(t *testing.T) {
+	_, ran, body, err := complete(t, false, nil)
+	require.ErrorContains(t, err, "no seeded image to measure")
+	require.NotContains(t, strings.Join(ran, "\n"), "go test")
+	require.Contains(t, strings.Join(ran, "\n"), "go generate")
+	require.Contains(t, body, "not fully re-measured")
+}
+
+func TestCompleteCaptureKeepsAPartialMeasurement(t *testing.T) {
+	_, ran, body, err := complete(t, true, context.DeadlineExceeded)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Equal(t, "go run ./cmd/apidiff -markdown", ran[len(ran)-1])
+	require.Equal(t, "go generate ./...", ran[len(ran)-2])
+	require.Contains(t, body, "only partly re-measured")
+}
+
+func TestReleaseFromLabelsRefusesAnImageItCannotMeasure(t *testing.T) {
+	_, err := releaseFromLabels(map[string]string{"org.opencontainers.image.title": "unifi-network"})
+	require.ErrorContains(t, err, "only a unifi-os-server image")
+}

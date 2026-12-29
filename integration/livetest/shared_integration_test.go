@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -24,14 +23,6 @@ import (
 // BGP is not here. Its write needs an adopted gateway, and adoption is
 // controller-wide, so the BGP probes run on a private controller anyway.
 func TestIntegrationSharedSitesAreIsolated(t *testing.T) {
-	// Measured on the UniFi OS harness, which reaches Network directly with
-	// a classic session: a site created by add-site refuses the session
-	// with 401 for a full minute, before and after logging in again. Seen
-	// on 5.1.42 in two CI runs and again on 6.0.24 (2026-12-16). Shared
-	// mode cannot run there, and the suite does not use it there.
-	if strings.EqualFold(os.Getenv("UNIFI_TEST_HARNESS"), "uos") {
-		t.Skip("UniFi OS in network-direct mode never grants a site created after login to the session, even after logging in again")
-	}
 	t.Setenv(testkit.SharedEnv, "1")
 	c, s := sharedSite(t)
 	other, _ := sharedSite(t)

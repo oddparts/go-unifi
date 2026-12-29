@@ -3,13 +3,14 @@ package livetest
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
-	"net/http"
 	"os"
 	"sync"
 	"testing"
 	"time"
 
+	tcexec "github.com/testcontainers/testcontainers-go/exec"
 	"oddparts.dev/unifi-containers/testkit"
 )
 
@@ -137,6 +138,11 @@ func (p *siteProvisioner) CreateSite(ctx context.Context, c *testkit.Controller,
 	if name == "" || id == "" {
 		return "", nil, fmt.Errorf("add-site %s answered no site name and id: %v", desc, body)
 	}
+	if networkDirect(c) {
+		if err := grantSite(ctx, c, s, id); err != nil {
+			return "", nil, fmt.Errorf("grant site %s: %w", name, err)
+		}
+	}
 	if err := awaitSiteAccess(ctx, s, name); err != nil {
 		return "", nil, err
 	}
@@ -149,18 +155,46 @@ func (p *siteProvisioner) CreateSite(ctx context.Context, c *testkit.Controller,
 	}, nil
 }
 
-// siteFromReply reads the new site's short name and _id from add-site's
-// {"meta":...,"data":[{...}]} answer.
+// siteFromReply reads the new site's short name and _id from add-site's answer.
 func siteFromReply(body any) (name, id string) {
+	return firstString(body, "name"), firstString(body, "_id")
+}
+
+// firstString reads a field of data[0] in a {"meta":...,"data":[{...}]} answer.
+func firstString(body any, key string) string {
 	m, _ := body.(map[string]any)
 	data, _ := m["data"].([]any)
 	if len(data) == 0 {
-		return "", ""
+		return ""
 	}
-	site, _ := data[0].(map[string]any)
-	name, _ = site["name"].(string)
-	id, _ = site["_id"].(string)
-	return name, id
+	first, _ := data[0].(map[string]any)
+	v, _ := first[key].(string)
+	return v
+}
+
+// networkDirect reports a console reached past UniFi OS, as the uos -sim is.
+func networkDirect(c *testkit.Controller) bool {
+	return c.Labels["org.unifi-containers.runtime"] != "" && c.RootURL == ""
+}
+
+// grantSite lets the session into a new site on a network-direct console, where
+// add-site records no privilege and a login only sees the sites it had one for.
+func grantSite(ctx context.Context, c *testkit.Controller, s *Session, siteID string) error {
+	body, status, err := s.GetJSON(ctx, "/api/self")
+	admin := firstString(body, "admin_id")
+	if err != nil || status != 200 || admin == "" {
+		return fmt.Errorf("read the session's admin: HTTP %d: %v %w", status, body, err)
+	}
+	insert := fmt.Sprintf("db.privilege.insertOne({admin_id:%q,site_id:%q,permissions:[],role:'admin'})", admin, siteID)
+	code, out, err := c.Container.Exec(ctx, []string{"mongo", "--quiet", "--port", "27117", "ace", "--eval", insert}, tcexec.Multiplexed())
+	if err != nil {
+		return fmt.Errorf("insert privilege: %w", err)
+	}
+	if code != 0 {
+		raw, _ := io.ReadAll(io.LimitReader(out, 2<<10))
+		return fmt.Errorf("insert privilege: mongo exit %d: %s", code, raw)
+	}
+	return s.Login(ctx, c.Username, c.Password)
 }
 
 // siteAccessTimeout bounds the wait for a new site to accept the session.
@@ -172,25 +206,10 @@ const siteAccessTimeout = time.Minute
 // and a delete-site in that window is refused with 403.
 func awaitSiteAccess(ctx context.Context, s *Session, site string) error {
 	deadline := time.Now().Add(siteAccessTimeout)
-	refreshed := false
 	for {
 		_, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/sysinfo")
 		if err == nil && status == 200 {
-			if refreshed {
-				log.Printf("new site %s answered only after the session logged in again", site)
-			}
 			return nil
-		}
-		// On the UniFi OS 5.1.42 harness a new site refused the session with
-		// 401 for the whole minute. The likeliest reason is that the session
-		// is granted only the sites that existed when it logged in, so log in
-		// once more, half way through.
-		if !refreshed && status == http.StatusUnauthorized && time.Until(deadline) < siteAccessTimeout/2 {
-			refreshed = true
-			if ok, rerr := s.Refresh(ctx); ok {
-				log.Printf("new site %s still answers 401 after %s; logged the session in again (error: %v)",
-					site, siteAccessTimeout/2, rerr)
-			}
 		}
 		if time.Now().After(deadline) {
 			return fmt.Errorf("new site %s still refuses the session after %s: HTTP %d: %w", site, siteAccessTimeout, status, err)

@@ -44,11 +44,6 @@ type Session struct {
 	apiKey string
 	client *http.Client
 
-	// uosUsername and uosPassword are the credentials LoginUOS last
-	// succeeded with, so a site created after login can be granted to the
-	// session by logging in again; see Refresh.
-	uosUsername, uosPassword string
-
 	// username and password are the classic credentials Login last
 	// succeeded with, kept so a session the controller stops honouring can
 	// log in again; see do. Empty for API-key and UniFi OS sessions.
@@ -119,25 +114,7 @@ func (s *Session) LoginUOS(ctx context.Context, username, password string) error
 		return errors.New("UniFi OS login returned no CSRF token")
 	}
 	s.csrf = csrf
-	s.uosUsername, s.uosPassword = username, password
 	return nil
-}
-
-// Refresh logs a session in again with the credentials it last logged in
-// with: UniFi OS SSO or the classic /api/login. It reports false for an
-// API-key session, which has nothing to refresh. Mind the console's login
-// rate limit: this is for a session that has stopped working, never for
-// routine use.
-func (s *Session) Refresh(ctx context.Context) (bool, error) {
-	switch {
-	case s.apiKey != "":
-		return false, nil
-	case s.uosUsername != "":
-		return true, s.LoginUOS(ctx, s.uosUsername, s.uosPassword)
-	case s.username != "":
-		return true, s.Login(ctx, s.username, s.password)
-	}
-	return false, nil
 }
 
 // Login authenticates against the classic /api/login endpoint; the session

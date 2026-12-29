@@ -215,9 +215,10 @@ jobs:
       # the digest-pinned floor image -- a missing image fails the pull inside
       # the harness, a red check, the honest outcome. UOS routes
       # StartForHarness at StartUOS and un-gates the UOS-only gateway probe;
-      # each test boots its own container, so the ~2GB pull (once, then cached)
-      # plus several systemd boots is why UOS wants a wide timeout. UNIFI_TEST_REQUIRE makes a missing daemon fail rather than
-      # skip: a required gate must never be satisfiable by a skip.
+      # tests share a console where they can, but the ~2GB pull (once, then
+      # cached) plus several systemd boots is why UOS wants a wide timeout.
+      # UNIFI_TEST_REQUIRE makes a missing daemon fail rather than skip: a
+      # required gate must never be satisfiable by a skip.
       - name: Run integration suite (${{ matrix.harness }})
         if: github.event_name != 'pull_request' || steps.filter.outputs.integration == 'true'
         env:
@@ -265,9 +266,8 @@ jobs:
           if [ "${RECORD}" = true ]; then
             export BEHAVIOR_WRITE=1
             tags="integration,probe"
-          elif [ "$HARNESS" != uos ]; then
-            # Shared mode cuts boots on standalone and seeded UOS; uos
-            # returns HTTP 401 on sites created after login.
+          else
+            # Shared mode: one controller per package, a site per test.
             export UNIFI_TEST_SHARED_CONTROLLER=1
           fi
           log="integration-${HARNESS}-${SHARD}.log"

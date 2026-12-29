@@ -1990,15 +1990,6 @@ func (c *ApiClient) getDevice(ctx context.Context, site string, id string) (*Dev
 	return envelopeOne[Device](ctx, c, http.MethodGet, fmt.Sprintf("api/s/%s/stat/device/%s", site, id), nil)
 }
 
-// UpdateDeviceFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateDeviceFields(ctx context.Context, site string, d *Device, fields ...string) (*Device, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/device/%s", site, d.ID), d, fields, func() (*Device, error) { return c.rereadDevice(ctx, site, d) })
-}
-
 // DevicePatch is a partial write of Device: unset fields are not sent.
 type DevicePatch struct {
 	AfcEnabled Opt[bool] `json:"afc_enabled,omitzero"`

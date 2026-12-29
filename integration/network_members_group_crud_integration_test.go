@@ -78,13 +78,12 @@ func TestIntegrationNetworkMembersGroupCRUD(t *testing.T) {
 			"disagree about which collection they address", len(listed))
 	}
 
-	got.Name = new("crud-probe-renamed")
-	updated, err := api.UpdateNetworkMembersGroup(ctx, c.Site, got)
+	updated, err := api.PatchNetworkMembersGroup(ctx, c.Site, created.ID, &NetworkMembersGroupPatch{Name: Set("crud-probe-renamed")})
 	if err != nil {
-		t.Fatalf("update: %v", err)
+		t.Fatalf("patch: %v", err)
 	}
 	if valueOf(updated.Name) != "crud-probe-renamed" {
-		t.Errorf("update returned name %q, want crud-probe-renamed", valueOf(updated.Name))
+		t.Errorf("patch returned name %q, want crud-probe-renamed", valueOf(updated.Name))
 	}
 
 	if err := api.DeleteNetworkMembersGroup(ctx, c.Site, created.ID); err != nil {

@@ -9,8 +9,8 @@ func TestACLRule(t *testing.T) {
 	const path = "v2/api/site/default/acl-rules"
 	stored := `{"_id":"a1","name":"block","type":"IPV4","action":"BLOCK","enabled":true,"acl_index":0,` +
 		`"specific_enforcers":[],"traffic_source":{"type":"NETWORK","network_ids":["n1"],"unmodelled":9007199254740993}}`
-	srv, seen := maskedUpdateServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"a1"}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"a1"}`)
+	c := recordingClient(t, srv)
 	ctx := t.Context()
 
 	if _, err := c.CreateACLRule(ctx, "default", &ACLRule{

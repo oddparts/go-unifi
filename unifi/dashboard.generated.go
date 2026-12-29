@@ -107,19 +107,6 @@ func (c *ApiClient) CreateDashboard(ctx context.Context, site string, d *Dashboa
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/dashboard", site), d, func(v *Dashboard) string { return v.ID })
 }
 
-// UpdateDashboardFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateDashboardFields(ctx context.Context, site string, d *Dashboard, fields ...string) (*Dashboard, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/dashboard/%s", site, d.ID), d, fields, func() (*Dashboard, error) { return c.GetDashboard(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateDashboard(ctx context.Context, site string, d *Dashboard) (*Dashboard, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dashboard/%s", site, d.ID), d, func() (*Dashboard, error) { return c.GetDashboard(ctx, site, d.ID) })
-}
-
 // DashboardPatch is a partial write of Dashboard: unset fields are not sent.
 type DashboardPatch struct {
 	ControllerVersion Opt[string]                `json:"controller_version,omitzero"`

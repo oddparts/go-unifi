@@ -85,19 +85,6 @@ func (c *ApiClient) CreateClientGroup(ctx context.Context, site string, d *Clien
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/usergroup", site), d, func(v *ClientGroup) string { return v.ID })
 }
 
-// UpdateClientGroupFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateClientGroupFields(ctx context.Context, site string, d *ClientGroup, fields ...string) (*ClientGroup, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/usergroup/%s", site, d.ID), d, fields, func() (*ClientGroup, error) { return c.GetClientGroup(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateClientGroup(ctx context.Context, site string, d *ClientGroup) (*ClientGroup, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/usergroup/%s", site, d.ID), d, func() (*ClientGroup, error) { return c.GetClientGroup(ctx, site, d.ID) })
-}
-
 // ClientGroupPatch is a partial write of ClientGroup: unset fields are not sent.
 type ClientGroupPatch struct {
 	Name           Opt[string] `json:"name,omitzero"`              // .{1,128}

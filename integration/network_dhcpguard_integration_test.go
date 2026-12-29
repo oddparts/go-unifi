@@ -4,7 +4,6 @@
 package unifi_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -13,19 +12,14 @@ import (
 	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationDHCPGuard posts the real encoder output for a DHCP
-// Guard-enabled network and then round-trips it back through the encoder.
+// TestIntegrationDHCPGuard creates a DHCP Guard-enabled network and patches it.
 //
-// marshalCorporate and marshalGuest emitted dhcpguard_enabled without the
-// dhcpd_ip_1..3 trusted-server slots, so a caller-set DHCPDIP1 was dropped on
-// the wire and the controller answered api.err.MissingIPAddress (it requires a
-// non-empty dhcpd_ip_1 whenever the guard is on). The update arm is the sharper
-// half: with the slots missing, even a read-modify-write of an untouched
-// guarded network was rejected, which made such a network unmanageable through
-// the SDK. Neither failure is visible to a unit test -- only the controller
-// enforces the pairing.
+// The controller requires a non-empty dhcpd_ip_1 whenever the guard is on
+// (api.err.MissingIPAddress), and an encoder once dropped the trusted-server
+// slots. Only the controller enforces the pairing.
 func TestIntegrationDHCPGuard(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
+	client := harnessClient(ctx, t, c)
 
 	for i, purpose := range []string{PurposeCorporate, PurposeGuest} {
 		t.Run(purpose, func(t *testing.T) {
@@ -33,21 +27,19 @@ func TestIntegrationDHCPGuard(t *testing.T) {
 			vlan := int64(190 + i)
 			trusted := fmt.Sprintf("10.98.%d.2", octet)
 
-			n := &Network{
+			n := LANCreate{
 				Name:             strPtr(fmt.Sprintf("dhcpguard-%s", purpose)),
-				Purpose:          new(purpose),
+				Purpose:          purpose,
 				Enabled:          true,
 				IPSubnet:         strPtr(fmt.Sprintf("10.98.%d.1/24", octet)),
 				VLAN:             &vlan,
-				VLANEnabled:      new(true),
-				DHCPDEnabled:     new(true),
-				DHCPguardEnabled: new(true),
-				DHCPDIP1:         new(trusted),
-				DHCPDMAC1:        new("00:11:22:33:44:55"),
+				VLANEnabled:      true,
+				DHCPDEnabled:     true,
+				DHCPguardEnabled: true,
+				DHCPDIP1:         trusted,
+				DHCPDMAC1:        "00:11:22:33:44:55",
 			}
 
-			// PostJSON marshals n through Network.MarshalJSON, so this posts
-			// exactly what the SDK would send.
 			body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", n)
 			mustTransport(t, err)
 			if status != 200 {
@@ -71,38 +63,21 @@ func TestIntegrationDHCPGuard(t *testing.T) {
 				t.Errorf("dhcpd_mac_1 = %v, want 00:11:22:33:44:55", created["dhcpd_mac_1"])
 			}
 
-			// Read-modify-write: decode the controller's own representation
-			// back into a Network and PUT it unchanged. Before the encoder
-			// carried the trusted-server slots this failed with
-			// api.err.MissingIPAddress.
-			raw, err := json.Marshal(created)
-			if err != nil {
-				t.Fatalf("re-marshal read-back: %v", err)
-			}
-			var round Network
-			if err := json.Unmarshal(raw, &round); err != nil {
-				t.Fatalf("decode read-back into Network: %v", err)
-			}
-			if valueOf(round.DHCPDIP1) != trusted {
-				t.Fatalf("decoded DHCPDIP1 = %q, want %q", valueOf(round.DHCPDIP1), trusted)
-			}
-
-			body, status, err = s.PutJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf/"+id, &round)
-			mustTransport(t, err)
-			if status != 200 {
-				t.Fatalf("controller rejected a round-trip PUT of a guarded %s network (HTTP %d): %v", purpose, status, body)
+			patch := &LANPatch{Name: Set(*n.Name + "-renamed"), DHCPguardEnabled: Set(true), DHCPDIP1: Set(trusted)}
+			if _, err := client.PatchNetworkLAN(ctx, c.Site, id, patch); err != nil {
+				t.Fatalf("patching a guarded %s network: %v", purpose, err)
 			}
 
 			fresh, status, err := s.GetJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf/"+id)
 			if err != nil || status != 200 {
-				t.Fatalf("re-read after PUT (HTTP %d): %v", status, err)
+				t.Fatalf("re-read after the patch (HTTP %d): %v", status, err)
 			}
 			after := firstData(t, fresh)
 			if after["dhcpd_ip_1"] != trusted {
-				t.Errorf("dhcpd_ip_1 after round-trip PUT = %v, want %q", after["dhcpd_ip_1"], trusted)
+				t.Errorf("dhcpd_ip_1 after the patch = %v, want %q", after["dhcpd_ip_1"], trusted)
 			}
 			if after["dhcpguard_enabled"] != true {
-				t.Errorf("dhcpguard_enabled after round-trip PUT = %v, want true", after["dhcpguard_enabled"])
+				t.Errorf("dhcpguard_enabled after the patch = %v, want true", after["dhcpguard_enabled"])
 			}
 		})
 	}

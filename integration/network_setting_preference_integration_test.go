@@ -25,24 +25,23 @@ func TestIntegrationSettingPreferenceUnset(t *testing.T) {
 
 	vlan := int64(181)
 	offset := int64(3600)
-	n := &Network{
+	n := LANCreate{
 		Name:        strPtr("setting-preference-unset"),
-		Purpose:     new(PurposeCorporate),
 		Enabled:     true,
 		IPSubnet:    strPtr("10.93.81.1/24"),
 		VLAN:        &vlan,
-		VLANEnabled: new(true),
+		VLANEnabled: true,
 		// SettingPreference deliberately left nil.
-		DHCPDEnabled:           new(true),
-		DHCPguardEnabled:       new(true),
-		DHCPDIP1:               new("10.93.81.2"),
-		IGMPSnooping:           new(true),
-		UPnPLanEnabled:         new(true),
-		DHCPDDNSEnabled:        new(true),
+		DHCPDEnabled:           true,
+		DHCPguardEnabled:       true,
+		DHCPDIP1:               "10.93.81.2",
+		IGMPSnooping:           true,
+		UPnPLanEnabled:         true,
+		DHCPDDNSEnabled:        true,
 		DHCPDDNS1:              strPtr("10.93.81.53"),
-		DHCPDNtpEnabled:        new(true),
+		DHCPDNtpEnabled:        true,
 		DHCPDNtp1:              strPtr("10.93.81.123"),
-		DHCPDTimeOffsetEnabled: new(true),
+		DHCPDTimeOffsetEnabled: true,
 		DHCPDTimeOffset:        &offset,
 	}
 

@@ -86,19 +86,6 @@ func (c *ApiClient) CreateDHCPOption(ctx context.Context, site string, d *DHCPOp
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/dhcpoption", site), d, func(v *DHCPOption) string { return v.ID })
 }
 
-// UpdateDHCPOptionFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateDHCPOptionFields(ctx context.Context, site string, d *DHCPOption, fields ...string) (*DHCPOption, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/dhcpoption/%s", site, d.ID), d, fields, func() (*DHCPOption, error) { return c.GetDHCPOption(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateDHCPOption(ctx context.Context, site string, d *DHCPOption) (*DHCPOption, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dhcpoption/%s", site, d.ID), d, func() (*DHCPOption, error) { return c.GetDHCPOption(ctx, site, d.ID) })
-}
-
 // DHCPOptionPatch is a partial write of DHCPOption: unset fields are not sent.
 type DHCPOptionPatch struct {
 	Code   Opt[string] `json:"code,omitzero"` // ^(?!(?:15|42|43|44|51|66|67|252)$)([7-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])$

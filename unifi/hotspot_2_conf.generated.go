@@ -757,19 +757,6 @@ func (c *ApiClient) CreateHotspot2Conf(ctx context.Context, site string, d *Hots
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/hotspot2conf", site), d, func(v *Hotspot2Conf) string { return v.ID })
 }
 
-// UpdateHotspot2ConfFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateHotspot2ConfFields(ctx context.Context, site string, d *Hotspot2Conf, fields ...string) (*Hotspot2Conf, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspot2conf/%s", site, d.ID), d, fields, func() (*Hotspot2Conf, error) { return c.GetHotspot2Conf(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateHotspot2Conf(ctx context.Context, site string, d *Hotspot2Conf) (*Hotspot2Conf, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspot2conf/%s", site, d.ID), d, func() (*Hotspot2Conf, error) { return c.GetHotspot2Conf(ctx, site, d.ID) })
-}
-
 // Hotspot2ConfPatch is a partial write of Hotspot2Conf: unset fields are not sent.
 type Hotspot2ConfPatch struct {
 	AnqpDomainID            Opt[int64]                                  `json:"anqp_domain_id,omitzero"` // ^0|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]|$

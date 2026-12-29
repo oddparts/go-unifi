@@ -8,25 +8,20 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/integration/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationAPGroupRoundTrip checks that an AP group read through the
-// client can be written straight back.
+// TestIntegrationAPGroupPatch checks that the site's default AP group can be
+// written.
 //
-// Two separate faults made this impossible, both measured on 10.4.57:
+// The v2 endpoint replaces the object, so a patch sends the stored one back.
+// Two things made that impossible, both measured on 10.4.57:
 //
-//   - device_macs serializes unconditionally, so a group whose membership the
-//     caller never touched put null on the wire, and the controller answers
-//     "deviceMACs: must not be null".
-//   - the site's default group carries attr_hidden_id and attr_no_delete, and
-//     the write DTO rejects both -- "hiddenId: must be null",
-//     "nonDeletable: must be false".
-//
-// Reading a group and writing it back is how membership is edited, so this is
-// the path that matters. The default group is used deliberately: it is the
-// one that carries the envelope fields, and a group created by the test would
-// not exercise them.
-func TestIntegrationAPGroupRoundTrip(t *testing.T) {
+//   - device_macs as null is refused with "deviceMACs: must not be null".
+//   - the default group carries attr_hidden_id and attr_no_delete, and the
+//     write DTO rejects both -- "hiddenId: must be null", "nonDeletable: must
+//     be false". A group created by the test would not carry them.
+func TestIntegrationAPGroupPatch(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	api := harnessClient(ctx, t, c)
@@ -40,14 +35,9 @@ func TestIntegrationAPGroupRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read the default AP group: %v", err)
 	}
-	if group.DeviceMacs != nil {
-		t.Logf("default group already has %d member(s); the nil path is not exercised", len(group.DeviceMacs))
-	}
-
-	if _, err := api.UpdateAPGroup(ctx, c.Site, group); err != nil {
-		t.Fatalf("writing back an unmodified AP group failed: %v\n\n"+
-			"A group read through the client has to be writable, or membership cannot be edited "+
-			"at all. Check that device_macs still marshals as [] rather than null, and that the "+
+	if _, err := api.PatchAPGroup(ctx, c.Site, id, &APGroupPatch{DeviceMacs: SetSlice(group.DeviceMacs)}); err != nil {
+		t.Fatalf("writing the default AP group's own members back failed: %v\n\n"+
+			"Check that device_macs still marshals as [] rather than null, and that the "+
 			"envelope fields are still dropped from the write.", err)
 	}
 }

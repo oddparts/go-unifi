@@ -6,14 +6,13 @@ import (
 	"testing"
 )
 
-// Each hand-written resource patches by the method, path and body shape of its
-// UpdateXFields, keeping unmodelled keys and dropping what a write is refused.
+// Each hand-written resource has a method, path and body shape of its own. All
+// keep unmodelled keys and drop what a write is refused.
 func TestPatchHandWrittenResources(t *testing.T) {
 	const unmodelled = `"unmodelled":{"n":9007199254740993}`
 	for _, tc := range []struct {
 		name, read, stored, reply string
-		patch, fields             func(context.Context, *ApiClient) error
-		empty                     func(context.Context, *ApiClient) error
+		patch, empty              func(context.Context, *ApiClient) error
 		method, path, want        string
 		notFound                  string // the read that finds nothing; "" for a singleton object
 	}{
@@ -24,10 +23,6 @@ func TestPatchHandWrittenResources(t *testing.T) {
 			reply:  `{"id":"id1"}`,
 			patch: func(ctx context.Context, c *ApiClient) error {
 				_, err := c.PatchNetworkMembersGroup(ctx, "default", "id1", &NetworkMembersGroupPatch{Name: Set("x")})
-				return err
-			},
-			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateNetworkMembersGroupFields(ctx, "default", &NetworkMembersGroup{ID: "id1", Name: new("x")}, "name")
 				return err
 			},
 			empty: func(ctx context.Context, c *ApiClient) error {
@@ -51,7 +46,6 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				})
 				return err
 			},
-			// The masked write replaces settings whole, so it has no parity body.
 			empty: func(ctx context.Context, c *ApiClient) error {
 				_, err := c.PatchPowerSupervisor(ctx, "default", "id1", &PowerSupervisorPatch{})
 				return err
@@ -69,10 +63,6 @@ func TestPatchHandWrittenResources(t *testing.T) {
 			reply:  `[{"_id":"id1"}]`,
 			patch: func(ctx context.Context, c *ApiClient) error {
 				_, err := c.PatchWireGuardPeer(ctx, "default", "net1", "id1", &WireGuardPeerPatch{Name: Set("x")})
-				return err
-			},
-			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateWireGuardPeerFields(ctx, "default", "net1", &WireGuardPeer{ID: "id1", Name: new("x")}, "name")
 				return err
 			},
 			empty: func(ctx context.Context, c *ApiClient) error {
@@ -93,10 +83,6 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				_, err := c.PatchBGPConfig(ctx, "default", &BGPConfigPatch{Description: Set("x")})
 				return err
 			},
-			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateBGPConfigFields(ctx, "default", &BGPConfig{Description: new("x")}, "description")
-				return err
-			},
 			empty: func(ctx context.Context, c *ApiClient) error {
 				_, err := c.PatchBGPConfig(ctx, "default", &BGPConfigPatch{})
 				return err
@@ -115,10 +101,6 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				_, err := c.PatchGlobalConfigNetwork(ctx, "default", &GlobalConfigNetworkPatch{MdnsEnabledFor: Set("none")})
 				return err
 			},
-			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateGlobalConfigNetworkFields(ctx, "default", &GlobalConfigNetwork{MdnsEnabledFor: new("none")}, "mdns_enabled_for")
-				return err
-			},
 			empty: func(ctx context.Context, c *ApiClient) error {
 				got, err := c.PatchGlobalConfigNetwork(ctx, "default", &GlobalConfigNetworkPatch{})
 				if err == nil && *got.MdnsEnabledFor != "all" {
@@ -133,8 +115,8 @@ func TestPatchHandWrittenResources(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			read := "/proxy/network/" + tc.read
-			srv, seen := maskedUpdateServer(t, map[string]string{read: tc.stored}, tc.reply)
-			c := maskedUpdateClient(t, srv)
+			srv, seen := recordingServer(t, map[string]string{read: tc.stored}, tc.reply)
+			c := recordingClient(t, srv)
 
 			if err := tc.empty(t.Context(), c); err != nil || len(*seen) != 0 {
 				t.Fatalf("empty patch: err=%v writes=%d", err, len(*seen))
@@ -148,21 +130,12 @@ func TestPatchHandWrittenResources(t *testing.T) {
 			}
 			wantWrite(t, got, tc.want)
 
-			if tc.fields != nil {
-				if err := tc.fields(t.Context(), c); err != nil || len(*seen) != 2 {
-					t.Fatalf("masked update: err=%v writes=%d", err, len(*seen))
-				}
-				if old := (*seen)[1]; old.Method != got.Method || old.Path != got.Path {
-					t.Errorf("patch is %s %s, the masked update is %s %s", got.Method, got.Path, old.Method, old.Path)
-				}
-			}
-
 			if tc.notFound == "" {
 				return
 			}
-			srv, seen = maskedUpdateServer(t, map[string]string{read: tc.notFound}, tc.reply)
+			srv, seen = recordingServer(t, map[string]string{read: tc.notFound}, tc.reply)
 			var missing *NotFoundError
-			if err := tc.patch(t.Context(), maskedUpdateClient(t, srv)); !errors.As(err, &missing) || len(*seen) != 0 {
+			if err := tc.patch(t.Context(), recordingClient(t, srv)); !errors.As(err, &missing) || len(*seen) != 0 {
 				t.Errorf("missing object: err=%v writes=%d", err, len(*seen))
 			}
 		})

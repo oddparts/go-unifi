@@ -35,9 +35,8 @@ import (
 // and clears, a caller who empties the field gets a 200 and no change.
 // domain_name was in that position and is not any more -- it is a *string,
 // so it can say "empty" without saying it on every write, and it joined
-// clearableSlots below. mac_override is dropped empty. Clearing that one goes
-// through UpdateNetworkFields, which force-sends the zero value of a field
-// the mask names.
+// clearableSlots below. mac_override is dropped empty; clearing that one takes
+// a patch.
 //
 // The one thing the blanket drop still buys is safety. The pattern does not
 // predict what the controller accepts -- dhcpd_gateway, dhcpd_ntp_1,
@@ -81,7 +80,7 @@ func newPointerStringNetwork(purpose, value string) *Network {
 func marshalKeys(t *testing.T, n *Network) map[string]any {
 	t.Helper()
 
-	data, err := json.Marshal(n)
+	data, err := encodeCreate(n)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -127,7 +126,7 @@ func TestNetworkEncoderDropsEmptyStrings(t *testing.T) {
 		}
 	}
 
-	for _, purpose := range NetworkPurposes {
+	for _, purpose := range networkPurposes {
 		t.Run(purpose, func(t *testing.T) {
 			empty := marshalKeys(t, newPointerStringNetwork(purpose, ""))
 			control := marshalKeys(t, newPointerStringNetwork(purpose, "sentinel"))
@@ -144,21 +143,21 @@ func TestNetworkEncoderDropsEmptyStrings(t *testing.T) {
 					if !sendsEmpty {
 						t.Errorf("%s drops an explicit empty; it must reach the wire as \"\". "+
 							"Measured on 10.6.101: omitting this field leaves the stored value "+
-							"alone, so \"\" is the only way a caller can clear it. Do not wrap "+
-							"it in nilIfEmpty.", wire)
+							"alone, so \"\" is the only way a caller can clear it. Do not mark "+
+							"it drop_empty.", wire)
 					}
 					continue
 				}
 
 				if sendsEmpty {
-					t.Errorf("%s is emitted as \"\" for an unset pointer; wrap it in nilIfEmpty. "+
+					t.Errorf("%s is emitted as \"\" for an unset pointer; mark it drop_empty. "+
 						"That is not free -- omitting the key preserves the stored value on this "+
 						"controller, so a caller who empties a field the controller would have "+
 						"cleared gets a 200 and no change -- but several fields reject \"\" "+
 						"outright and the drop is what keeps the write from being refused. If "+
 						"this field is one a caller has to clear explicitly, check what "+
 						"schemas/behavior.json records for it and add it to clearableSlots "+
-						"rather than removing the wrap.", wire)
+						"rather than removing the mark.", wire)
 				}
 			}
 		})

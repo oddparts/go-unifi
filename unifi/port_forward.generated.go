@@ -121,19 +121,6 @@ func (c *ApiClient) CreatePortForward(ctx context.Context, site string, d *PortF
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/portforward", site), d, func(v *PortForward) string { return v.ID })
 }
 
-// UpdatePortForwardFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdatePortForwardFields(ctx context.Context, site string, d *PortForward, fields ...string) (*PortForward, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/portforward/%s", site, d.ID), d, fields, func() (*PortForward, error) { return c.GetPortForward(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdatePortForward(ctx context.Context, site string, d *PortForward) (*PortForward, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/portforward/%s", site, d.ID), d, func() (*PortForward, error) { return c.GetPortForward(ctx, site, d.ID) })
-}
-
 // PortForwardPatch is a partial write of PortForward: unset fields are not sent.
 type PortForwardPatch struct {
 	DestinationIP      Opt[string]                         `json:"destination_ip,omitzero"` // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^any$

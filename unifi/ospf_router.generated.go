@@ -239,19 +239,6 @@ func (c *ApiClient) CreateOSPFRouter(ctx context.Context, site string, d *OSPFRo
 	return bareOne[OSPFRouter](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/ospf/router", site), d)
 }
 
-// UpdateOSPFRouterFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateOSPFRouterFields(ctx context.Context, site string, d *OSPFRouter, fields ...string) (*OSPFRouter, error) {
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/ospf/router", site), fmt.Sprintf("v2/api/site/%s/ospf/router/%s", site, d.ID), d.ID, d, fields)
-}
-
-func (c *ApiClient) UpdateOSPFRouter(ctx context.Context, site string, d *OSPFRouter) (*OSPFRouter, error) {
-	return bareOne[OSPFRouter](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/ospf/router/%s", site, d.ID), d)
-}
-
 // OSPFRouterPatch is a partial write of OSPFRouter: unset fields are not sent.
 type OSPFRouterPatch struct {
 	AnnounceDefaultRoute                  Opt[bool]                      `json:"announce_default_route,omitzero"`

@@ -11,9 +11,9 @@ import (
 // but no _id, and stores nothing. The client must not report that as a
 // created object.
 func TestCreateWithNoIDIsAnError(t *testing.T) {
-	srv, _ := maskedUpdateServer(t, nil,
+	srv, _ := recordingServer(t, nil,
 		`{"meta":{"rc":"ok"},"data":[{"name":"x","enabled":true,"site_id":"s1"}]}`)
-	c := maskedUpdateClient(t, srv)
+	c := recordingClient(t, srv)
 
 	_, err := c.CreateDpiApp(context.Background(), "default", &DpiApp{Name: new("x"), Enabled: new(true)})
 	if !errors.Is(err, ErrCreateNotStored) {
@@ -22,9 +22,9 @@ func TestCreateWithNoIDIsAnError(t *testing.T) {
 }
 
 func TestCreateWithAnIDSucceeds(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, nil,
+	srv, seen := recordingServer(t, nil,
 		`{"meta":{"rc":"ok"},"data":[{"_id":"f1","name":"x","group_type":"address-group"}]}`)
-	c := maskedUpdateClient(t, srv)
+	c := recordingClient(t, srv)
 
 	got, err := c.CreateFirewallGroup(context.Background(), "default", &FirewallGroup{Name: new("x"), GroupType: new("address-group")})
 	if err != nil || got.ID != "f1" {

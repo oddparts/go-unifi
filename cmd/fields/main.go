@@ -213,7 +213,7 @@ func (f *FieldInfo) HasNilAsEmpty() bool {
 
 // HasZeroRules reports whether the generated type needs a MarshalJSON that
 // leaves out or fills in zeros. A type with per-purpose field lists has a
-// hand-written one.
+// Create type for each.
 func (f *FieldInfo) HasZeroRules() bool {
 	if len(resourceOverrides()[f.FieldName].Purpose) > 0 {
 		return false
@@ -1085,7 +1085,7 @@ func (r *ResourceInfo) IsSetting() bool {
 func (r *ResourceInfo) IsV2() bool {
 	w := writeContracts()[r.StructName]
 	// A new class-read resource has no measured create path yet.
-	if w.CreatePath == "" && r.PatchOnly() && resourceOverrides()[r.StructName].V2Route != "" {
+	if w.CreatePath == "" && r.PatchMethod() && resourceOverrides()[r.StructName].V2Route != "" {
 		return true
 	}
 	return isV2(r.StructName, w)
@@ -1094,16 +1094,8 @@ func (r *ResourceInfo) IsV2() bool {
 // Exports reports whether the generator publishes the exported form of a CRUD
 // verb, rather than leaving that name to the hand-written client.
 func (r *ResourceInfo) Exports(verb string) bool {
-	if verb == "Update" && r.PatchOnly() {
-		return false
-	}
 	o, v := resourceOverrides()[r.StructName], strings.ToLower(verb)
 	return !slices.Contains(o.Wrapped, v) && !slices.Contains(o.HandWritten, v)
-}
-
-// PatchOnly reports overrides/fields.toml's patch_only.
-func (r *ResourceInfo) PatchOnly() bool {
-	return resourceOverrides()[r.StructName].PatchOnly
 }
 
 // Emits reports whether the generator emits the verb at all: a hand-written
@@ -1117,16 +1109,6 @@ func (r *ResourceInfo) Singleton() bool { return resourceOverrides()[r.StructNam
 
 // StatPath reports overrides/fields.toml's stat_path.
 func (r *ResourceInfo) StatPath() bool { return resourceOverrides()[r.StructName].StatPath }
-
-// Reread is the method that reads an object back after a masked write, when
-// GetX cannot.
-func (r *ResourceInfo) Reread() string { return resourceOverrides()[r.StructName].Reread }
-
-// UpdateFields reports whether UpdateXFields is generated.
-func (r *ResourceInfo) UpdateFields() bool {
-	u := resourceOverrides()[r.StructName].UpdateFields
-	return !r.PatchOnly() && (u == nil || *u)
-}
 
 // Method is the name the generator emits for a CRUD verb.
 func (r *ResourceInfo) Method(verb string) string {

@@ -129,8 +129,7 @@ func TestIntegrationAPGroupWriteContract(t *testing.T) {
 	}
 	s.PutJSON(ctx, path+"/"+id, clone(stored)) //nolint:errcheck // restore
 
-	// The masked-write trap this resource's own generated helper falls
-	// into: a PUT naming only name, without device_macs, is measured
+	// A PUT naming only name, without device_macs, is measured
 	// against the full-document validation a create would apply -- not
 	// merged.
 	partialStatus := -1
@@ -138,8 +137,8 @@ func TestIntegrationAPGroupWriteContract(t *testing.T) {
 		partialStatus = st
 	}
 	if partialStatus/100 == 2 {
-		t.Log("LOUD: a PUT naming only name (no device_macs) is now accepted; UpdateAPGroupFields's " +
-			"masked write may no longer need every caller to supply both fields")
+		t.Log("LOUD: a PUT naming only name (no device_macs) is now accepted; a patch " +
+			"may no longer need to read the group first")
 	} else {
 		t.Logf("PUT %s/%s with only name (no device_macs) -> HTTP %d, confirming the update validates "+
 			"the full document rather than merging a partial one", path, id, partialStatus)

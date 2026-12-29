@@ -13,8 +13,7 @@ import (
 
 // TestIntegrationSettingPartialWriteMerges pins set/setting/<key> as merging
 // a partial body: a field the body leaves out keeps its stored value. That
-// is what lets UpdateSettingFields be a direct masked PUT rather than a
-// read-modify-write.
+// is what lets PatchSetting be a direct PUT rather than a read-modify-write.
 //
 // Measured on ntp, mgmt and radius when the method was written; ntp is the
 // one pinned here because every field is a scalar with an obvious non-default.
@@ -31,11 +30,9 @@ func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
 	}
 
 	client := harnessClient(ctx, t, c)
-	// Only the first server is meant. Every other field on this struct is
-	// zero, and would have been written as such by a full UpdateSetting.
-	ntp := &settings.Ntp{NtpServer1: new("5.5.5.5")}
-	if err := client.UpdateSettingFields(ctx, c.Site, ntp, "ntp_server_1"); err != nil {
-		t.Fatalf("UpdateSettingFields: %v", err)
+	ntp := &settings.Ntp{}
+	if err := client.PatchSetting(ctx, c.Site, &settings.NtpPatch{NtpServer1: Set("5.5.5.5")}, ntp); err != nil {
+		t.Fatalf("PatchSetting: %v", err)
 	}
 
 	body, status, err := s.GetJSON(ctx, "/api/s/"+c.Site+"/get/setting/ntp")
@@ -48,9 +45,9 @@ func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
 	}
 	for _, wire := range []string{"ntp_server_2", "ntp_server_3", "ntp_server_4", "setting_preference"} {
 		if !jsonEqual(after[wire], seed[wire]) {
-			t.Errorf("%s did not survive a masked write that omitted it: was %v, now %v.\n\n"+
-				"set/setting no longer merges. UpdateSettingFields has to take the "+
-				"read-overlay path (see overlayMasked) instead of a direct masked PUT.",
+			t.Errorf("%s did not survive a write that omitted it: was %v, now %v.\n\n"+
+				"set/setting no longer merges. PatchSetting has to read the section and "+
+				"overlay the patch instead.",
 				wire, seed[wire], after[wire])
 		}
 	}
@@ -61,9 +58,9 @@ func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
 }
 
 // TestIntegrationWireGuardPeerPartialWriteRejected pins why
-// UpdateWireGuardPeerFields reads before it writes: the peer batch PUT does
+// PatchWireGuardPeer reads before it writes: the peer batch PUT does
 // not merge. A body carrying only _id and name is refused outright and
-// nothing is stored, so the mask can only be honoured by writing the whole
+// nothing is stored, so a patch can only be honoured by writing the whole
 // peer back. The second half proves the method does exactly that.
 func TestIntegrationWireGuardPeerPartialWriteRejected(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
@@ -93,8 +90,8 @@ func TestIntegrationWireGuardPeerPartialWriteRejected(t *testing.T) {
 	path := "/v2/api/site/" + c.Site + "/wireguard/" + networkID + "/users"
 	_, status, _ = s.PutJSON(ctx, path+"/batch", []any{map[string]any{"_id": peer.ID, "name": "partial"}})
 	if status == 200 {
-		t.Log("note: the controller now accepts a partial peer PUT; UpdateWireGuardPeerFields " +
-			"could become a direct masked write once a merge is measured")
+		t.Log("note: the controller now accepts a partial peer PUT; PatchWireGuardPeer " +
+			"could become a direct write once a merge is measured")
 	}
 	stored, err := client.GetWireGuardPeer(ctx, c.Site, networkID, peer.ID)
 	if err != nil {
@@ -108,19 +105,19 @@ func TestIntegrationWireGuardPeerPartialWriteRejected(t *testing.T) {
 	}
 
 	// The method: only name changes, everything else is what was stored.
-	got, err := client.UpdateWireGuardPeerFields(ctx, c.Site, networkID, &WireGuardPeer{ID: peer.ID, Name: new("renamed")}, "name")
+	got, err := client.PatchWireGuardPeer(ctx, c.Site, networkID, peer.ID, &WireGuardPeerPatch{Name: Set("renamed")})
 	if err != nil {
-		t.Fatalf("UpdateWireGuardPeerFields: %v", err)
+		t.Fatalf("PatchWireGuardPeer: %v", err)
 	}
 	if valueOf(got.Name) != "renamed" {
 		t.Errorf("returned peer name = %q, want renamed", valueOf(got.Name))
 	}
 	stored, err = client.GetWireGuardPeer(ctx, c.Site, networkID, peer.ID)
 	if err != nil {
-		t.Fatalf("GetWireGuardPeer after the masked write: %v", err)
+		t.Fatalf("GetWireGuardPeer after the patch: %v", err)
 	}
 	if valueOf(stored.Name) != "renamed" || valueOf(stored.InterfaceIP) != "10.198.0.2" ||
 		valueOf(stored.PublicKey) != valueOf(peer.PublicKey) || len(stored.AllowedIPs) != 1 || stored.AllowedIPs[0] != "10.198.0.2/32" {
-		t.Errorf("masked write did not leave the unnamed fields alone: %+v", stored)
+		t.Errorf("the patch did not leave the unset fields alone: %+v", stored)
 	}
 }

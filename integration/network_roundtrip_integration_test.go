@@ -22,8 +22,8 @@ import (
 //
 // This is the guard the dhcpd_ip_1 bug slipped past.
 // TestNetworkEncoderCoversGeneratedFields unions the emitted wire names
-// ACROSS purposes, so marshalVLANOnly emitting dhcpd_ip_1 was enough to
-// satisfy it while marshalCorporate and marshalGuest silently dropped the
+// ACROSS purposes, so the vlan-only encoder emitting dhcpd_ip_1 was enough to
+// satisfy it while the corporate and guest encoders silently dropped the
 // field. Presence in some purpose says nothing about the purpose you are
 // actually writing. Here each purpose is checked against a real object the
 // controller stored, which is the only thing that knows what a corporate
@@ -128,7 +128,7 @@ func TestIntegrationNetworkRoundTrip(t *testing.T) {
 			if err := json.Unmarshal(raw, &decoded); err != nil {
 				t.Fatalf("decode stored into Network: %v", err)
 			}
-			out, err := json.Marshal(&decoded)
+			out, err := json.Marshal(createOf(t, &decoded))
 			if err != nil {
 				t.Fatalf("re-encode: %v", err)
 			}
@@ -139,8 +139,8 @@ func TestIntegrationNetworkRoundTrip(t *testing.T) {
 
 			lost, mutated := []string{}, []string{}
 			for wire, want := range stored {
-				if !known[wire] || probe.NetworkEncoderAllowlist[wire] {
-					continue // not a Network field, or intentionally never sent
+				if !known[wire] || probe.NetworkEncoderAllowlist[wire] || wire == "_id" || wire == "site_id" {
+					continue // not a Network field, or never sent by a create
 				}
 				have, emitted := got[wire]
 				switch {
@@ -163,6 +163,36 @@ func TestIntegrationNetworkRoundTrip(t *testing.T) {
 			}
 		})
 	}
+}
+
+// createOf returns the create type for n's purpose, holding n's fields.
+func createOf(t *testing.T, n *Network) any {
+	t.Helper()
+	var create any
+	switch purpose := valueOf(n.Purpose); purpose {
+	case PurposeCorporate, PurposeGuest:
+		create = &LANCreate{Purpose: purpose}
+	case PurposeVLANOnly:
+		create = &VLANCreate{}
+	case PurposeWAN:
+		create = &WANCreate{}
+	case PurposeSiteVPN:
+		create = &SiteVPNCreate{}
+	case PurposeVPNClient:
+		create = &VPNClientCreate{}
+	case PurposeUserVPN:
+		create = &UserVPNCreate{}
+	default:
+		t.Fatalf("no create type for purpose %q", purpose)
+	}
+	raw, err := json.Marshal(n)
+	if err != nil {
+		t.Fatalf("marshal the network: %v", err)
+	}
+	if err := json.Unmarshal(raw, create); err != nil {
+		t.Fatalf("decode into %T: %v", create, err)
+	}
+	return create
 }
 
 type roundTripSeed struct {

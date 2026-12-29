@@ -157,19 +157,6 @@ func (c *ApiClient) CreateSpatialRecord(ctx context.Context, site string, d *Spa
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/spatialrecord", site), d, func(v *SpatialRecord) string { return v.ID })
 }
 
-// UpdateSpatialRecordFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateSpatialRecordFields(ctx context.Context, site string, d *SpatialRecord, fields ...string) (*SpatialRecord, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/spatialrecord/%s", site, d.ID), d, fields, func() (*SpatialRecord, error) { return c.GetSpatialRecord(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateSpatialRecord(ctx context.Context, site string, d *SpatialRecord) (*SpatialRecord, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/spatialrecord/%s", site, d.ID), d, func() (*SpatialRecord, error) { return c.GetSpatialRecord(ctx, site, d.ID) })
-}
-
 // SpatialRecordPatch is a partial write of SpatialRecord: unset fields are not sent.
 type SpatialRecordPatch struct {
 	Devices OptSlice[SpatialRecordDevices] `json:"devices,omitzero"`

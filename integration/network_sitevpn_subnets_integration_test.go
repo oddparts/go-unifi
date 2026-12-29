@@ -95,8 +95,7 @@ func TestIntegrationSiteVPNRemoteSubnets(t *testing.T) {
 			t.Fatalf("the seed did not store remote_site_subnets: %v", created.RemoteSiteSubnets)
 		}
 
-		created.RemoteSiteSubnets = []string{}
-		updated, err := client.UpdateNetwork(ctx, c.Site, created)
+		updated, err := client.PatchNetworkSiteVPN(ctx, c.Site, created.ID, &SiteVPNPatch{RemoteSiteSubnets: SetSlice([]string{})})
 		if err != nil {
 			t.Fatalf("clearing remote_site_subnets: %v", err)
 		}

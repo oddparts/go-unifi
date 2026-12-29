@@ -351,8 +351,8 @@ func TestUnsetScalarsWithoutOmitemptySendTheirZero(t *testing.T) {
 // A create sends what it sent when these fields were plain values: false for
 // every unset toggle the controller has always been told about.
 func TestCreateWLANWithANameAndPassphrase(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"w1"}]}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"w1"}]}`)
+	c := recordingClient(t, srv)
 	in := &WLAN{Name: new("guest"), Passphrase: new("not-a-real-key")}
 	if _, err := c.CreateWLAN(t.Context(), "default", in); err != nil {
 		t.Fatal(err)

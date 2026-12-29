@@ -95,10 +95,10 @@ func TestNetworkEncoderPerPurposeRequiredKeys(t *testing.T) {
 				t.Errorf("purpose %q: required key %q not emitted", tc.purpose, key)
 			}
 			if len(missing) > 0 {
-				t.Errorf("purpose %q drops %d of %d required key(s) from create/update "+
+				t.Errorf("purpose %q drops %d of %d required key(s) from create and patch "+
 					"payloads with no error at any layer.\n"+
 					"Evidence this purpose needs them: %s.\n"+
-					"Add the field(s) to the matching struct in network_encode.go, or -- if "+
+					"Add the field(s) to the purpose in overrides/fields.toml, or -- if "+
 					"the controller genuinely rejects them for this purpose -- delete the "+
 					"entry here and record the measurement that says so.",
 					tc.purpose, len(missing), len(tc.required), tc.evidence)

@@ -64,19 +64,6 @@ func (c *ApiClient) CreateMediaFile(ctx context.Context, site string, d *MediaFi
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/mediafile", site), d, func(v *MediaFile) string { return v.ID })
 }
 
-// UpdateMediaFileFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateMediaFileFields(ctx context.Context, site string, d *MediaFile, fields ...string) (*MediaFile, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/mediafile/%s", site, d.ID), d, fields, func() (*MediaFile, error) { return c.GetMediaFile(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateMediaFile(ctx context.Context, site string, d *MediaFile) (*MediaFile, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/mediafile/%s", site, d.ID), d, func() (*MediaFile, error) { return c.GetMediaFile(ctx, site, d.ID) })
-}
-
 // MediaFilePatch is a partial write of MediaFile: unset fields are not sent.
 type MediaFilePatch struct {
 	Name Opt[string] `json:"name,omitzero"`

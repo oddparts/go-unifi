@@ -11,7 +11,7 @@ import (
 	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationUpdateDeviceRadioTable drives the masked radio write against
+// TestIntegrationPatchDeviceRadios drives the radio write against
 // real adopted access points, and pins the two controller behaviours the
 // writer rests on.
 //
@@ -28,7 +28,7 @@ import (
 // array omits keeps its whole entry. That is the opposite of port_overrides,
 // which replaces on both levels in the same document -- so the two writers
 // differ, and this is what says the difference is real.
-func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
+func TestIntegrationPatchDeviceRadios(t *testing.T) {
 	ctx, c, s := livetest.PrivateMutatingHarness(t, 30*time.Minute)
 
 	emulated := livetest.StartDevices(ctx, t, c,
@@ -121,31 +121,30 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 
 	// Give two radios a value the AP never reports on its own, so what
 	// follows can tell a preserved setting from a re-reported one.
-	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: new("wifi-na"), Maxsta: ptrInt64(42)}}, "maxsta"); err != nil {
+	if _, err := client.PatchDeviceRadios(ctx, c.Site, target.ID,
+		[]DeviceRadioTablePatch{{Name: Set("wifi-na"), Maxsta: Set(int64(42))}}); err != nil {
 		t.Fatalf("seed wifi-na: %v", err)
 	}
 	settled(valueOf(target.MAC), "wifi-na", "maxsta", 42)
 
-	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: new("wifi-ng"), Maxsta: ptrInt64(77)}}, "maxsta"); err != nil {
+	if _, err := client.PatchDeviceRadios(ctx, c.Site, target.ID,
+		[]DeviceRadioTablePatch{{Name: Set("wifi-ng"), Maxsta: Set(int64(77))}}); err != nil {
 		t.Fatalf("seed wifi-ng: %v", err)
 	}
 	settled(valueOf(target.MAC), "wifi-ng", "maxsta", 77)
 
 	// Change a different member of one radio, and say nothing about the rest.
-	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: new("wifi-na"), MinRssiEnabled: new(true), MinRssi: ptrInt64(-80)}},
-		"min_rssi_enabled", "min_rssi"); err != nil {
-		t.Fatalf("UpdateDeviceRadioTable: %v", err)
+	if _, err := client.PatchDeviceRadios(ctx, c.Site, target.ID,
+		[]DeviceRadioTablePatch{{Name: Set("wifi-na"), MinRssiEnabled: Set(true), MinRssi: Set(int64(-80))}}); err != nil {
+		t.Fatalf("PatchDeviceRadios: %v", err)
 	}
 	after := settled(valueOf(target.MAC), "wifi-na", "min_rssi_enabled", true)
 
 	if got := after["wifi-na"]["maxsta"]; !jsonEqual(got, 42) {
 		t.Errorf("wifi-na maxsta = %v, want 42.\n\n"+
-			"A member the mask did not name must survive. If the controller has stopped "+
+			"A member the patch left unset must survive. If the controller has stopped "+
 			"merging radio_table, this writer has to resend the stored entry the way "+
-			"UpdateDevicePortOverrides does.", got)
+			"PatchDevicePorts does.", got)
 	}
 	if got := after["wifi-ng"]["maxsta"]; !jsonEqual(got, 77) {
 		t.Errorf("wifi-ng maxsta = %v, want 77; a radio the write did not name must survive", got)
@@ -158,22 +157,10 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 		t.Errorf("wifi-na radio = %v, want na; the write named neither radio nor channel", got)
 	}
 
-	if _, err := client.PatchDeviceRadios(ctx, c.Site, target.ID,
-		[]DeviceRadioTablePatch{{Name: Set("wifi-na"), Maxsta: Set(int64(43))}}); err != nil {
-		t.Fatalf("PatchDeviceRadios: %v", err)
-	}
-	after = settled(valueOf(target.MAC), "wifi-na", "maxsta", 43)
-	if got := after["wifi-na"]["min_rssi_enabled"]; !jsonEqual(got, true) {
-		t.Errorf("wifi-na min_rssi_enabled = %v, want true; a member the patch left unset must survive", got)
-	}
-	if got := after["wifi-ng"]["maxsta"]; !jsonEqual(got, 77) {
-		t.Errorf("wifi-ng maxsta = %v, want 77; a radio the patch did not name must survive", got)
-	}
-
 	// A name no radio carries is the controller's own rejection, not a write
 	// that lands somewhere else.
-	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: new("wifi-nope"), Maxsta: ptrInt64(11)}}, "maxsta"); err == nil {
+	if _, err := client.PatchDeviceRadios(ctx, c.Site, target.ID,
+		[]DeviceRadioTablePatch{{Name: Set("wifi-nope"), Maxsta: Set(int64(11))}}); err == nil {
 		t.Error("a radio the device does not have was accepted; the name is supposed to be the " +
 			"controller's own key, and an unknown one refused")
 	} else {

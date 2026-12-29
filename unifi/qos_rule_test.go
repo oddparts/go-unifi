@@ -9,8 +9,8 @@ func TestQOSRule(t *testing.T) {
 	const path = "v2/api/site/default/qos-rules"
 	stored := `{"_id":"q1","name":"voip","enabled":true,"objective":"PRIORITIZE",` +
 		`"destination":{"matching_target":"APP","app_ids":[5],"unmodelled":9007199254740993}}`
-	srv, seen := maskedUpdateServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"q1"}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"q1"}`)
+	c := recordingClient(t, srv)
 	ctx := t.Context()
 
 	if _, err := c.CreateQOSRule(ctx, "default", &QOSRule{Name: new("new"), Objective: new("LIMIT")}); err != nil {

@@ -90,22 +90,15 @@ type resourceOverride struct {
 	// generated, unexported; a hand-written one is not.
 	Wrapped     []string `toml:"wrapped"`
 	HandWritten []string `toml:"hand_written"`
-	// UpdateFields false withholds UpdateXFields.
-	UpdateFields *bool `toml:"update_fields"`
 	// Singleton is one object per site: no list, and no id to address.
 	Singleton bool `toml:"singleton"`
 	// StatPath reads, creates and deletes a v1 object under stat/ instead of
 	// rest/.
 	StatPath bool `toml:"stat_path"`
-	// Reread replaces GetX for reading an object back after a masked write.
-	Reread string `toml:"reread"`
 	// Patch false withholds the patch type and PatchX method. "type" emits
 	// the type alone, for a resource whose client is hand-written.
-	Patch any `toml:"patch"`
-	// PatchOnly publishes PatchX without UpdateX and UpdateXFields, for a
-	// resource the SDK never wrote whole.
-	PatchOnly bool                     `toml:"patch_only"`
-	Field     map[string]fieldOverride `toml:"field"`
+	Patch any                      `toml:"patch"`
+	Field map[string]fieldOverride `toml:"field"`
 	// The per-purpose field lists; only Network has them.
 	CommonFields []string                    `toml:"common_fields"`
 	Purpose      []networkPurpose            `toml:"purpose"`

@@ -53,8 +53,8 @@ var floorDirs = []struct{ dir, prefix string }{
 // request wrappers no caller can reach, so a field moving there changes this
 // client's own plumbing rather than a contract a consumer writes against.
 //
-// So is Network. Its encoder, not its tags, decides what a write sends, and
-// purposeFloor measures that by encoding it. Counting its tags too reported
+// So is Network. What a create sends depends on its purpose, not on Network's
+// tags, and purposeFloor measures that by encoding it. Counting its tags too reported
 // Network.wan_vlan_networkconf_id as always sent in v1.118.0 while the encoder
 // sent it on no purpose at all. Every other MarshalJSON follows the tags.
 //
@@ -174,15 +174,16 @@ func structTag(tag, key string) string {
 // purposeFloorProgram prints what each Network purpose encoder sends for an
 // object the caller left alone, as "purpose wire_name" pairs.
 //
-// declaredFloor says nothing about Network. Its encoders are hand-written,
-// dispatch on purpose, and apply their own emission rules on top of the
-// generated tags, so a field's contract there can differ from the one the
-// struct declares. That gap let a real change through: remote_vpn_subnets lost
+// declaredFloor says nothing about Network. What it sends depends on the
+// purpose, with emission rules of its own on top of the generated tags, so a
+// field's contract there can differ from the one the struct declares. That gap let a real change through: remote_vpn_subnets lost
 // its omitempty in the site-to-site encoder, putting the key on every
 // site-to-site write, and a tag-only view reported no wire change at all.
 // Encoding an empty Network and looking is the only honest way to ask. It is
 // decoded, because Purpose is a pointer in some releases and not in others.
-const purposeFloorProgram = `package main
+//
+// This one is for releases whose Network encodes itself.
+const networkFloorProgram = `package main
 
 import (
 	"encoding/json"
@@ -212,18 +213,59 @@ func main() {
 }
 `
 
-// purposeFloor runs purposeFloorProgram against the module rooted at root.
+// createFloorProgram asks the same of the per-purpose create types.
+const createFloorProgram = `package main
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"oddparts.dev/go-unifi/unifi"
+)
+
+func main() {
+	for _, create := range []any{
+		unifi.LANCreate{Purpose: unifi.PurposeCorporate},
+		unifi.LANCreate{Purpose: unifi.PurposeGuest},
+		unifi.VLANCreate{},
+		unifi.WANCreate{},
+		unifi.SiteVPNCreate{},
+		unifi.VPNClientCreate{},
+		unifi.UserVPNCreate{},
+	} {
+		raw, err := json.Marshal(create)
+		if err != nil {
+			panic(err)
+		}
+		var payload map[string]any
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			panic(err)
+		}
+		for wire := range payload {
+			fmt.Printf("%s %s\n", payload["purpose"], wire)
+		}
+	}
+}
+`
+
+// purposeFloor runs the program for its kind of release against the module rooted at root.
 //
 // The program is written outside root, which go run still resolves against
 // root's module, so measuring a tree never writes into it -- the working tree
 // stays clean and the extracted baseline stays the bytes git gave us.
 func purposeFloor(root string) ([]string, error) {
+	program := createFloorProgram
+	if encodes, err := filepath.Glob(filepath.Join(root, "unifi", "network_encode*.go")); err != nil {
+		return nil, err
+	} else if slices.ContainsFunc(encodes, func(p string) bool { return !strings.HasSuffix(p, "_test.go") }) {
+		program = networkFloorProgram
+	}
 	prog, err := os.CreateTemp("", "go-unifi-purpose-floor-*.go")
 	if err != nil {
 		return nil, err
 	}
 	defer os.Remove(prog.Name())
-	if _, err := prog.WriteString(purposeFloorProgram); err != nil {
+	if _, err := prog.WriteString(program); err != nil {
 		prog.Close()
 		return nil, err
 	}

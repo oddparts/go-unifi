@@ -11,24 +11,19 @@ import (
 	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationWANEncoderUnset verifies a live controller accepts the
-// encoder's output for a plain DHCP WAN. marshalWAN emits a batch of WAN
-// fields WITHOUT omitempty (wan_username, x_wan_password, wan_ipv6,
-// wan_gateway_v6, wan_ip_aliases, ...), so a DHCP WAN that uses none of them
-// is sent with those fields present-but-empty. The encoder verification pass probed each WAN field
-// only when SET; this covers the unset case end-to-end, POSTing the real
-// encoder output (via Network.MarshalJSON) rather than a hand-built payload.
-// A rejection here would mean one of those always-emitted fields should be
-// omitempty instead.
+// TestIntegrationWANEncoderUnset verifies a live controller accepts a plain
+// DHCP WAN from WANCreate, which sends a batch of WAN fields it was never given
+// (wan_username, x_wan_password, wan_ipv6, wan_gateway_v6, wan_ip_aliases, ...)
+// present but empty. A rejection here would mean one of them should be left out
+// instead.
 func TestIntegrationWANEncoderUnset(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	// A plain DHCP WAN with no static/PPPoE/DS-Lite settings: every
-	// credential and address field marshalWAN emits is left at its zero
-	// value and serialized as an empty string.
-	n := &Network{
+	// credential and address field is left at its zero value and serialized
+	// as an empty string.
+	n := WANCreate{
 		Name:            strPtr("wan-encoder-unset-probe"),
-		Purpose:         new(PurposeWAN),
 		Enabled:         true,
 		WANType:         strPtr("dhcp"),
 		WANTypeV6:       strPtr("disabled"),
@@ -38,8 +33,6 @@ func TestIntegrationWANEncoderUnset(t *testing.T) {
 		WANLoadBalanceType: strPtr("failover-only"),
 	}
 
-	// PostJSON marshals n through Network.MarshalJSON -> marshalWAN, so this
-	// posts exactly what the SDK would send.
 	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf", n)
 	mustTransport(t, err)
 	if status != 200 {

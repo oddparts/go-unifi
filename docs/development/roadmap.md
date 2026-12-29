@@ -148,11 +148,9 @@ proven, and the next begins on James's word.
   capture bump against each one runs the probe stage and lands as an
   artifact diff to review, not a hunt through red CI. The 10.6.101 bump took
   a day of hand-measurement. The goal is an afternoon of reading a diff.
-- Retire the hand-written network encoder. The per-purpose marshalling in
-  `unifi/network_encode.go` is the largest remaining hand-maintained
-  surface, and its emission sets are exactly what the measured wire-shape
-  baselines record. Derive the sets, keep only the genuinely irregular
-  cases by hand, delete the rest.
+- Derive the per-purpose field lists in `overrides/fields.toml` from the
+  measured wire-shape baselines, which record exactly those sets. Keep only
+  the genuinely irregular cases by hand.
 - Provider coverage expands from a generated gap list. The SDK generates
   roughly thirty-five resources, and the provider exposes a subset chosen by
   history. Emit the coverage gap as an artifact (resource, endpoints,

@@ -3922,9 +3922,8 @@ func listMinItems(ctx context.Context, t *testing.T, sweep *createSweep, seed ma
 // Two verdicts are worth reading before the numbers:
 //
 //   - purpose is NOT required. A create that names none is accepted and
-//     stores a network with no purpose at all -- an object the SDK's own
-//     Network.MarshalJSON cannot encode, since it dispatches on Purpose and
-//     errors on a value it does not know. That is asserted here rather than
+//     stores a network with no purpose at all, which the SDK's own creates
+//     never do. That is asserted here rather than
 //     recorded, because required_on_create has no way to say "accepted, but
 //     not the thing you asked for".
 //   - name is NOT required either, on any purpose. A nameless network
@@ -4156,10 +4155,7 @@ func networkCreateBranches(radiusProfile string, wan staticWANInfo) []createBran
 // default, not corporate, absent.
 //
 // This is asserted rather than recorded because required_on_create can only
-// say "the create was refused", and this create was not. It matters anyway:
-// the SDK's Network.MarshalJSON dispatches on Purpose and refuses a value it
-// does not know, so an object created this way -- or by any other client --
-// can be read by the SDK and never written back.
+// say "the create was refused", and this create was not.
 func networkPurposeless(ctx context.Context, t *testing.T, s *livetest.Session, path string) {
 	t.Helper()
 	body, status, err := s.PostJSON(ctx, path, map[string]any{
@@ -4185,8 +4181,7 @@ func networkPurposeless(ctx context.Context, t *testing.T, s *livetest.Session, 
 		return
 	}
 	t.Logf("LOUD: a create naming no purpose is accepted (HTTP %d) and stores a network with no "+
-		"purpose key: %v. Network.MarshalJSON cannot encode that object, so the SDK can read it and "+
-		"never write it back.", status, sortedWireNames(stored))
+		"purpose key: %v", status, sortedWireNames(stored))
 }
 
 // networkUntaggedSlotIsTaken measures why a corporate, guest or vlan-only
@@ -4490,7 +4485,7 @@ func wlanPassphraseless(ctx context.Context, t *testing.T, s *livetest.Session, 
 // field definitions declare against each VPN purpose, and records nothing.
 //
 // The three vpn_type branches above are the ones this probe has an accepted
-// body for. the vpn_type rule names thirteen, and the artifact says
+// body for. The vpn_type rule names thirteen, and the artifact says
 // nothing about the other ten -- which is correct and which is also
 // invisible unless something says so. So this sweep sends the smallest body
 // that names the branch and reports what came back:

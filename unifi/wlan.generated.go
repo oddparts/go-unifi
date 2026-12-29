@@ -1008,19 +1008,6 @@ func (c *ApiClient) CreateWLAN(ctx context.Context, site string, d *WLAN) (*WLAN
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/wlanconf", site), d, func(v *WLAN) string { return v.ID })
 }
 
-// UpdateWLANFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateWLANFields(ctx context.Context, site string, d *WLAN, fields ...string) (*WLAN, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/wlanconf/%s", site, d.ID), d, fields, func() (*WLAN, error) { return c.GetWLAN(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateWLAN(ctx context.Context, site string, d *WLAN) (*WLAN, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/wlanconf/%s", site, d.ID), d, func() (*WLAN, error) { return c.GetWLAN(ctx, site, d.ID) })
-}
-
 // WLANPatch is a partial write of WLAN: unset fields are not sent.
 type WLANPatch struct {
 	AdvertiseDeviceNameInBeacon Opt[bool]                          `json:"advertise_device_name_in_beacon,omitzero"`

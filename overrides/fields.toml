@@ -24,8 +24,8 @@
 # too and emits a patch type for its element, for a write by element.
 #
 # A [Resource] table also takes skip, omitempty, pointer_omitempty,
-# nested_types, wrapped, hand_written, update_fields, singleton, stat_path and
-# reread; see resourceOverride in cmd/fields/overrides.go.
+# nested_types, wrapped, hand_written, singleton and stat_path; see
+# resourceOverride in cmd/fields/overrides.go.
 #
 # Network alone takes common_fields, [[Network.purpose]] lists, synthetic wire
 # keys, and the field flags clearable, drop_empty, always_array and
@@ -135,8 +135,8 @@ omitempty = false
 # native-network auto-assignment (provider acceptance, v1.105.0 regression),
 # so unconditional serialization is wrong. Omitting "" on a plain update
 # cannot clear the native VLAN (terraform-provider-unifi #383, upstream
-# #65) -- that direction goes through the masked update, which force-sends
-# the zero value for selected fields. Do not pin omitempty = false here
+# #65) -- that direction goes through a patch, which sends the "" it was
+# given. Do not pin omitempty = false here
 # again without re-measuring create.
 
 [FirewallPolicy]
@@ -165,7 +165,6 @@ remove = true
 [GlobalConfigNetwork]
 # One object per site, read with GET and replaced with PUT.
 hand_written = ["list", "get", "create", "update", "delete"]
-update_fields = false
 patch = "type"
 path = "global/config/network"
 v2_route = "/api/site/{site}/global/config/network"
@@ -173,7 +172,6 @@ v2_route = "/api/site/{site}/global/config/network"
 # A singleton written by POST, with a hand-written client.
 [BGPConfig]
 singleton = true
-update_fields = false
 patch = "type"
 path = "bgp/config"
 v2_route = "/api/site/{site}/bgp/config"
@@ -278,15 +276,15 @@ nil_as_empty = true
 # Network writes differ by purpose, which one patch type cannot express.
 [Network]
 wrapped = ["list"] # published with a parameter
-hand_written = ["delete"] # sends the name in the body
+hand_written = ["create", "delete"] # by purpose; sends the name in the body
 # Every omitted bool and string is a pointer.
 pointer_omitempty = true
 patch = false
 
-# Per-purpose field lists: Network.MarshalJSON and the per-purpose Create and
-# Patch types are both generated from them. type names those Go types, and
-# derive calls a hand-written method before encoding a create. Order is the
-# wire order, pinned by the corpus golden (testdata/network_encode_corpus.txt).
+# Per-purpose field lists: the per-purpose Create and Patch types, and what
+# CreateNetwork sends, are generated from them. type names those Go types, and
+# derive calls a hand-written method before encoding a create.
+# testdata/network_encode_corpus.txt pins what each create sends.
 #
 # common_fields is the controller envelope plus the identity every purpose
 # sends.
@@ -592,9 +590,9 @@ clearable = true
 # sends unconditionally but the encoder drops when empty. Both are measured
 # on 10.6.101 and both stay, for opposite reasons: dhcpd_boot_server rejects
 # "", so dropping it is what keeps the write from being refused;
-# mac_override accepts "" and clears on it, but a full write has never sent
-# that. UpdateNetworkFields(ctx, site, n, "mac_override") and a patch do;
-# TestIntegrationClearingThroughTheClient measures that clearing it.
+# mac_override accepts "" and clears on it, but a create has never sent
+# that. A patch does; TestIntegrationClearingThroughTheClient measures that
+# clearing it.
 # (TestKnownStringOmitemptyDriftIsUnchanged in network_encode_drift_test.go
 # keeps this list honest.)
 [Network.field.dhcpd_boot_server]
@@ -706,7 +704,6 @@ hand_written = ["create", "update", "delete"]
 # Devices are read under stat/, and every unset field is omitted.
 omitempty = true
 stat_path = true
-reread = "rereadDevice"
 patch = "type"
 
 # Serialized unconditionally, so a Device the caller never gave overrides
@@ -885,7 +882,6 @@ readonly = true
 [Site]
 # Read from api/self/sites and written through sitemgr.
 hand_written = ["list", "get", "create", "update", "delete"]
-update_fields = false
 patch = "type"
 
 [Site.field.site_id]
@@ -920,7 +916,6 @@ omitempty = false
 [WireGuardPeer]
 # The controller has batch endpoints only.
 hand_written = ["list", "get", "create", "update", "delete"]
-update_fields = false
 patch = "type"
 v2_route = "/api/site/{site}/wireguard/{network}/users"
 
@@ -970,7 +965,6 @@ sensitive = true
 [DeviceTag]
 # Only the list and the tag assignment command have been measured.
 hand_written = ["list", "get", "create", "update", "delete"]
-update_fields = false
 v2_route = "/api/site/{site}/device-tags"
 
 [DeviceTag.field.site_id]
@@ -1007,7 +1001,6 @@ omitempty = false
 [ClientInfo]
 # Three read endpoints with their own queries, and no writes.
 hand_written = ["list", "get", "create", "update", "delete"]
-update_fields = false
 v2_route = "/api/site/{site}/clients/active"
 
 [ClientInfo.field._id]
@@ -1322,7 +1315,6 @@ type = "types.Number"
 
 [SiteHealth]
 hand_written = ["list", "get", "create", "update", "delete"]
-update_fields = false
 
 # SiteHealthGwSystemStats: same types.Number preservation.
 [SiteHealthGwSystemStats.field.cpu]
@@ -1424,23 +1416,20 @@ pointer = true
 omitempty = true
 pointer = true
 
-# QoS rules. New here, so there is no full-object Update to publish.
+# QoS rules.
 [QOSRule]
 path = "qos-rules"
 v2_route = "/api/site/{site}/qos-rules"
-patch_only = true
 
-# WAN SLA profiles. New here, so there is no full-object Update to publish.
+# WAN SLA profiles.
 [WANSLA]
 path = "wan-slas"
 v2_route = "/api/site/{site}/wan-slas"
-patch_only = true
 
-# ACL rules. New here, so there is no full-object Update to publish.
+# ACL rules.
 [ACLRule]
 path = "acl-rules"
 v2_route = "/api/site/{site}/acl-rules"
-patch_only = true
 
 [ACLRule.field.acl_index]
 name = "ACLIndex"

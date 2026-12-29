@@ -94,8 +94,8 @@ func (src FirewallPolicy) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// readOnlyWire names the fields MarshalJSON drops, for a write that starts
-// from the stored object rather than from this struct; see bareMasked.
+// readOnlyWire names the fields MarshalJSON drops, for a patch, which starts
+// from the stored object rather than from this struct.
 func (FirewallPolicy) readOnlyWire() []string {
 	return []string{"report_flow_supported"}
 }
@@ -415,19 +415,6 @@ func (c *ApiClient) DeleteFirewallPolicy(ctx context.Context, site string, id st
 
 func (c *ApiClient) CreateFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
 	return bareOne[FirewallPolicy](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall-policies", site), d)
-}
-
-// UpdateFirewallPolicyFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateFirewallPolicyFields(ctx context.Context, site string, d *FirewallPolicy, fields ...string) (*FirewallPolicy, error) {
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/firewall-policies", site), fmt.Sprintf("v2/api/site/%s/firewall-policies/%s", site, d.ID), d.ID, d, fields)
-}
-
-func (c *ApiClient) UpdateFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
-	return bareOne[FirewallPolicy](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/firewall-policies/%s", site, d.ID), d)
 }
 
 // FirewallPolicyCloudTemplatePatch is a partial write of FirewallPolicyCloudTemplate: unset fields are not sent.

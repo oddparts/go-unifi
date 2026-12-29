@@ -337,19 +337,6 @@ func (c *ApiClient) CreateTrafficRoute(ctx context.Context, site string, d *Traf
 	return bareOne[TrafficRoute](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/trafficroutes", site), d)
 }
 
-// UpdateTrafficRouteFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateTrafficRouteFields(ctx context.Context, site string, d *TrafficRoute, fields ...string) (*TrafficRoute, error) {
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/trafficroutes", site), fmt.Sprintf("v2/api/site/%s/trafficroutes/%s", site, d.ID), d.ID, d, fields)
-}
-
-func (c *ApiClient) UpdateTrafficRoute(ctx context.Context, site string, d *TrafficRoute) (*TrafficRoute, error) {
-	return bareOne[TrafficRoute](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/trafficroutes/%s", site, d.ID), d)
-}
-
 // TrafficRouteCloudTemplatePatch is a partial write of TrafficRouteCloudTemplate: unset fields are not sent.
 type TrafficRouteCloudTemplatePatch struct {
 	AllowOverrides  Opt[bool]   `json:"allow_overrides,omitzero"`

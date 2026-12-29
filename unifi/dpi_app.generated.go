@@ -111,19 +111,6 @@ func (c *ApiClient) CreateDpiApp(ctx context.Context, site string, d *DpiApp) (*
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/dpiapp", site), d, func(v *DpiApp) string { return v.ID })
 }
 
-// UpdateDpiAppFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateDpiAppFields(ctx context.Context, site string, d *DpiApp, fields ...string) (*DpiApp, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/dpiapp/%s", site, d.ID), d, fields, func() (*DpiApp, error) { return c.GetDpiApp(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateDpiApp(ctx context.Context, site string, d *DpiApp) (*DpiApp, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/dpiapp/%s", site, d.ID), d, func() (*DpiApp, error) { return c.GetDpiApp(ctx, site, d.ID) })
-}
-
 // DpiAppPatch is a partial write of DpiApp: unset fields are not sent.
 type DpiAppPatch struct {
 	Apps           OptSlice[int64] `json:"apps,omitzero"`

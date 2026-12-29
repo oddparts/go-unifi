@@ -69,8 +69,8 @@ func rereadObject(id string, calls *int) func(context.Context) (*testObject, err
 }
 
 func TestMergePut(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"a","name":"written"}]}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"a","name":"written"}]}`)
+	c := recordingClient(t, srv)
 	ctx := context.Background()
 	rereads := 0
 
@@ -113,9 +113,9 @@ func TestMergePut(t *testing.T) {
 }
 
 func TestMergePutRereadsAfterAnEmptyReply(t *testing.T) {
-	srv, _ := maskedUpdateServer(t, nil, `{"meta":{"rc":"ok"},"data":[]}`)
+	srv, _ := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[]}`)
 	rereads := 0
-	got, err := mergePut(context.Background(), maskedUpdateClient(t, srv), "api/s/default/rest/thing/a",
+	got, err := mergePut(context.Background(), recordingClient(t, srv), "api/s/default/rest/thing/a",
 		testPatch{Name: Set("x")}, rereadObject("a", &rereads))
 	if err != nil || got.ID != "a" || rereads != 1 {
 		t.Errorf("got %+v, %v, rereads=%d", got, err, rereads)
@@ -124,8 +124,8 @@ func TestMergePutRereadsAfterAnEmptyReply(t *testing.T) {
 
 func replaceServer(t *testing.T, stored, reply string) (*ApiClient, *[]recordedWrite) {
 	t.Helper()
-	srv, seen := maskedUpdateServer(t, map[string]string{"/proxy/network/" + testListPath: stored}, reply)
-	return maskedUpdateClient(t, srv), seen
+	srv, seen := recordingServer(t, map[string]string{"/proxy/network/" + testListPath: stored}, reply)
+	return recordingClient(t, srv), seen
 }
 
 // The four states of a member are four different writes.

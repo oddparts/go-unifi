@@ -19,13 +19,13 @@ import (
 // (setting_preference forced to "auto").
 var networkEncoderJustifiedNonZero = map[string]map[string]string{
 	PurposeCorporate: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 	},
 	PurposeGuest: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 	},
 	PurposeVLANOnly: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 		// Measured on 10.4.57: a corporate or guest network created without
 		// networkgroup comes back with "LAN" anyway, so the default was
 		// dropped there. A vlan-only network created without it comes back
@@ -35,16 +35,16 @@ var networkEncoderJustifiedNonZero = map[string]map[string]string{
 		"networkgroup": "controller does not default networkgroup for vlan-only, unlike corporate and guest",
 	},
 	PurposeWAN: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 	},
 	PurposeSiteVPN: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 	},
 	PurposeVPNClient: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 	},
 	PurposeUserVPN: {
-		"purpose": "identity: the field MarshalJSON dispatches on",
+		"purpose": "identity: what the create type is chosen by",
 	},
 }
 
@@ -56,9 +56,9 @@ var networkEncoderJustifiedNonZero = map[string]map[string]string{
 // never fires -- it only fires when the caller left the field nil, which is
 // the case that ships broken. This test is that case.
 func TestNetworkEncoderInventsNothing(t *testing.T) {
-	for _, purpose := range NetworkPurposes {
+	for _, purpose := range networkPurposes {
 		t.Run(purpose, func(t *testing.T) {
-			data, err := json.Marshal(&Network{Purpose: new(purpose)})
+			data, err := encodeCreate(&Network{Purpose: new(purpose)})
 			if err != nil {
 				t.Fatalf("marshal %s: %v", purpose, err)
 			}

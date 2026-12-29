@@ -101,19 +101,6 @@ func (c *ApiClient) CreateScheduleTask(ctx context.Context, site string, d *Sche
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/scheduletask", site), d, func(v *ScheduleTask) string { return v.ID })
 }
 
-// UpdateScheduleTaskFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateScheduleTaskFields(ctx context.Context, site string, d *ScheduleTask, fields ...string) (*ScheduleTask, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/scheduletask/%s", site, d.ID), d, fields, func() (*ScheduleTask, error) { return c.GetScheduleTask(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateScheduleTask(ctx context.Context, site string, d *ScheduleTask) (*ScheduleTask, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/scheduletask/%s", site, d.ID), d, func() (*ScheduleTask, error) { return c.GetScheduleTask(ctx, site, d.ID) })
-}
-
 // ScheduleTaskPatch is a partial write of ScheduleTask: unset fields are not sent.
 type ScheduleTaskPatch struct {
 	Action          Opt[string]                          `json:"action,omitzero"` // upgrade

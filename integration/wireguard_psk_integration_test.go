@@ -21,7 +21,7 @@ import (
 // TestIntegrationWireGuardPeerPresharedKey measures the peer's pre-shared
 // key: what a read shows for a peer with none, whether a read returns a set
 // key verbatim, which values a create accepts, and whether a key survives
-// UpdateWireGuardPeerFields, which writes back the peer as read with only
+// PatchWireGuardPeer, which writes back the peer as read with only
 // the named fields replaced. That last one is the path the Terraform
 // provider takes, so a key survives a provider update exactly when the read
 // returns it verbatim.
@@ -155,7 +155,7 @@ func TestIntegrationWireGuardPeerPresharedKey(t *testing.T) {
 	}
 	got["a refusal echoes the submitted value"] = echoed
 
-	// The provider's path: change allowed_ips through the masked update and
+	// The provider's path: patch allowed_ips and
 	// see whether the key survives.
 	key = randomWireGuardKey(t)
 	doc := peer(key, true)
@@ -165,7 +165,7 @@ func TestIntegrationWireGuardPeerPresharedKey(t *testing.T) {
 	}
 	client := harnessClient(ctx, t, c)
 	moved := []string{fmt.Sprintf("10.197.0.%d/32", host), "10.197.1.0/24"}
-	_, err = client.UpdateWireGuardPeerFields(ctx, c.Site, networkID, &WireGuardPeer{ID: id, AllowedIPs: moved}, "allowed_ips")
+	_, err = client.PatchWireGuardPeer(ctx, c.Site, networkID, id, &WireGuardPeerPatch{AllowedIPs: SetSlice(moved)})
 	if err != nil {
 		var ae *APIError
 		code := "no code"

@@ -256,47 +256,6 @@ func TestListContentFiltering_ReturnsAll(t *testing.T) {
 	}
 }
 
-// TestUpdateContentFiltering_RoundTrip pins UpdateContentFiltering: it must
-// PUT to the per-id path (collection path + "/" + d.ID, matching
-// updateContentFiltering's fmt.Sprintf) and decode the single-object
-// response body. The test server rejects a bare-collection PUT or an id
-// mismatch, so a regression to the wrong path or a dropped ID fails loudly
-// instead of silently succeeding against the wrong endpoint.
-func TestUpdateContentFiltering_RoundTrip(t *testing.T) {
-	const site = "default"
-	srv := contentFilteringTestServer(t, site, `[]`, nil)
-	c := newBasicAuthTestClient(t, srv)
-
-	in := &ContentFiltering{
-		ID:         "cccc0000000000000000c001",
-		Name:       new("kids devices updated"),
-		Enabled:    new(false),
-		Categories: []string{"FAMILY"},
-		ClientMACs: []string{"aa:bb:cc:00:00:01"},
-		NetworkIDs: []string{},
-		AllowList:  []string{},
-		BlockList:  []string{"example.test"},
-		SafeSearch: []string{"GOOGLE"},
-		Schedule:   &ContentFilteringSchedule{Mode: new("ALWAYS")},
-	}
-	got, err := c.UpdateContentFiltering(context.Background(), site, in)
-	if err != nil {
-		t.Fatalf("UpdateContentFiltering errored: %v", err)
-	}
-	if got.ID != "cccc0000000000000000c001" {
-		t.Errorf("id = %q, want cccc...c001 (wrong path hit?)", got.ID)
-	}
-	if *got.Name != "kids devices updated" || *got.Enabled {
-		t.Errorf("updated policy = %+v, want echo of input", got)
-	}
-	if len(got.BlockList) != 1 || got.BlockList[0] != "example.test" {
-		t.Errorf("updated block_list = %v", got.BlockList)
-	}
-	if got.Schedule == nil || *got.Schedule.Mode != "ALWAYS" {
-		t.Errorf("updated schedule = %+v", got.Schedule)
-	}
-}
-
 // TestDeleteContentFiltering_Success pins DeleteContentFiltering: it must
 // DELETE the per-id path and treat a no-body 200 response as success
 // (matching deleteContentFiltering's nil respBody), rather than erroring on

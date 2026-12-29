@@ -123,19 +123,6 @@ func (c *ApiClient) CreateChannelPlan(ctx context.Context, site string, d *Chann
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/channelplan", site), d, func(v *ChannelPlan) string { return v.ID })
 }
 
-// UpdateChannelPlanFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateChannelPlanFields(ctx context.Context, site string, d *ChannelPlan, fields ...string) (*ChannelPlan, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/channelplan/%s", site, d.ID), d, fields, func() (*ChannelPlan, error) { return c.GetChannelPlan(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateChannelPlan(ctx context.Context, site string, d *ChannelPlan) (*ChannelPlan, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/channelplan/%s", site, d.ID), d, func() (*ChannelPlan, error) { return c.GetChannelPlan(ctx, site, d.ID) })
-}
-
 // ChannelPlanPatch is a partial write of ChannelPlan: unset fields are not sent.
 type ChannelPlanPatch struct {
 	Date       Opt[string]                     `json:"date,omitzero"` // ^$|^(20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])Z?$

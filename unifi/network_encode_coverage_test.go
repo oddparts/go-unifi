@@ -12,10 +12,8 @@ import (
 )
 
 // This file guards against silent drift between the generated Network struct
-// (network.generated.go, regenerated from controller schemas) and the
-// hand-written purpose-specific encoder (network_encode.go). The encoder
-// enumerates fields explicitly in anonymous structs, so a newly generated
-// field is silently dropped from update payloads until it is added by hand.
+// and the per-purpose field lists in overrides/fields.toml. A newly generated
+// field is in no Create or Patch type until a list names it.
 // TestNetworkEncoderCoversGeneratedFields fails loudly when that happens.
 
 // networkEmittedKeys marshals a fully-populated Network with the given purpose
@@ -32,7 +30,7 @@ func networkEmittedKeys(t *testing.T, purpose string) map[string]bool {
 	n.IPSubnet = &subnet
 	n.Purpose = new(purpose)
 
-	data, err := json.Marshal(&n)
+	data, err := encodeCreate(&n)
 	if err != nil {
 		t.Fatalf("marshal Network with purpose %q: %v", purpose, err)
 	}
@@ -50,12 +48,15 @@ func networkEmittedKeys(t *testing.T, purpose string) map[string]bool {
 }
 
 // TestNetworkEncoderCoversGeneratedFields fails when a field generated on the
-// Network struct is neither emitted by Network.MarshalJSON for any purpose nor
-// present in networkEncoderAllowlist. It fires at the first regeneration that
-// adds fields the hand-written encoder does not know about.
+// Network struct is neither sent by a create of any purpose nor present in
+// probe.NetworkEncoderAllowlist.
 func TestNetworkEncoderCoversGeneratedFields(t *testing.T) {
-	covered := map[string]bool{}
-	for _, purpose := range NetworkPurposes {
+	// Assigned by the controller, so no create carries them.
+	covered := map[string]bool{
+		"_id": true, "site_id": true, "attr_hidden": true, "attr_hidden_id": true,
+		"attr_no_delete": true, "attr_no_edit": true,
+	}
+	for _, purpose := range networkPurposes {
 		for key := range networkEmittedKeys(t, purpose) {
 			covered[key] = true
 		}
@@ -72,11 +73,10 @@ func TestNetworkEncoderCoversGeneratedFields(t *testing.T) {
 	sort.Strings(missing)
 
 	if len(missing) > 0 {
-		t.Errorf("generated Network fields never emitted by Network.MarshalJSON for any purpose:\n  %s\n\n"+
-			"These fields are silently dropped from create/update payloads. Add each one to the\n"+
-			"appropriate purpose struct(s) in network_encode.go, or -- if it is intentionally not\n"+
-			"sent to the controller -- add it to probe.NetworkEncoderAllowlist in\n"+
-			"network_encode_coverage_test.go with a comment justifying why.",
+		t.Errorf("generated Network fields that no purpose sends:\n  %s\n\n"+
+			"No Create or Patch type has these fields. Add each one to the purposes that send it\n"+
+			"in overrides/fields.toml, or -- if it is intentionally not sent to the controller --\n"+
+			"add it to probe.NetworkEncoderAllowlist with a comment justifying why.",
 			strings.Join(missing, "\n  "))
 	}
 
@@ -92,7 +92,7 @@ func TestNetworkEncoderCoversGeneratedFields(t *testing.T) {
 
 	if len(stale) > 0 {
 		t.Errorf("stale probe.NetworkEncoderAllowlist entries (no longer generated, or now emitted by the encoder):\n  %s\n\n"+
-			"Remove them from probe.NetworkEncoderAllowlist in network_encode_coverage_test.go.",
+			"Remove them from probe.NetworkEncoderAllowlist.",
 			strings.Join(stale, "\n  "))
 	}
 }
@@ -109,15 +109,15 @@ func TestNetworkEncoderCoversGeneratedFields(t *testing.T) {
 // value derived from its own wire name and asserting each emitted key carries
 // the value of the same-named generated field.
 
-// networkEncoderSyntheticKeys lists keys Network.MarshalJSON emits that do not
+// networkEncoderSyntheticKeys lists keys a create sends that do not
 // exist on the generated Network struct at all (client-only synthetic keys).
 // They have no same-named generated field to compare against, so the value
 // check skips them; the map keeps them enumerated so a new unexplained key
 // still fails the test. Every entry needs a justification.
 var networkEncoderSyntheticKeys = map[string]string{
-	// marshalWAN derives ipv6_enabled from wan_type_v6 != "disabled"; the
+	// WANCreate derives ipv6_enabled from wan_type_v6 != "disabled"; the
 	// controller schema has no ipv6_enabled field on networks.
-	"ipv6_enabled": "synthetic bool derived by marshalWAN from wan_type_v6",
+	"ipv6_enabled": "synthetic bool derived by WANCreate from wan_type_v6",
 }
 
 // networkEncoderValueFlowExemptions lists emitted keys whose value is
@@ -125,13 +125,7 @@ var networkEncoderSyntheticKeys = map[string]string{
 // purpose. Every entry needs a justification; cross-sourced values that are
 // not clearly intentional must be marked "TODO: possibly a real bug:".
 //
-// Currently empty. Notably, the legacy IKE phase-1 aliases need no exemption:
-// marshalSiteVPN emits ipsec_encryption / ipsec_hash / ipsec_dh_group from
-// n.IPSecEncryption / n.IPSecHash / n.IPSecDhGroup, whose generated json tags
-// are exactly those names, so key and source field agree. The helper
-// transforms (valueOrDefault, nilIfEmpty, derefOrEmpty, orEmptySlice) are all
-// identity functions once the source field is populated non-zero, as it is
-// here.
+// Currently empty.
 var networkEncoderValueFlowExemptions = map[string]string{}
 
 // isNetworkValueCheckableKind reports whether a generated field of type t can
@@ -245,7 +239,7 @@ func TestNetworkEncoderValueFlow(t *testing.T) {
 		generated[name] = true
 	}
 
-	for _, purpose := range NetworkPurposes {
+	for _, purpose := range networkPurposes {
 		t.Run(purpose, func(t *testing.T) {
 			n := newTaggedNetwork(t)
 			n.Purpose = new(purpose)
@@ -259,7 +253,7 @@ func TestNetworkEncoderValueFlow(t *testing.T) {
 
 			expected := networkValueExpectations(t, n)
 
-			data, err := json.Marshal(n)
+			data, err := encodeCreate(n)
 			if err != nil {
 				t.Fatalf("marshal Network with purpose %q: %v", purpose, err)
 			}

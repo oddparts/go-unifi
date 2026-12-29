@@ -795,39 +795,303 @@ func (c *ApiClient) GetNetwork(ctx context.Context, site string, id string) (*Ne
 	return envelopeOne[Network](ctx, c, http.MethodGet, fmt.Sprintf("api/s/%s/rest/networkconf/%s", site, id), nil)
 }
 
-func (c *ApiClient) CreateNetwork(ctx context.Context, site string, d *Network) (*Network, error) {
-	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/networkconf", site), d, func(v *Network) string { return v.ID })
-}
-
-// UpdateNetworkFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateNetworkFields(ctx context.Context, site string, d *Network, fields ...string) (*Network, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/networkconf/%s", site, d.ID), d, fields, func() (*Network, error) { return c.GetNetwork(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateNetwork(ctx context.Context, site string, d *Network) (*Network, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/networkconf/%s", site, d.ID), d, func() (*Network, error) { return c.GetNetwork(ctx, site, d.ID) })
-}
-
-// The wire fields each purpose sends, in order, and the fields sent other
-// than as declared. overrides/fields.toml records why.
-var (
-	networkPurposeFields = map[string][]string{
-		PurposeCorporate: {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "networkgroup", "ip_subnet", "vlan", "vlan_enabled", "l3_interface_type", "routed_port_idx", "routed_lag_idx", "domain_name", "auto_scale_enabled", "gateway_type", "internet_access_enabled", "network_isolation_enabled", "setting_preference", "firewall_zone_id", "igmp_snooping", "igmp_fastleave", "igmp_flood_unknown_multicast", "igmp_groupmembership", "igmp_maxresponse", "igmp_mcrtrexpiretime", "igmp_querier_switches", "igmp_supression", "dhcpguard_enabled", "dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3", "dhcpd_mac_1", "dhcpd_mac_2", "dhcpd_mac_3", "mdns_enabled", "lte_lan_enabled", "upnp_lan_enabled", "ip_aliases", "ipv6_aliases", "nat_outbound_ip_addresses", "mac_override", "mac_override_enabled", "dhcpd_enabled", "dhcpd_start", "dhcpd_stop", "dhcpd_leasetime", "dhcpd_dns_enabled", "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4", "dhcpd_gateway_enabled", "dhcpd_gateway", "dhcpd_ntp_enabled", "dhcpd_ntp_1", "dhcpd_ntp_2", "dhcpd_wins_enabled", "dhcpd_wins_1", "dhcpd_wins_2", "dhcpd_time_offset_enabled", "dhcpd_time_offset", "dhcpd_conflict_checking", "dhcpd_boot_enabled", "dhcpd_boot_server", "dhcpd_boot_filename", "dhcpd_tftp_server", "dhcpd_wpad_url", "dhcpd_unifi_controller", "dhcp_relay_enabled", "dhcp_relay_servers", "ipv6_interface_type", "ipv6_client_address_assignment", "ipv6_setting_preference", "ipv6_ra_priority", "ipv6_subnet", "ipv6_ra_enabled", "ipv6_ra_preferred_lifetime", "ipv6_ra_valid_lifetime", "ipv6_pd_interface", "ipv6_pd_prefixid", "ipv6_pd_start", "ipv6_pd_stop", "ipv6_pd_auto_prefixid_enabled", "ipv6_single_network_interface", "single_network_lan", "dhcpdv6_enabled", "dhcpdv6_dns_auto", "dhcpdv6_dns_1", "dhcpdv6_dns_2", "dhcpdv6_dns_3", "dhcpdv6_dns_4", "dhcpdv6_allow_slaac", "dhcpdv6_start", "dhcpdv6_stop", "dhcpdv6_leasetime"},
-		PurposeGuest:     {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "networkgroup", "ip_subnet", "vlan", "vlan_enabled", "l3_interface_type", "routed_port_idx", "routed_lag_idx", "domain_name", "auto_scale_enabled", "gateway_type", "internet_access_enabled", "network_isolation_enabled", "setting_preference", "firewall_zone_id", "igmp_snooping", "igmp_fastleave", "igmp_flood_unknown_multicast", "igmp_groupmembership", "igmp_maxresponse", "igmp_mcrtrexpiretime", "igmp_querier_switches", "igmp_supression", "dhcpguard_enabled", "dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3", "dhcpd_mac_1", "dhcpd_mac_2", "dhcpd_mac_3", "mdns_enabled", "lte_lan_enabled", "upnp_lan_enabled", "ip_aliases", "ipv6_aliases", "nat_outbound_ip_addresses", "mac_override", "mac_override_enabled", "dhcpd_enabled", "dhcpd_start", "dhcpd_stop", "dhcpd_leasetime", "dhcpd_dns_enabled", "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4", "dhcpd_gateway_enabled", "dhcpd_gateway", "dhcpd_ntp_enabled", "dhcpd_ntp_1", "dhcpd_ntp_2", "dhcpd_wins_enabled", "dhcpd_wins_1", "dhcpd_wins_2", "dhcpd_time_offset_enabled", "dhcpd_time_offset", "dhcpd_conflict_checking", "dhcpd_boot_enabled", "dhcpd_boot_server", "dhcpd_boot_filename", "dhcpd_tftp_server", "dhcpd_wpad_url", "dhcpd_unifi_controller", "dhcp_relay_enabled", "dhcp_relay_servers", "ipv6_interface_type", "ipv6_client_address_assignment", "ipv6_setting_preference", "ipv6_ra_priority", "ipv6_subnet", "ipv6_ra_enabled", "ipv6_ra_preferred_lifetime", "ipv6_ra_valid_lifetime", "ipv6_pd_interface", "ipv6_pd_prefixid", "ipv6_pd_start", "ipv6_pd_stop", "ipv6_pd_auto_prefixid_enabled", "dhcpdv6_enabled", "dhcpdv6_dns_auto", "dhcpdv6_dns_1", "dhcpdv6_dns_2", "dhcpdv6_dns_3", "dhcpdv6_dns_4", "dhcpdv6_allow_slaac", "dhcpdv6_start", "dhcpdv6_stop", "dhcpdv6_leasetime"},
-		PurposeVLANOnly:  {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "networkgroup", "vlan", "vlan_enabled", "igmp_snooping", "network_isolation_enabled", "mdns_enabled", "dhcpguard_enabled", "dhcpd_ip_1", "dhcpd_ip_2", "dhcpd_ip_3", "dhcpd_mac_1", "dhcpd_mac_2", "dhcpd_mac_3"},
-		PurposeWAN:       {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "setting_preference", "ipv6_setting_preference", "firewall_zone_id", "wan_type", "wan_type_v6", "wan_networkgroup", "wan_ip", "wan_netmask", "wan_gateway", "wan_ipv6", "wan_gateway_v6", "wan_prefixlen", "wan_username", "x_wan_password", "wan_pppoe_username_enabled", "wan_pppoe_password_enabled", "wan_dslite_remote_host", "wan_dslite_remote_host_auto", "interface_mtu", "interface_mtu_enabled", "wan_vlan_enabled", "wan_vlan", "wan_dhcp_cos", "wan_dhcpv6_cos", "wan_dns1", "wan_dns2", "wan_dns_preference", "wan_ipv6_dns1", "wan_ipv6_dns2", "wan_ipv6_dns_preference", "wan_dhcpv6_pd_size", "wan_dhcpv6_pd_size_auto", "wan_dhcpv6_options", "ipv6_wan_delegation_type", "ipv6_enabled", "wan_egress_qos_enabled", "wan_egress_qos", "wan_smartq_enabled", "wan_smartq_up_rate", "wan_smartq_down_rate", "mss_clamp", "mss_clamp_mss", "mss_clamp_ipv6", "mss_clamp_mss_ipv6", "upnp_enabled", "upnp_wan_interface", "upnp_nat_pmp_enabled", "upnp_secure_mode", "wan_load_balance_type", "wan_load_balance_weight", "wan_failover_priority", "wan_sla", "wan_pppoe_rfc4638_enabled", "sdwan_underlay", "igmp_proxy_for", "igmp_proxy_upstream", "report_wan_event", "wan_ip_aliases", "wan_dhcp_options", "wan_provider_capabilities"},
-		PurposeSiteVPN:   {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "vpn_type", "ipsec_interface", "ipsec_peer_ip", "ipsec_local_ip", "ipsec_key_exchange", "x_ipsec_pre_shared_key", "ipsec_profile", "ipsec_encryption", "ipsec_hash", "ipsec_dh_group", "ipsec_ike_encryption", "ipsec_ike_hash", "ipsec_ike_dh_group", "ipsec_ike_lifetime", "ipsec_local_identifier", "ipsec_local_identifier_enabled", "ipsec_remote_identifier", "ipsec_remote_identifier_enabled", "ipsec_separate_ikev2_networks", "ipsec_esp_encryption", "ipsec_esp_hash", "ipsec_esp_dh_group", "ipsec_esp_lifetime", "ipsec_pfs", "ipsec_dynamic_routing", "remote_vpn_subnets", "remote_site_subnets", "route_distance", "ipsec_tunnel_ip", "ipsec_tunnel_ip_enabled", "remote_vpn_dynamic_subnets_enabled", "local_vpn_subnets_mode", "local_vpn_subnets", "local_vpn_networkconf_ids"},
-		PurposeVPNClient: {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "ip_subnet", "vpn_type", "firewall_zone_id", "vpn_client_default_route", "vpn_client_pull_dns", "wireguard_client_mode", "wireguard_client_configuration_file", "wireguard_client_configuration_filename", "wireguard_client_peer_ip", "wireguard_client_peer_port", "wireguard_client_peer_public_key", "wireguard_client_preshared_key_enabled", "wireguard_client_preshared_key", "wireguard_interface", "x_wireguard_private_key", "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4", "dhcpd_dns_enabled"},
-		PurposeUserVPN:   {"_id", "site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit", "name", "purpose", "enabled", "setting_preference", "ip_subnet", "vpn_type", "firewall_zone_id", "vpn_binding_mode", "mss_clamp", "mss_clamp_mss", "mss_clamp_ipv6", "mss_clamp_mss_ipv6", "dhcpd_dns_1", "dhcpd_dns_2", "dhcpd_dns_3", "dhcpd_dns_4", "dhcpd_dns_enabled", "dhcpd_start", "dhcpd_stop", "radiusprofile_id", "wireguard_interface", "x_wireguard_private_key", "wireguard_local_wan_ip", "local_port", "wireguard_interface_binding_mode_ip_version", "vpn_client_configuration_remote_ip_override", "vpn_client_configuration_remote_ip_override_enabled", "l2tp_interface", "l2tp_local_wan_ip", "l2tp_allow_weak_ciphers", "x_ipsec_pre_shared_key", "require_mschapv2", "openvpn_interface", "openvpn_local_wan_ip", "openvpn_mode", "openvpn_encryption_cipher", "vpn_protocol", "openvpn_compression_disabled", "x_server_crt", "x_server_key", "x_dh_key", "x_shared_client_key", "x_shared_client_crt", "x_auth_key", "x_ca_crt", "x_ca_key"},
+// createBody is the Create type of n's purpose, holding n's values.
+func (n *Network) createBody() (any, error) {
+	switch purpose := value(n.Purpose); purpose {
+	case PurposeCorporate, PurposeGuest:
+		return LANCreate{
+			AutoScaleEnabled:            value(n.AutoScaleEnabled),
+			DHCPDBootEnabled:            value(n.DHCPDBootEnabled),
+			DHCPDBootFilename:           n.DHCPDBootFilename,
+			DHCPDBootServer:             value(n.DHCPDBootServer),
+			DHCPDConflictChecking:       value(n.DHCPDConflictChecking),
+			DHCPDDNS1:                   n.DHCPDDNS1,
+			DHCPDDNS2:                   n.DHCPDDNS2,
+			DHCPDDNS3:                   n.DHCPDDNS3,
+			DHCPDDNS4:                   n.DHCPDDNS4,
+			DHCPDDNSEnabled:             value(n.DHCPDDNSEnabled),
+			DHCPDEnabled:                value(n.DHCPDEnabled),
+			DHCPDGateway:                n.DHCPDGateway,
+			DHCPDGatewayEnabled:         value(n.DHCPDGatewayEnabled),
+			DHCPDIP1:                    value(n.DHCPDIP1),
+			DHCPDIP2:                    value(n.DHCPDIP2),
+			DHCPDIP3:                    value(n.DHCPDIP3),
+			DHCPDLeaseTime:              n.DHCPDLeaseTime,
+			DHCPDMAC1:                   value(n.DHCPDMAC1),
+			DHCPDMAC2:                   value(n.DHCPDMAC2),
+			DHCPDMAC3:                   value(n.DHCPDMAC3),
+			DHCPDNtp1:                   n.DHCPDNtp1,
+			DHCPDNtp2:                   n.DHCPDNtp2,
+			DHCPDNtpEnabled:             value(n.DHCPDNtpEnabled),
+			DHCPDStart:                  n.DHCPDStart,
+			DHCPDStop:                   n.DHCPDStop,
+			DHCPDTFTPServer:             n.DHCPDTFTPServer,
+			DHCPDTimeOffset:             n.DHCPDTimeOffset,
+			DHCPDTimeOffsetEnabled:      value(n.DHCPDTimeOffsetEnabled),
+			DHCPDUnifiController:        n.DHCPDUnifiController,
+			DHCPDV6AllowSlaac:           value(n.DHCPDV6AllowSlaac),
+			DHCPDV6DNS1:                 n.DHCPDV6DNS1,
+			DHCPDV6DNS2:                 n.DHCPDV6DNS2,
+			DHCPDV6DNS3:                 n.DHCPDV6DNS3,
+			DHCPDV6DNS4:                 n.DHCPDV6DNS4,
+			DHCPDV6DNSAuto:              value(n.DHCPDV6DNSAuto),
+			DHCPDV6Enabled:              value(n.DHCPDV6Enabled),
+			DHCPDV6LeaseTime:            n.DHCPDV6LeaseTime,
+			DHCPDV6Start:                n.DHCPDV6Start,
+			DHCPDV6Stop:                 n.DHCPDV6Stop,
+			DHCPDWPAdUrl:                n.DHCPDWPAdUrl,
+			DHCPDWins1:                  n.DHCPDWins1,
+			DHCPDWins2:                  n.DHCPDWins2,
+			DHCPDWinsEnabled:            value(n.DHCPDWinsEnabled),
+			DHCPRelayEnabled:            value(n.DHCPRelayEnabled),
+			DHCPRelayServers:            n.DHCPRelayServers,
+			DHCPguardEnabled:            value(n.DHCPguardEnabled),
+			DomainName:                  n.DomainName,
+			Enabled:                     n.Enabled,
+			FirewallZoneID:              n.FirewallZoneID,
+			GatewayType:                 n.GatewayType,
+			IGMPFastleave:               value(n.IGMPFastleave),
+			IGMPFloodUnknownMulticast:   value(n.IGMPFloodUnknownMulticast),
+			IGMPGroupmembership:         n.IGMPGroupmembership,
+			IGMPMaxresponse:             n.IGMPMaxresponse,
+			IGMPMcrtrexpiretime:         n.IGMPMcrtrexpiretime,
+			IGMPQuerierSwitches:         n.IGMPQuerierSwitches,
+			IGMPSnooping:                value(n.IGMPSnooping),
+			IGMPSuppression:             value(n.IGMPSuppression),
+			IPAliases:                   n.IPAliases,
+			IPSubnet:                    n.IPSubnet,
+			IPV6Aliases:                 n.IPV6Aliases,
+			IPV6ClientAddressAssignment: n.IPV6ClientAddressAssignment,
+			IPV6InterfaceType:           n.IPV6InterfaceType,
+			IPV6PDAutoPrefixidEnabled:   value(n.IPV6PDAutoPrefixidEnabled),
+			IPV6PDInterface:             n.IPV6PDInterface,
+			IPV6PDPrefixid:              value(n.IPV6PDPrefixid),
+			IPV6PDStart:                 n.IPV6PDStart,
+			IPV6PDStop:                  n.IPV6PDStop,
+			IPV6RaEnabled:               value(n.IPV6RaEnabled),
+			IPV6RaPreferredLifetime:     n.IPV6RaPreferredLifetime,
+			IPV6RaPriority:              n.IPV6RaPriority,
+			IPV6RaValidLifetime:         n.IPV6RaValidLifetime,
+			IPV6SettingPreference:       n.IPV6SettingPreference,
+			IPV6SingleNetworkInterface:  n.IPV6SingleNetworkInterface,
+			IPV6Subnet:                  n.IPV6Subnet,
+			InternetAccessEnabled:       value(n.InternetAccessEnabled),
+			L3InterfaceType:             n.L3InterfaceType,
+			LteLanEnabled:               value(n.LteLanEnabled),
+			MACOverride:                 value(n.MACOverride),
+			MACOverrideEnabled:          value(n.MACOverrideEnabled),
+			MdnsEnabled:                 value(n.MdnsEnabled),
+			NATOutboundIPAddresses:      n.NATOutboundIPAddresses,
+			Name:                        n.Name,
+			NetworkGroup:                n.NetworkGroup,
+			NetworkIsolationEnabled:     value(n.NetworkIsolationEnabled),
+			RoutedLagIDX:                n.RoutedLagIDX,
+			RoutedPortIDX:               n.RoutedPortIDX,
+			SettingPreference:           n.SettingPreference,
+			SingleNetworkLan:            n.SingleNetworkLan,
+			UPnPLanEnabled:              value(n.UPnPLanEnabled),
+			VLAN:                        n.VLAN,
+			VLANEnabled:                 value(n.VLANEnabled),
+			Purpose:                     purpose,
+		}, nil
+	case PurposeVLANOnly:
+		return VLANCreate{
+			DHCPDIP1:                value(n.DHCPDIP1),
+			DHCPDIP2:                value(n.DHCPDIP2),
+			DHCPDIP3:                value(n.DHCPDIP3),
+			DHCPDMAC1:               value(n.DHCPDMAC1),
+			DHCPDMAC2:               value(n.DHCPDMAC2),
+			DHCPDMAC3:               value(n.DHCPDMAC3),
+			DHCPguardEnabled:        value(n.DHCPguardEnabled),
+			Enabled:                 n.Enabled,
+			IGMPSnooping:            value(n.IGMPSnooping),
+			MdnsEnabled:             value(n.MdnsEnabled),
+			Name:                    n.Name,
+			NetworkGroup:            n.NetworkGroup,
+			NetworkIsolationEnabled: value(n.NetworkIsolationEnabled),
+			VLAN:                    n.VLAN,
+			VLANEnabled:             value(n.VLANEnabled),
+		}, nil
+	case PurposeWAN:
+		return WANCreate{
+			Enabled:                 n.Enabled,
+			FirewallZoneID:          n.FirewallZoneID,
+			IGMPProxyFor:            n.IGMPProxyFor,
+			IGMPProxyUpstream:       value(n.IGMPProxyUpstream),
+			IPV6SettingPreference:   n.IPV6SettingPreference,
+			IPV6WANDelegationType:   n.IPV6WANDelegationType,
+			InterfaceMtu:            n.InterfaceMtu,
+			InterfaceMtuEnabled:     value(n.InterfaceMtuEnabled),
+			MssClamp:                n.MssClamp,
+			MssClampIPV6:            n.MssClampIPV6,
+			MssClampMss:             n.MssClampMss,
+			MssClampMssIPV6:         n.MssClampMssIPV6,
+			Name:                    n.Name,
+			ReportWANEvent:          value(n.ReportWANEvent),
+			SdwanUnderlay:           value(n.SdwanUnderlay),
+			SettingPreference:       n.SettingPreference,
+			UPnPEnabled:             n.UPnPEnabled,
+			UPnPNatPMPEnabled:       n.UPnPNatPMPEnabled,
+			UPnPSecureMode:          n.UPnPSecureMode,
+			UPnPWANInterface:        n.UPnPWANInterface,
+			WANDHCPCos:              n.WANDHCPCos,
+			WANDHCPOptions:          n.WANDHCPOptions,
+			WANDHCPv6Cos:            n.WANDHCPv6Cos,
+			WANDHCPv6Options:        n.WANDHCPv6Options,
+			WANDHCPv6PDSize:         n.WANDHCPv6PDSize,
+			WANDHCPv6PDSizeAuto:     value(n.WANDHCPv6PDSizeAuto),
+			WANDNS1:                 n.WANDNS1,
+			WANDNS2:                 n.WANDNS2,
+			WANDNSPreference:        n.WANDNSPreference,
+			WANDsliteRemoteHost:     n.WANDsliteRemoteHost,
+			WANDsliteRemoteHostAuto: value(n.WANDsliteRemoteHostAuto),
+			WANEgressQOS:            n.WANEgressQOS,
+			WANEgressQOSEnabled:     n.WANEgressQOSEnabled,
+			WANFailoverPriority:     n.WANFailoverPriority,
+			WANGateway:              n.WANGateway,
+			WANGatewayV6:            value(n.WANGatewayV6),
+			WANIP:                   n.WANIP,
+			WANIPAliases:            n.WANIPAliases,
+			WANIPV6:                 value(n.WANIPV6),
+			WANIPV6DNS1:             n.WANIPV6DNS1,
+			WANIPV6DNS2:             n.WANIPV6DNS2,
+			WANIPV6DNSPreference:    n.WANIPV6DNSPreference,
+			WANLoadBalanceType:      n.WANLoadBalanceType,
+			WANLoadBalanceWeight:    n.WANLoadBalanceWeight,
+			WANNetmask:              n.WANNetmask,
+			WANNetworkGroup:         n.WANNetworkGroup,
+			WANPassword:             value(n.WANPassword),
+			WANPppoePasswordEnabled: value(n.WANPppoePasswordEnabled),
+			WANPppoeRfc4638Enabled:  value(n.WANPppoeRfc4638Enabled),
+			WANPppoeUsernameEnabled: value(n.WANPppoeUsernameEnabled),
+			WANPrefixlen:            n.WANPrefixlen,
+			WANProviderCapabilities: n.WANProviderCapabilities,
+			WANSla:                  n.WANSla,
+			WANSmartQDownRate:       n.WANSmartQDownRate,
+			WANSmartQEnabled:        value(n.WANSmartQEnabled),
+			WANSmartQUpRate:         n.WANSmartQUpRate,
+			WANType:                 n.WANType,
+			WANTypeV6:               n.WANTypeV6,
+			WANUsername:             value(n.WANUsername),
+			WANVLAN:                 n.WANVLAN,
+			WANVLANEnabled:          value(n.WANVLANEnabled),
+		}, nil
+	case PurposeSiteVPN:
+		return SiteVPNCreate{
+			Enabled:                        n.Enabled,
+			IPSecDhGroup:                   n.IPSecDhGroup,
+			IPSecDynamicRouting:            value(n.IPSecDynamicRouting),
+			IPSecEncryption:                n.IPSecEncryption,
+			IPSecEspDhGroup:                n.IPSecEspDhGroup,
+			IPSecEspEncryption:             n.IPSecEspEncryption,
+			IPSecEspHash:                   n.IPSecEspHash,
+			IPSecEspLifetime:               n.IPSecEspLifetime,
+			IPSecHash:                      n.IPSecHash,
+			IPSecIkeDhGroup:                n.IPSecIkeDhGroup,
+			IPSecIkeEncryption:             n.IPSecIkeEncryption,
+			IPSecIkeHash:                   n.IPSecIkeHash,
+			IPSecIkeLifetime:               n.IPSecIkeLifetime,
+			IPSecInterface:                 n.IPSecInterface,
+			IPSecKeyExchange:               n.IPSecKeyExchange,
+			IPSecLocalIDentifier:           n.IPSecLocalIDentifier,
+			IPSecLocalIDentifierEnabled:    value(n.IPSecLocalIDentifierEnabled),
+			IPSecLocalIP:                   n.IPSecLocalIP,
+			IPSecPeerIP:                    n.IPSecPeerIP,
+			IPSecPfs:                       value(n.IPSecPfs),
+			IPSecPreSharedKey:              n.IPSecPreSharedKey,
+			IPSecProfile:                   n.IPSecProfile,
+			IPSecRemoteIDentifier:          n.IPSecRemoteIDentifier,
+			IPSecRemoteIDentifierEnabled:   value(n.IPSecRemoteIDentifierEnabled),
+			IPSecSeparateIkev2Networks:     value(n.IPSecSeparateIkev2Networks),
+			IPSecTunnelIP:                  n.IPSecTunnelIP,
+			IPSecTunnelIPEnabled:           value(n.IPSecTunnelIPEnabled),
+			LocalVPNNetworkIDs:             n.LocalVPNNetworkIDs,
+			LocalVPNSubnets:                n.LocalVPNSubnets,
+			LocalVPNSubnetsMode:            n.LocalVPNSubnetsMode,
+			Name:                           n.Name,
+			RemoteSiteSubnets:              n.RemoteSiteSubnets,
+			RemoteVPNDynamicSubnetsEnabled: value(n.RemoteVPNDynamicSubnetsEnabled),
+			RemoteVPNSubnets:               n.RemoteVPNSubnets,
+			RouteDistance:                  n.RouteDistance,
+			VPNType:                        n.VPNType,
+		}, nil
+	case PurposeVPNClient:
+		return VPNClientCreate{
+			DHCPDDNS1:                            n.DHCPDDNS1,
+			DHCPDDNS2:                            n.DHCPDDNS2,
+			DHCPDDNS3:                            n.DHCPDDNS3,
+			DHCPDDNS4:                            n.DHCPDDNS4,
+			DHCPDDNSEnabled:                      value(n.DHCPDDNSEnabled),
+			Enabled:                              n.Enabled,
+			FirewallZoneID:                       n.FirewallZoneID,
+			IPSubnet:                             n.IPSubnet,
+			Name:                                 n.Name,
+			VPNClientDefaultRoute:                value(n.VPNClientDefaultRoute),
+			VPNClientPullDNS:                     value(n.VPNClientPullDNS),
+			VPNType:                              n.VPNType,
+			WireguardClientConfigurationFile:     n.WireguardClientConfigurationFile,
+			WireguardClientConfigurationFilename: n.WireguardClientConfigurationFilename,
+			WireguardClientMode:                  n.WireguardClientMode,
+			WireguardClientPeerIP:                n.WireguardClientPeerIP,
+			WireguardClientPeerPort:              n.WireguardClientPeerPort,
+			WireguardClientPeerPublicKey:         n.WireguardClientPeerPublicKey,
+			WireguardClientPresharedKey:          n.WireguardClientPresharedKey,
+			WireguardClientPresharedKeyEnabled:   value(n.WireguardClientPresharedKeyEnabled),
+			WireguardInterface:                   n.WireguardInterface,
+			WireguardPrivateKey:                  n.WireguardPrivateKey,
+		}, nil
+	case PurposeUserVPN:
+		return UserVPNCreate{
+			AuthKey:                                n.AuthKey,
+			CaCrt:                                  n.CaCrt,
+			CaKey:                                  n.CaKey,
+			DHCPDDNS1:                              n.DHCPDDNS1,
+			DHCPDDNS2:                              n.DHCPDDNS2,
+			DHCPDDNS3:                              n.DHCPDDNS3,
+			DHCPDDNS4:                              n.DHCPDDNS4,
+			DHCPDDNSEnabled:                        value(n.DHCPDDNSEnabled),
+			DHCPDStart:                             n.DHCPDStart,
+			DHCPDStop:                              n.DHCPDStop,
+			DhKey:                                  n.DhKey,
+			Enabled:                                n.Enabled,
+			FirewallZoneID:                         n.FirewallZoneID,
+			IPSecPreSharedKey:                      n.IPSecPreSharedKey,
+			IPSubnet:                               n.IPSubnet,
+			L2TpAllowWeakCiphers:                   value(n.L2TpAllowWeakCiphers),
+			L2TpInterface:                          n.L2TpInterface,
+			L2TpLocalWANIP:                         n.L2TpLocalWANIP,
+			LocalPort:                              n.LocalPort,
+			MssClamp:                               n.MssClamp,
+			MssClampIPV6:                           n.MssClampIPV6,
+			MssClampMss:                            n.MssClampMss,
+			MssClampMssIPV6:                        n.MssClampMssIPV6,
+			Name:                                   n.Name,
+			OpenVPNCompressionDisabled:             value(n.OpenVPNCompressionDisabled),
+			OpenVPNEncryptionCipher:                n.OpenVPNEncryptionCipher,
+			OpenVPNInterface:                       n.OpenVPNInterface,
+			OpenVPNLocalWANIP:                      n.OpenVPNLocalWANIP,
+			OpenVPNMode:                            n.OpenVPNMode,
+			RADIUSProfileID:                        n.RADIUSProfileID,
+			RequireMschapv2:                        value(n.RequireMschapv2),
+			ServerCrt:                              n.ServerCrt,
+			ServerKey:                              n.ServerKey,
+			SettingPreference:                      n.SettingPreference,
+			SharedClientCrt:                        n.SharedClientCrt,
+			SharedClientKey:                        n.SharedClientKey,
+			VPNBindingMode:                         n.VPNBindingMode,
+			VPNClientConfigurationRemoteIPOverride: n.VPNClientConfigurationRemoteIPOverride,
+			VPNClientConfigurationRemoteIPOverrideEnabled: value(n.VPNClientConfigurationRemoteIPOverrideEnabled),
+			VPNProtocol:                            n.VPNProtocol,
+			VPNType:                                n.VPNType,
+			WireguardInterface:                     n.WireguardInterface,
+			WireguardInterfaceBindingModeIPVersion: n.WireguardInterfaceBindingModeIPVersion,
+			WireguardLocalWANIP:                    n.WireguardLocalWANIP,
+			WireguardPrivateKey:                    n.WireguardPrivateKey,
+		}, nil
+	default:
+		return nil, fmt.Errorf("cannot create a network of purpose %q", purpose)
 	}
-	networkClearableSlots     = map[string]bool{"dhcpd_dns_1": true, "dhcpd_dns_2": true, "dhcpd_dns_3": true, "dhcpd_dns_4": true, "dhcpd_ntp_1": true, "dhcpd_ntp_2": true, "dhcpd_wins_1": true, "dhcpd_wins_2": true, "domain_name": true}
-	networkEmptyStringOmitted = map[string]bool{"dhcpd_boot_server": true, "mac_override": true}
-	networkAlwaysArrays       = map[string]bool{"dhcp_relay_servers": true, "ip_aliases": true, "ipv6_aliases": true, "nat_outbound_ip_addresses": true, "remote_site_subnets": true, "remote_vpn_subnets": true, "wan_dhcp_options": true, "wan_ip_aliases": true}
-)
+}
 
 // LANCreate is a new PurposeCorporate or PurposeGuest network.
 type LANCreate struct {
@@ -928,7 +1192,8 @@ type LANCreate struct {
 	Purpose string `json:"-"`
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c LANCreate) MarshalJSON() ([]byte, error) {
 	purpose := cmp.Or(c.Purpose, PurposeCorporate)
 	switch purpose {
@@ -1117,7 +1382,8 @@ type VLANCreate struct {
 	VLANEnabled             bool    `json:"vlan_enabled"`
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c VLANCreate) MarshalJSON() ([]byte, error) {
 	c.derive()
 	c.Name = nonEmpty(c.Name)
@@ -1231,7 +1497,8 @@ type WANCreate struct {
 	WANVLANEnabled          bool                            `json:"wan_vlan_enabled"`
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c WANCreate) MarshalJSON() ([]byte, error) {
 	c.FirewallZoneID = nonEmpty(c.FirewallZoneID)
 	c.IGMPProxyFor = nonEmpty(c.IGMPProxyFor)
@@ -1391,7 +1658,8 @@ type SiteVPNCreate struct {
 	VPNType                        *string  `json:"vpn_type,omitempty"`       // auto|ipsec-vpn|openvpn-client|openvpn-server|openvpn-vpn|pptp-client|l2tp-server|pptp-server|sdwan-hub-spoke-tunnel|sdwan-mesh-tunnel|uid-server|wireguard-server|wireguard-client
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c SiteVPNCreate) MarshalJSON() ([]byte, error) {
 	c.IPSecEncryption = nonEmpty(c.IPSecEncryption)
 	c.IPSecEspEncryption = nonEmpty(c.IPSecEspEncryption)
@@ -1503,7 +1771,8 @@ type VPNClientCreate struct {
 	WireguardPrivateKey                  *string `json:"x_wireguard_private_key,omitempty"`
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c VPNClientCreate) MarshalJSON() ([]byte, error) {
 	c.FirewallZoneID = nonEmpty(c.FirewallZoneID)
 	c.IPSubnet = nonEmpty(c.IPSubnet)
@@ -1616,7 +1885,8 @@ type UserVPNCreate struct {
 	WireguardPrivateKey                           *string `json:"x_wireguard_private_key,omitempty"`
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c UserVPNCreate) MarshalJSON() ([]byte, error) {
 	c.AuthKey = nonEmpty(c.AuthKey)
 	c.CaCrt = nonEmpty(c.CaCrt)

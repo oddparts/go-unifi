@@ -9,26 +9,19 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/integration/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationNetworkWithNoPurposeRoundTrips answers the question
-// Network.MarshalJSON used to get wrong: can the client write back a network
-// it can read?
+// TestIntegrationNetworkWithNoPurposeCanBePatched asks whether the client can
+// change a network that has no purpose.
 //
 // Measured on 10.6.101: a create whose body names no "purpose" key at all is
 // accepted (HTTP 200), and neither the create response nor a later GET
-// carries a "purpose" key either -- the controller stores the object with
-// nothing to dispatch the encoder on. Before this test, decoding that object
-// into a Network left Purpose as "", and MarshalJSON treated any Purpose
-// absent from networkPurposeFields as an error: "unknown network purpose: ".
-// GetNetwork could read the object; UpdateNetwork could never write it back,
-// including a write that changes nothing at all.
+// carries a "purpose" key either.
 //
-// A network like this is not something this SDK can create -- every purpose
-// constant it knows sends the key -- so the only way there is a document
-// this client did not write in the first place. That is exactly why the
-// fallback matters: this client has to survive documents it did not create.
-func TestIntegrationNetworkWithNoPurposeRoundTrips(t *testing.T) {
+// This SDK does not create such a network -- every create sends the key -- so
+// this client has to survive documents it did not write.
+func TestIntegrationNetworkWithNoPurposeCanBePatched(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 15*time.Minute)
 	client := harnessClient(ctx, t, c)
 
@@ -66,37 +59,10 @@ func TestIntegrationNetworkWithNoPurposeRoundTrips(t *testing.T) {
 		t.Fatalf("expected Purpose to decode as the empty string, got %q", valueOf(net.Purpose))
 	}
 
-	// The regression this guards: a write that changes nothing must still
-	// succeed, and must leave every field the controller already held
-	// exactly as it was. Before the fix this failed before a single byte
-	// reached the wire, with "unknown network purpose: ".
-	if _, err := client.UpdateNetwork(ctx, c.Site, net); err != nil {
-		t.Fatalf("UpdateNetwork on an unmodified purposeless network: %v", err)
-	}
-
-	afterNoop := read()
-	for wire, want := range baseline {
-		if wire == "purpose" {
-			continue
-		}
-		if got, ok := afterNoop[wire]; !ok || !jsonEqual(got, want) {
-			t.Errorf("a no-op UpdateNetwork changed %s: was %v, now %v (present=%v)", wire, want, got, ok)
-		}
-	}
-	if _, has := afterNoop["purpose"]; has {
-		t.Errorf("a no-op UpdateNetwork invented a purpose key (%v) where none was stored", afterNoop["purpose"])
-	}
-
-	// A real read-modify-write, not just a no-op: change one field the
-	// caller actually cares about and confirm it lands without disturbing
-	// anything else or the still-absent purpose.
-	net, err = client.GetNetwork(ctx, c.Site, id)
-	if err != nil {
-		t.Fatalf("GetNetwork (second read): %v", err)
-	}
-	net.Name = strPtr("no-purpose-rt-renamed")
-	if _, err := client.UpdateNetwork(ctx, c.Site, net); err != nil {
-		t.Fatalf("UpdateNetwork renaming a purposeless network: %v", err)
+	// The rename must land without disturbing anything else or the
+	// still-absent purpose.
+	if _, err := client.PatchNetworkLAN(ctx, c.Site, id, &LANPatch{Name: Set("no-purpose-rt-renamed")}); err != nil {
+		t.Fatalf("renaming a purposeless network: %v", err)
 	}
 
 	afterRename := read()

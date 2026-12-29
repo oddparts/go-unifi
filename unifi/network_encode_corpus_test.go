@@ -1,7 +1,6 @@
 package unifi
 
 import (
-	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -16,10 +15,10 @@ var updateEncodeCorpus = flag.Bool("update-encode-corpus", false,
 
 const networkEncodeCorpusPath = "testdata/network_encode_corpus.txt"
 
-// TestNetworkEncodeCorpus pins the exact bytes Network.MarshalJSON produces
+// TestNetworkEncodeCorpus pins the exact bytes CreateNetwork sends
 // for a matrix of networks: every purpose, sparse and dense field sets, and
 // the inputs that trigger each derivation the encoder performs (the
-// create-only DHCP range, the vlan_enabled inference, the WAN ipv6_enabled
+// DHCP range, the vlan_enabled inference, the WAN ipv6_enabled
 // synthesis, the empty-pointer handling).
 //
 // cmd/apidiff compares which keys a zero object sends per purpose, and the
@@ -92,25 +91,20 @@ func networkEncodeCorpus(t *testing.T) map[string]string {
 		if _, dup := out[name]; dup {
 			t.Fatalf("duplicate corpus case %q", name)
 		}
-		data, err := json.Marshal(n)
+		data, err := encodeCreate(n)
 		if err != nil {
 			t.Fatalf("marshal corpus case %q: %v", name, err)
 		}
 		out[name] = string(data)
 	}
 
-	for _, purpose := range NetworkPurposes {
+	for _, purpose := range networkPurposes {
 		// The caller set nothing: the sparse floor of every purpose.
 		add(purpose+"/zero", &Network{Purpose: new(purpose)})
 
-		// Every field populated: the dense ceiling. An update (the _id is
-		// set) and a create, which is the only shape where the corporate and
-		// guest encoders derive a DHCP range for an unset dhcpd_start/stop.
-		dense := denseCorpusNetwork(purpose)
-		add(purpose+"/dense-update", dense)
-
+		// Every field populated but the range: the dense ceiling, and what
+		// the corporate and guest encoders derive a DHCP range for.
 		denseCreate := denseCorpusNetwork(purpose)
-		denseCreate.ID = ""
 		denseCreate.DHCPDStart = nil
 		denseCreate.DHCPDStop = nil
 		add(purpose+"/dense-create", denseCreate)
@@ -121,10 +115,8 @@ func networkEncodeCorpus(t *testing.T) map[string]string {
 		add(purpose+"/empty-pointers", newPointerStringNetwork(purpose, ""))
 		add(purpose+"/sentinel-pointers", newPointerStringNetwork(purpose, "sentinel"))
 
-		// The create-only DHCP range derivation, from both sides: a create
-		// with only a subnet derives, an update with the same input must not.
+		// The DHCP range derivation: only without an explicit range.
 		add(purpose+"/subnet-create", &Network{Purpose: new(purpose), IPSubnet: strPtr("192.168.7.0/24")})
-		add(purpose+"/subnet-update", &Network{ID: "aabbccddeeff001122334455", Purpose: new(purpose), IPSubnet: strPtr("192.168.7.0/24")})
 		add(purpose+"/subnet-create-explicit-range", &Network{
 			Purpose:    new(purpose),
 			IPSubnet:   strPtr("192.168.7.0/24"),

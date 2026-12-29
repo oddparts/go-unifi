@@ -15,8 +15,8 @@ func TestFirewallPolicyMatches(t *testing.T) {
 	destination := `{"zone_id":"z2","matching_target":"WEB","matching_target_type":"OBJECT","web_group_id":"g2",` +
 		`"web_domains":["example.com"],"regions":["US"],"app_ids":[65536],"app_category_ids":[4]}`
 	stored := `{"_id":"p1","source":` + source + `,"destination":` + destination + `}`
-	srv, seen := maskedUpdateServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"p1"}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"p1"}`)
+	c := recordingClient(t, srv)
 
 	got, err := c.GetFirewallPolicy(t.Context(), "default", "p1")
 	if err != nil {

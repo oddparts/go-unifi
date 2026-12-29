@@ -16,10 +16,9 @@ const (
 // NetworkEncoderPresenceAllowlistTODOs lists generated wire names that were
 // probed against a live simulation-mode controller (TestIntegrationNetworkFieldProbe,
 // see integration/network_field_probe_integration_test.go) and did NOT come back
-// PERSISTED. Every PERSISTED field from the same probe run is wired into the
-// matching purpose marshal struct in network_encode.go and removed from this
-// slice (the coverage test now requires the encoder to emit it, which is
-// self-verifying). What remains here is STRIPPED (controller silently drops
+// PERSISTED. Every PERSISTED field from the same probe run is in the matching
+// purpose list in overrides/fields.toml and removed from this slice (the
+// coverage test requires a create to send it, which is self-verifying). What remains here is STRIPPED (controller silently drops
 // the field) or REJECTED (controller rejects the create/update), each with
 // the measured outcome recorded below. Each entry still has a matching
 // FieldCandidate in NetworkFieldCandidates (below);
@@ -68,7 +67,7 @@ var NetworkEncoderPresenceAllowlistTODOs = []string{
 }
 
 // NetworkEncoderAllowlist contains generated wire names that are intentionally
-// not emitted by Network.MarshalJSON for any purpose: permanent entries
+// not sent by a network create of any purpose: permanent entries
 // justified below, plus every wire name in
 // NetworkEncoderPresenceAllowlistTODOs (fields that look like genuine encoder
 // gaps, tracked there instead so they get classified against a live
@@ -193,7 +192,7 @@ func MergePrereq(base map[string]any, extra map[string]any) map[string]any {
 // Prereq was enriched with a sibling the controller required first (a
 // local_port, an L2TP PSK, both PPPoE credentials, a real radiusprofile_id,
 // or a fuller site-vpn base config; see the corresponding git history for
-// the before/after) -- and were wired into network_encode.go and removed
+// the before/after) -- and were added to the purpose lists and removed
 // from both this table and NetworkEncoderPresenceAllowlistTODOs.
 //
 // Of the 4 left, the 3 route-based site-vpn fields came back PERSISTED in

@@ -16,12 +16,12 @@ type patchField struct {
 	Type string
 }
 
-// Patches reports whether the resource gets a patch type: the ones whose
-// UpdateX is the generated one and every settings section, unless overridden.
+// Patches reports whether the resource gets a patch type: the ones without
+// a hand-written update and every settings section, unless overridden.
 func (r *ResourceInfo) Patches() bool {
 	switch p := resourceOverrides()[r.StructName].Patch; p {
 	case nil:
-		return r.Exports("Update") || r.PatchOnly()
+		return r.Exports("Update")
 	case false:
 		return false
 	case "type":

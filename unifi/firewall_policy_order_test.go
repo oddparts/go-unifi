@@ -3,8 +3,8 @@ package unifi
 import "testing"
 
 func TestReorderFirewallPolicies(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, nil, `[{"_id":"p2","index":10000}]`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, nil, `[{"_id":"p2","index":10000}]`)
+	c := recordingClient(t, srv)
 
 	got, err := c.ReorderFirewallPolicies(t.Context(), "default", &FirewallPolicyOrder{
 		SourceZoneID: "z1", DestinationZoneID: "z2", BeforePredefinedIDs: []string{"p2", "p1"},

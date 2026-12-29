@@ -9,8 +9,8 @@ func TestWANSLA(t *testing.T) {
 	const path = "v2/api/site/default/wan-slas"
 	stored := `{"_id":"s1","name":"voice","monitor_health_type":"ALL","unmodelled":9007199254740993,` +
 		`"monitors":[{"monitor_id":1,"type":"ICMP","target":"192.0.2.1","interval":5,"time_period":60}]}`
-	srv, seen := maskedUpdateServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"s1"}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{"/proxy/network/" + path: "[" + stored + "]"}, `{"_id":"s1"}`)
+	c := recordingClient(t, srv)
 	ctx := t.Context()
 
 	if _, err := c.CreateWANSLA(ctx, "default", &WANSLA{Name: new("new")}); err != nil {

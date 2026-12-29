@@ -99,25 +99,6 @@ func envelopeUpdate[T any](
 	return onlyElement(resp.Data)
 }
 
-// envelopeMasked writes only the named wire fields to a v1 endpoint. Resolving
-// the mask is a failure of its own -- an unknown field name is an error, not a
-// silent omission -- so it happens before anything reaches the wire. See
-// maskedBody.
-func envelopeMasked[T any](
-	ctx context.Context,
-	c *ApiClient,
-	path string,
-	d *T,
-	fields []string,
-	reread func() (*T, error),
-) (*T, error) {
-	body, err := maskedBody(d, fields)
-	if err != nil {
-		return nil, err
-	}
-	return envelopeUpdate(ctx, c, path, body, reread)
-}
-
 // bareList reads a v2 collection, whose body is the array itself.
 func bareList[T any](
 	ctx context.Context,
@@ -141,46 +122,6 @@ func bareOne[T any](ctx context.Context, c *ApiClient, method, path string, body
 	return &resp, nil
 }
 
-// bareMasked writes only the named wire fields to a v2 endpoint. See
-// envelopeMasked for why the mask resolves first.
-//
-// A v2 PUT replaces the stored object with the body; it does not merge.
-// Measured on 10.6.101 against firewall-policies and static-dns: a body of
-// _id plus one field is refused with HTTP 400 naming every required field it
-// lacks, and the stored object sent back minus one key clears that key
-// (TestIntegrationV2PartialWriteReplaces). So the mask is overlaid on the
-// object as stored and the whole object written back, the way overlayMasked
-// describes. Working on the raw JSON also carries back keys this client does
-// not model, which a newer controller adds and a replace would otherwise
-// erase.
-//
-// The v2 collections publish no per-id GET (see findByID), so the stored
-// object comes from listPath. Fields the type marks read-only are taken off
-// it first: the controller reports them and refuses them on a write.
-func bareMasked[T any](ctx context.Context, c *ApiClient, listPath, itemPath, id string, d *T, fields []string) (*T, error) {
-	masked, err := maskedBody(d, fields)
-	if err != nil {
-		return nil, err
-	}
-
-	stored, err := rawFindByID(ctx, c, listPath, id)
-	if err != nil {
-		return nil, err
-	}
-	if ro, ok := any(d).(interface{ readOnlyWire() []string }); ok {
-		stored, err = withoutKeys(stored, ro.readOnlyWire())
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	merged, err := overlayMasked(stored, masked)
-	if err != nil {
-		return nil, err
-	}
-	return bareOne[T](ctx, c, http.MethodPut, itemPath, merged)
-}
-
 // rawFindByID reads one v2 object exactly as the controller stores it. The
 // id sits in _id on most collections and in id on a few, so either matches.
 func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.RawMessage, error) {
@@ -198,18 +139,6 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 		}
 	}
 	return nil, &NotFoundError{Attr: "_id", Value: id}
-}
-
-// withoutKeys drops the named top-level keys from a JSON object.
-func withoutKeys(raw json.RawMessage, keys []string) (json.RawMessage, error) {
-	var m map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, fmt.Errorf("unable to read the stored object: %w", err)
-	}
-	for _, k := range keys {
-		delete(m, k)
-	}
-	return json.Marshal(m)
 }
 
 // findByID picks one v2 object out of a collection.
@@ -230,4 +159,18 @@ func findByID[T any](items []T, id string, idOf func(*T) string) (*T, error) {
 // controller expects; nothing in the response is worth decoding.
 func deleteResource(ctx context.Context, c *ApiClient, path string) error {
 	return c.do(ctx, http.MethodDelete, path, struct{}{}, nil)
+}
+
+// emptyIfNil renders a nil slice as an empty one.
+//
+// Used by generated MarshalJSON for slices that serialize unconditionally: an
+// empty list has to reach the wire to clear the value, but a caller that
+// never touched the field holds nil, which marshals as null. The controller
+// rejects null where it expects an array -- measured on APGroup.device_macs
+// and Device.port_overrides by TestIntegrationNullWrites.
+func emptyIfNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
 }

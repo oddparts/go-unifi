@@ -3,9 +3,6 @@ package unifi
 import (
 	"context"
 	"errors"
-	"fmt"
-	"slices"
-	"strings"
 )
 
 func (c *ApiClient) ListSites(ctx context.Context) ([]Site, error) {
@@ -104,74 +101,6 @@ func (c *ApiClient) DeleteSite(ctx context.Context, id string) ([]Site, error) {
 	return respBody.Data, nil
 }
 
-func (c *ApiClient) UpdateSite(ctx context.Context, name, description string) ([]Site, error) {
-	reqBody := struct {
-		Cmd  string `json:"cmd"`
-		Desc string `json:"desc"`
-	}{
-		Cmd:  "update-site",
-		Desc: description,
-	}
-
-	var respBody struct {
-		Meta meta   `json:"meta"`
-		Data []Site `json:"data"`
-	}
-
-	err := c.siteCommand(ctx, name, "sitemgr", reqBody, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody.Data, nil
-}
-
-// UpdateSiteFields writes only the named fields of a site.
-//
-// A site is edited through the update-site command rather than a REST
-// object, and that command takes exactly one field: desc, the display name.
-// name is the site's URL slug, fixed at creation. So "desc" is the only mask
-// this accepts; anything else is an error, in the terms maskedBody uses,
-// rather than a silent no-op. It exists so a caller that drives every object
-// through one masked-update shape can drive sites the same way.
-func (c *ApiClient) UpdateSiteFields(ctx context.Context, d *Site, fields ...string) (*Site, error) {
-	if len(fields) == 0 {
-		return nil, fmt.Errorf("a masked write needs at least one field; to write the whole object, use UpdateSite")
-	}
-
-	var unknown []string
-	for _, wire := range fields {
-		if wire != "desc" {
-			unknown = append(unknown, wire)
-		}
-	}
-	if len(unknown) > 0 {
-		slices.Sort(unknown)
-		return nil, fmt.Errorf(
-			"masked write names %d field(s) a site does not write: %s.\n\n"+
-				"update-site takes desc alone; name is the site's URL slug and is fixed at creation",
-			len(unknown), strings.Join(unknown, ", "))
-	}
-
-	name := value(d.Name)
-	if name == "" {
-		return nil, fmt.Errorf("a masked site write needs the site name: it is the address of the update-site command")
-	}
-
-	sites, err := c.UpdateSite(ctx, name, value(d.Description))
-	if err != nil {
-		return nil, err
-	}
-
-	for i := range sites {
-		if value(sites[i].Name) == name {
-			return &sites[i], nil
-		}
-	}
-
-	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: name}
-}
-
 // PatchSite writes the description set in p, all that the update-site command
 // takes; site is the site's name. An empty patch only reads.
 func (c *ApiClient) PatchSite(ctx context.Context, site string, p *SitePatch) (*Site, error) {
@@ -185,13 +114,19 @@ func (c *ApiClient) PatchSite(ctx context.Context, site string, p *SitePatch) (*
 	if site == "" {
 		return nil, errors.New("a site patch needs the site name: it is the address of the update-site command")
 	}
-	sites, err := c.UpdateSite(ctx, site, desc)
-	if err != nil {
+	var respBody struct {
+		Meta meta   `json:"meta"`
+		Data []Site `json:"data"`
+	}
+	if err := c.siteCommand(ctx, site, "sitemgr", struct {
+		Cmd  string `json:"cmd"`
+		Desc string `json:"desc"`
+	}{"update-site", desc}, &respBody); err != nil {
 		return nil, err
 	}
-	for i := range sites {
-		if value(sites[i].Name) == site {
-			return &sites[i], nil
+	for i := range respBody.Data {
+		if value(respBody.Data[i].Name) == site {
+			return &respBody.Data[i], nil
 		}
 	}
 	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: site}

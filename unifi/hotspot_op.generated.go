@@ -68,19 +68,6 @@ func (c *ApiClient) CreateHotspotOp(ctx context.Context, site string, d *Hotspot
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/hotspotop", site), d, func(v *HotspotOp) string { return v.ID })
 }
 
-// UpdateHotspotOpFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateHotspotOpFields(ctx context.Context, site string, d *HotspotOp, fields ...string) (*HotspotOp, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspotop/%s", site, d.ID), d, fields, func() (*HotspotOp, error) { return c.GetHotspotOp(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateHotspotOp(ctx context.Context, site string, d *HotspotOp) (*HotspotOp, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/hotspotop/%s", site, d.ID), d, func() (*HotspotOp, error) { return c.GetHotspotOp(ctx, site, d.ID) })
-}
-
 // HotspotOpPatch is a partial write of HotspotOp: unset fields are not sent.
 type HotspotOpPatch struct {
 	Name     Opt[string] `json:"name,omitzero"` // .{1,256}

@@ -8,121 +8,12 @@ import (
 	"go/parser"
 	"go/token"
 	gotypes "go/types"
-	"maps"
-	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 )
-
-// createFromNetwork is the Create type n's purpose takes, holding the same
-// values.
-func createFromNetwork(t *testing.T, n *Network) any {
-	t.Helper()
-	var out any
-	switch *n.Purpose {
-	case PurposeCorporate, PurposeGuest:
-		out = &LANCreate{Purpose: *n.Purpose}
-	case PurposeVLANOnly:
-		out = &VLANCreate{}
-	case PurposeWAN:
-		out = &WANCreate{}
-	case PurposeSiteVPN:
-		out = &SiteVPNCreate{}
-	case PurposeVPNClient:
-		out = &VPNClientCreate{}
-	case PurposeUserVPN:
-		out = &UserVPNCreate{}
-	default:
-		t.Fatalf("no create type for purpose %q", *n.Purpose)
-	}
-	dst, src := reflect.ValueOf(out).Elem(), reflect.ValueOf(n).Elem()
-	for f, v := range dst.Fields() {
-		if f.Name != "Purpose" {
-			from := src.FieldByName(f.Name)
-			if from.Kind() == reflect.Pointer && v.Kind() != reflect.Pointer {
-				from = reflect.Indirect(from)
-			}
-			if from.IsValid() {
-				v.Set(from)
-			}
-		}
-	}
-	return out
-}
-
-// Every create in the encoder's golden corpus is what its Create type sends,
-// less the envelope, which the types do not carry.
-func TestNetworkCreateMatchesEncoderCorpus(t *testing.T) {
-	raw, err := os.ReadFile(networkEncodeCorpusPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	golden := map[string]string{}
-	for line := range strings.SplitSeq(strings.TrimSuffix(string(raw), "\n"), "\n") {
-		name, out, _ := strings.Cut(line, "\t")
-		golden[name] = out
-	}
-
-	inputs := map[string]*Network{}
-	vlan, zero := int64(7), int64(0)
-	for _, purpose := range NetworkPurposes {
-		inputs[purpose+"/zero"] = &Network{Purpose: new(purpose)}
-		dense := denseCorpusNetwork(purpose)
-		dense.ID, dense.DHCPDStart, dense.DHCPDStop = "", nil, nil
-		inputs[purpose+"/dense-create"] = dense
-		inputs[purpose+"/empty-pointers"] = newPointerStringNetwork(purpose, "")
-		inputs[purpose+"/sentinel-pointers"] = newPointerStringNetwork(purpose, "sentinel")
-		inputs[purpose+"/subnet-create"] = &Network{Purpose: new(purpose), IPSubnet: strPtr("192.168.7.0/24")}
-		inputs[purpose+"/subnet-create-explicit-range"] = &Network{
-			Purpose:    new(purpose),
-			IPSubnet:   strPtr("192.168.7.0/24"),
-			DHCPDStart: strPtr("192.168.7.10"),
-			DHCPDStop:  strPtr("192.168.7.20"),
-		}
-		inputs[purpose+"/subnet-create-slash29"] = &Network{Purpose: new(purpose), IPSubnet: strPtr("10.9.9.0/29")}
-		inputs[purpose+"/subnet-create-slash30"] = &Network{Purpose: new(purpose), IPSubnet: strPtr("10.9.9.0/30")}
-	}
-	inputs["vlan-only/vlan-id-without-flag"] = &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan}
-	inputs["vlan-only/vlan-id-with-flag"] = &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan, VLANEnabled: new(true)}
-	inputs["vlan-only/vlan-zero"] = &Network{Purpose: new(PurposeVLANOnly), VLAN: &zero}
-	inputs["corporate/vlan-id-without-flag"] = &Network{Purpose: new(PurposeCorporate), VLAN: &vlan}
-	inputs["corporate/dhcpguard"] = &Network{Purpose: new(PurposeCorporate), DHCPguardEnabled: new(true), DHCPDIP1: new("10.0.0.5")}
-	inputs["wan/wan-type-v6-empty"] = &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("")}
-	inputs["wan/wan-type-v6-disabled"] = &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("disabled")}
-	inputs["wan/wan-type-v6-dhcpv6"] = &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("dhcpv6")}
-	inputs["site-vpn/subnets"] = &Network{
-		Purpose:           new(PurposeSiteVPN),
-		RemoteVPNSubnets:  []string{"10.1.0.0/24", "10.2.0.0/24"},
-		RemoteSiteSubnets: []string{},
-	}
-
-	// The updates are the only corpus cases with no create counterpart.
-	for name := range golden {
-		if _, ok := inputs[name]; !ok && !strings.HasSuffix(name, "-update") {
-			t.Errorf("corpus case %q has no create here", name)
-		}
-	}
-	for name, n := range inputs {
-		t.Run(name, func(t *testing.T) {
-			today := decodeObject(t, []byte(golden[name]))
-			maps.DeleteFunc(today, func(k string, _ json.RawMessage) bool {
-				return k == "_id" || k == "site_id" || strings.HasPrefix(k, "attr_")
-			})
-			want, err := json.Marshal(today)
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := json.Marshal(createFromNetwork(t, n))
-			if err != nil {
-				t.Fatal(err)
-			}
-			wantWrite(t, recordedWrite{Body: got}, string(want))
-		})
-	}
-}
 
 func TestLANCreatePurpose(t *testing.T) {
 	got, err := json.Marshal(LANCreate{})
@@ -140,8 +31,8 @@ func TestLANCreatePurpose(t *testing.T) {
 const networkPath = "/proxy/network/api/s/default/rest/networkconf"
 
 func TestCreateNetworkByPurpose(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"id1"}]}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"id1"}]}`)
+	c := recordingClient(t, srv)
 
 	n, err := c.CreateNetworkVLAN(t.Context(), "default", &VLANCreate{Name: new("iot"), VLAN: new(int64(7))})
 	if err != nil {
@@ -234,10 +125,10 @@ func TestPatchNetwork(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			srv, seen := maskedUpdateServer(t, map[string]string{
+			srv, seen := recordingServer(t, map[string]string{
 				networkPath + "/id1": `{"meta":{"rc":"ok"},"data":[{"_id":"id1"}]}`,
 			}, `{"meta":{"rc":"ok"},"data":[{"_id":"id1"}]}`)
-			n, err := tc.patch(t.Context(), maskedUpdateClient(t, srv))
+			n, err := tc.patch(t.Context(), recordingClient(t, srv))
 			if err != nil {
 				t.Fatal(err)
 			}

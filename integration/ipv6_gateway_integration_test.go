@@ -16,7 +16,7 @@ import (
 // TestIntegrationIPV6InterfaceTypeWithGateway settles whether the encoder
 // should keep filling a nil ipv6_interface_type with "none".
 //
-// marshalCorporate and marshalGuest do that today, and it is the last entry
+// The corporate and guest encoders did that once, and it was the last entry
 // in networkEncoderJustifiedNonZero -- the one exception to "the encoder
 // invents nothing". The justification records that it could not be resolved:
 // telling "absent" from "none" needs the static path, and on a gateway-less

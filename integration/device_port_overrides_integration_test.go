@@ -12,7 +12,7 @@ import (
 	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationUpdateDevicePortOverrides drives the keyed overlay against
+// TestIntegrationPatchDevicePorts drives the keyed overlay against
 // a real adopted switch, and pins the two controller behaviours that make it
 // necessary.
 //
@@ -21,7 +21,7 @@ import (
 // from that entry. So a caller changing one port's PoE mode has to resend
 // every other port and every other member of that port -- including members
 // this client does not model, which is why the merge is done on raw JSON.
-func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
+func TestIntegrationPatchDevicePorts(t *testing.T) {
 	ctx, c, s := livetest.PrivateMutatingHarness(t, 25*time.Minute)
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
@@ -99,9 +99,9 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 	}
 
 	// Change one member of port 1 and say nothing about port 2.
-	if _, err := client.UpdateDevicePortOverrides(ctx, c.Site, device,
-		[]DevicePortOverrides{{PortIDX: ptrInt64(1), PoeMode: new("off")}}, "poe_mode"); err != nil {
-		t.Fatalf("UpdateDevicePortOverrides: %v", err)
+	if _, err := client.PatchDevicePorts(ctx, c.Site, device.ID,
+		[]DevicePortOverridesPatch{{PortIDX: Set(int64(1)), PoeMode: Set("off")}}, nil); err != nil {
+		t.Fatalf("PatchDevicePorts: %v", err)
 	}
 
 	after := stored()
@@ -109,7 +109,7 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 		t.Errorf("port 1 poe_mode = %v, want off", got)
 	}
 	if got := after["1"]["name"]; got != "probe-one" {
-		t.Errorf("port 1 lost its name (%v); a member the mask did not name must survive", got)
+		t.Errorf("port 1 lost its name (%v); a member the patch left unset must survive", got)
 	}
 	if _, ok := after["1"]["isolation"]; !ok {
 		t.Errorf("port 1 lost isolation.\n\n" +
@@ -127,8 +127,8 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 	}
 
 	// A port with no stored entry is created rather than refused.
-	if _, err := client.UpdateDevicePortOverrides(ctx, c.Site, device,
-		[]DevicePortOverrides{{PortIDX: ptrInt64(5), PoeMode: new("off")}}, "poe_mode"); err != nil {
+	if _, err := client.PatchDevicePorts(ctx, c.Site, device.ID,
+		[]DevicePortOverridesPatch{{PortIDX: Set(int64(5)), PoeMode: Set("off")}}, nil); err != nil {
 		t.Fatalf("adding an override for a port that had none: %v", err)
 	}
 	added := stored()

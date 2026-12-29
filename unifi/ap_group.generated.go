@@ -54,8 +54,8 @@ func (src APGroup) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// readOnlyWire names the fields MarshalJSON drops, for a write that starts
-// from the stored object rather than from this struct; see bareMasked.
+// readOnlyWire names the fields MarshalJSON drops, for a patch, which starts
+// from the stored object rather than from this struct.
 func (APGroup) readOnlyWire() []string {
 	return []string{"attr_hidden_id", "attr_no_delete"}
 }
@@ -94,19 +94,6 @@ func (c *ApiClient) DeleteAPGroup(ctx context.Context, site string, id string) e
 
 func (c *ApiClient) CreateAPGroup(ctx context.Context, site string, d *APGroup) (*APGroup, error) {
 	return bareOne[APGroup](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/apgroups", site), d)
-}
-
-// UpdateAPGroupFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateAPGroupFields(ctx context.Context, site string, d *APGroup, fields ...string) (*APGroup, error) {
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/apgroups", site), fmt.Sprintf("v2/api/site/%s/apgroups/%s", site, d.ID), d.ID, d, fields)
-}
-
-func (c *ApiClient) UpdateAPGroup(ctx context.Context, site string, d *APGroup) (*APGroup, error) {
-	return bareOne[APGroup](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/apgroups/%s", site, d.ID), d)
 }
 
 // APGroupPatch is a partial write of APGroup: unset fields are not sent.

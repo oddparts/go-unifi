@@ -2,12 +2,12 @@ package unifi
 
 import (
 	"encoding/json"
-	"slices"
+	"reflect"
 	"testing"
 )
 
 // What a purpose puts on the wire -- which keys, which values, sparse and
-// dense, create and update -- is pinned byte-for-byte by the corpus golden
+// dense -- is pinned byte-for-byte by the corpus golden
 // (TestNetworkEncodeCorpus, testdata/network_encode_corpus.txt), and the
 // value each key is sourced from is pinned by TestNetworkEncoderValueFlow.
 // The tests here pin the rules the encoder applies on top of the generated
@@ -15,57 +15,45 @@ import (
 // from different inputs, so each rule keeps a test that states its inputs
 // and the measurement behind it.
 
-func TestMarshalNetworkUnknownPurpose(t *testing.T) {
-	network := &Network{
-		ID:      "507f1f77bcf86cd799439016",
-		Purpose: new("unknown-purpose"),
-		Enabled: true,
-	}
+var networkPurposes = []string{
+	PurposeCorporate,
+	PurposeGuest,
+	PurposeVLANOnly,
+	PurposeWAN,
+	PurposeSiteVPN,
+	PurposeVPNClient,
+	PurposeUserVPN,
+}
 
-	_, err := json.Marshal(network)
-	if err == nil {
-		t.Error("Expected error for unknown purpose, got nil")
+// encodeCreate is what CreateNetwork sends for n.
+func encodeCreate(n *Network) ([]byte, error) {
+	body, err := n.createBody()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(body)
+}
+
+func TestCreateNetworkNeedsAKnownPurpose(t *testing.T) {
+	for _, n := range []*Network{{Enabled: true}, {Purpose: new("wan ")}} {
+		if _, err := encodeCreate(n); err == nil {
+			t.Errorf("purpose %q was encoded", value(n.Purpose))
+		}
 	}
 }
 
-// TestMarshalNetworkDHCPRangeDerivedOnlyOnCreate pins where the DHCP range
-// derivation is allowed to fire. A create (no _id yet) without a range is
-// rejected by the controller, so deriving one from ip_subnet there is
-// load-bearing. An update carrying the same derived range asserts values the
-// caller never set and the controller never stored, so with an _id the
-// encoder passes the caller's values through untouched.
-func TestMarshalNetworkDHCPRangeDerivedOnlyOnCreate(t *testing.T) {
+// The controller rejects a corporate create without a DHCP range, so one is
+// derived from ip_subnet unless the caller gives it.
+func TestMarshalNetworkDHCPRange(t *testing.T) {
 	for _, purpose := range []string{PurposeCorporate, PurposeGuest} {
 		t.Run(purpose, func(t *testing.T) {
-			// Create: no _id, no range set. The derived defaults go out.
-			got := marshalKeys(t, &Network{
-				Purpose:  new(purpose),
-				Enabled:  true,
-				IPSubnet: strPtr("192.168.1.0/24"),
-			})
+			got := marshalKeys(t, &Network{Purpose: new(purpose), IPSubnet: strPtr("192.168.1.0/24")})
 			if got["dhcpd_start"] != "192.168.1.6" || got["dhcpd_stop"] != "192.168.1.254" {
 				t.Errorf("create range = %v-%v, want the derived 192.168.1.6-192.168.1.254",
 					got["dhcpd_start"], got["dhcpd_stop"])
 			}
-
-			// Update: _id set, no range set. No range may be invented.
 			got = marshalKeys(t, &Network{
-				ID:       "507f1f77bcf86cd799439011",
-				Purpose:  new(purpose),
-				Enabled:  true,
-				IPSubnet: strPtr("192.168.1.0/24"),
-			})
-			for _, key := range []string{"dhcpd_start", "dhcpd_stop"} {
-				if v, ok := got[key]; ok {
-					t.Errorf("update invented %s = %v; the caller set no range", key, v)
-				}
-			}
-
-			// Update with an explicit range: the caller's values go out.
-			got = marshalKeys(t, &Network{
-				ID:         "507f1f77bcf86cd799439011",
 				Purpose:    new(purpose),
-				Enabled:    true,
 				IPSubnet:   strPtr("192.168.1.0/24"),
 				DHCPDStart: strPtr("192.168.1.100"),
 				DHCPDStop:  strPtr("192.168.1.200"),
@@ -106,26 +94,6 @@ func TestMarshalNetworkVLANEnabledInference(t *testing.T) {
 	}
 }
 
-// A network stored without internet_access_enabled has access. Writing it back
-// must not send false for the missing value.
-func TestNetworkUpdateLeavesUnreportedInternetAccessAlone(t *testing.T) {
-	var n Network
-	if err := json.Unmarshal([]byte(`{"_id":"n1","purpose":"corporate"}`), &n); err != nil {
-		t.Fatal(err)
-	}
-	if got, present := marshalKeys(t, &n)["internet_access_enabled"]; present {
-		t.Errorf("an update sends internet_access_enabled = %v", got)
-	}
-	n.InternetAccessEnabled = new(false)
-	if got := marshalKeys(t, &n)["internet_access_enabled"]; got != false {
-		t.Errorf("an update that turns access off sends %v", got)
-	}
-	n = Network{Purpose: new(PurposeCorporate)}
-	if got := marshalKeys(t, &n)["internet_access_enabled"]; got != false {
-		t.Errorf("a create sends %v for an unset flag, want false", got)
-	}
-}
-
 // TestMarshalNetworkWANIPv6Enabled pins the synthetic ipv6_enabled a WAN
 // network sends: derived from wan_type_v6, true only for a real value. The
 // key exists nowhere on the generated struct, so nothing but this derivation
@@ -150,29 +118,22 @@ func TestMarshalNetworkWANIPv6Enabled(t *testing.T) {
 	}
 }
 
-// TestNetworkAlwaysArraysReachTheWire pins the always-array exception as a
-// rule rather than as bytes: every networkAlwaysArrays entry reaches the
-// wire as [] from every purpose that sends it, even though the caller left
-// the slice nil and the generated declaration says omitempty. The controller
-// wants an array for these; for remote_vpn_subnets a site-to-site create
-// without the key is refused outright (measured on 10.6.101).
+// The controller wants an array for these even when the caller left the slice
+// nil: a site-to-site create without remote_vpn_subnets is refused outright
+// (measured on 10.6.101).
 func TestNetworkAlwaysArraysReachTheWire(t *testing.T) {
-	covered := map[string]bool{}
-	for _, purpose := range NetworkPurposes {
+	lan := []string{"dhcp_relay_servers", "ip_aliases", "ipv6_aliases", "nat_outbound_ip_addresses"}
+	for purpose, wires := range map[string][]string{
+		PurposeCorporate: lan,
+		PurposeGuest:     lan,
+		PurposeWAN:       {"wan_dhcp_options", "wan_ip_aliases"},
+		PurposeSiteVPN:   {"remote_site_subnets", "remote_vpn_subnets"},
+	} {
 		emitted := marshalKeys(t, &Network{Purpose: new(purpose)})
-		for wire := range networkAlwaysArrays {
-			if !slices.Contains(networkPurposeFields[purpose], wire) {
-				continue
-			}
-			covered[wire] = true
+		for _, wire := range wires {
 			if v, ok := emitted[wire].([]any); !ok || len(v) != 0 {
 				t.Errorf("%s: %s = %v for a nil slice, want []", purpose, wire, emitted[wire])
 			}
-		}
-	}
-	for wire := range networkAlwaysArrays {
-		if !covered[wire] {
-			t.Errorf("%s is in networkAlwaysArrays but no purpose sends it; the entry is dead", wire)
 		}
 	}
 }
@@ -180,4 +141,48 @@ func TestNetworkAlwaysArraysReachTheWire(t *testing.T) {
 // Helper function to create string pointers.
 func strPtr(s string) *string {
 	return &s
+}
+
+// populateNonZero gives every field in v a value its encoder will not drop,
+// so that marshalling the result shows which keys the encoder is capable of
+// writing rather than which ones this particular value happens to carry.
+//
+// depth bounds the walk: the generated types nest, and a self-referential
+// shape would otherwise not terminate.
+func populateNonZero(v reflect.Value, depth int) {
+	if depth <= 0 || !v.CanSet() {
+		return
+	}
+
+	switch v.Kind() {
+	case reflect.String:
+		v.SetString("x")
+	case reflect.Bool:
+		v.SetBool(true)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		v.SetInt(1)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		v.SetUint(1)
+	case reflect.Float32, reflect.Float64:
+		v.SetFloat(1)
+	case reflect.Pointer:
+		v.Set(reflect.New(v.Type().Elem()))
+		populateNonZero(v.Elem(), depth-1)
+	case reflect.Slice:
+		elem := reflect.New(v.Type().Elem()).Elem()
+		populateNonZero(elem, depth-1)
+		v.Set(reflect.Append(reflect.MakeSlice(v.Type(), 0, 1), elem))
+	case reflect.Map:
+		m := reflect.MakeMap(v.Type())
+		key := reflect.New(v.Type().Key()).Elem()
+		populateNonZero(key, depth-1)
+		val := reflect.New(v.Type().Elem()).Elem()
+		populateNonZero(val, depth-1)
+		m.SetMapIndex(key, val)
+		v.Set(m)
+	case reflect.Struct:
+		for i := range v.NumField() {
+			populateNonZero(v.Field(i), depth-1)
+		}
+	}
 }

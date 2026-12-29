@@ -45,17 +45,6 @@ func (c *ApiClient) CreateNetworkMembersGroup(ctx context.Context, site string, 
 	return &respBody, nil
 }
 
-func (c *ApiClient) UpdateNetworkMembersGroup(ctx context.Context, site string, d *NetworkMembersGroup) (*NetworkMembersGroup, error) {
-	var respBody NetworkMembersGroup
-
-	err := c.do(ctx, "PUT", fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, d.ID), d, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return &respBody, nil
-}
-
 // PatchNetworkMembersGroup overlays p on the stored group and writes it back,
 // keeping keys this client does not model.
 func (c *ApiClient) PatchNetworkMembersGroup(ctx context.Context, site, id string, p *NetworkMembersGroupPatch) (*NetworkMembersGroup, error) {

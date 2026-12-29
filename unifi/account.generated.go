@@ -105,19 +105,6 @@ func (c *ApiClient) CreateAccount(ctx context.Context, site string, d *Account) 
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/account", site), d, func(v *Account) string { return v.ID })
 }
 
-// UpdateAccountFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateAccountFields(ctx context.Context, site string, d *Account, fields ...string) (*Account, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/account/%s", site, d.ID), d, fields, func() (*Account, error) { return c.GetAccount(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateAccount(ctx context.Context, site string, d *Account) (*Account, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/account/%s", site, d.ID), d, func() (*Account, error) { return c.GetAccount(ctx, site, d.ID) })
-}
-
 // AccountPatch is a partial write of Account: unset fields are not sent.
 type AccountPatch struct {
 	FilterIDs        OptSlice[string] `json:"filter_ids,omitzero"`

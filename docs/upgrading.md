@@ -42,24 +42,44 @@ nil now, and nil means the network has access.
 A list the controller did not report is nil. Some, such as `WLAN.SaeGroups`,
 came back empty.
 
-## Writes send what they sent before
+## Updates are patches
 
-`CreateX`, `UpdateX` and `UpdateSetting` do not tell nil from zero. A field that
-was always sent still goes out as `false`, `0` or `""` when you leave it nil. A
-string or bool that was left out when empty is still left out when you point it
-at `""` or `false`. To change one field, or to clear one, use `PatchX`.
-`UpdateXFields` also sends exactly the fields you name.
+`UpdateX` and `UpdateXFields` are gone. `PatchX` takes the object's id and
+writes the fields you set. The controller keeps the rest.
 
-What differs:
+```go
+// before
+wlan.Name = "guest"
+client.UpdateWLAN(ctx, site, wlan)
+client.UpdateWLANFields(ctx, site, wlan, "name")
 
-- `UpdateNetwork` leaves `internet_access_enabled` out when it is nil, so it
-  cannot turn access off by accident. `CreateNetwork` still sends `false`.
-- `UpdateXFields` with a named field left nil sends `""` or `false` for a string
-  or bool, and `null` for an integer. Set the value you mean.
-- `UpdateSetting`, `UpdateSettingFields` and `PatchSetting` replace the struct
-  you pass with the controller's reply. A field the reply leaves out is nil.
+// now
+client.PatchWLAN(ctx, site, wlan.ID, &unifi.WLANPatch{Name: unifi.Set("guest")})
+```
 
-`LANCreate` and the other network create types have not changed.
+`Set("")`, `Set(false)` and `SetSlice` with an empty slice clear a field.
+
+| Removed | Use |
+|---|---|
+| `UpdateNetwork`, `UpdateNetworkFields` | `PatchNetworkLAN`, `PatchNetworkVLAN`, `PatchNetworkWAN`, `PatchNetworkSiteVPN`, `PatchNetworkVPNClient`, `PatchNetworkUserVPN` |
+| `UpdateDevicePortOverrides` | `PatchDevicePorts` |
+| `UpdateDeviceRadioTable` | `PatchDeviceRadios` |
+| `UpdateSetting`, `UpdateSettingFields` | `PatchSetting` |
+| `UpdateSite` | `PatchSite` |
+| `CreateDevice`, `DeleteDevice` | `AdoptDevice`, `ForgetDevice` |
+| `NetworkEncodedFields`, `NetworkPurposes` | the fields of `LANCreate` and the other network create types |
+
+`PatchSetting` replaces the struct you pass with the controller's reply. A field
+the reply leaves out is nil.
+
+`CreateX` does not tell nil from zero. A field that was always sent still goes
+out as `false`, `0` or `""` when you leave it nil. A string or bool that was
+left out when empty is still left out when you point it at `""` or `false`.
+
+`CreateNetwork` refuses a network with no `Purpose`, and no longer sends the
+`site_id` and `attr_` fields. `json.Marshal` of a `Network` writes the fields it
+holds, not the body of a create; marshal `LANCreate` or another create type for
+that. Those types have not changed.
 
 ## The fact tables moved to package `meta`
 

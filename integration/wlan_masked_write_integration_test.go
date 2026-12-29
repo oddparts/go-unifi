@@ -11,19 +11,10 @@ import (
 	. "oddparts.dev/go-unifi/unifi"
 )
 
-// TestIntegrationMaskedWritePreservesUnnamedFields shows what the masked
-// write buys, against the field that made it necessary.
-//
-// Both arms read a stored WLAN, rename it, and leave the struct holding a
-// wrong value for roaming_assistant_na_enabled -- which is what happens to a
-// caller that does not model a field. A Terraform provider converting through
-// a resource model drops what its schema does not name, so the field reaches
-// the client false. Writing that false is the 10.4.57 regression, where
-// roaming assistant switched off on WLANs nobody had touched.
-//
-// The masked write names only the field it means, so the controller keeps its
-// own value for the rest.
-func TestIntegrationMaskedWritePreservesUnnamedFields(t *testing.T) {
+// TestIntegrationWLANPatchPreservesUnsetFields shows a rename leaving
+// roaming_assistant_na_enabled alone. A write that sent every field once
+// switched roaming assistant off on 10.4.57, on WLANs nobody had touched.
+func TestIntegrationWLANPatchPreservesUnsetFields(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 
 	deps := probeDeps{apGroupID: firstAPGroupID(ctx, t, s, c.Site)}
@@ -32,73 +23,36 @@ func TestIntegrationMaskedWritePreservesUnnamedFields(t *testing.T) {
 	// because what is under test is how the client encodes a write.
 	api := harnessClient(ctx, t, c)
 
-	// prepare seeds a WLAN with roaming assistant on, reads it back through
-	// the client, and drops the field the caller does not model.
-	prepare := func(name string) (*WLAN, string) {
-		payload := wlanBase(name, deps)
-		payload["roaming_assistant_na_enabled"] = true
-		body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf", payload)
-		if err != nil || status != 200 {
-			t.Fatalf("seed rejected (HTTP %d): %v %v", status, body, err)
-		}
-		id, _ := firstData(t, body)["_id"].(string)
-		if id == "" {
-			t.Fatal("no _id on the created WLAN")
-		}
-
-		w, err := api.GetWLAN(ctx, c.Site, id)
-		if err != nil {
-			t.Fatalf("read back: %v", err)
-		}
-		if !valueOf(w.RoamingAssistantNaEnabled) {
-			t.Fatal("seed did not store roaming_assistant_na_enabled")
-		}
-		w.RoamingAssistantNaEnabled = new(false)
-		return w, id
+	payload := wlanBase("patch-preserves", deps)
+	payload["roaming_assistant_na_enabled"] = true
+	body, status, err := s.PostJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf", payload)
+	if err != nil || status != 200 {
+		t.Fatalf("seed rejected (HTTP %d): %v %v", status, body, err)
+	}
+	created := firstData(t, body)
+	id, _ := created["_id"].(string)
+	if id == "" {
+		t.Fatal("no _id on the created WLAN")
+	}
+	defer s.DeleteJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id) //nolint:errcheck
+	if created["roaming_assistant_na_enabled"] != true {
+		t.Fatal("seed did not store roaming_assistant_na_enabled")
 	}
 
-	stored := func(id string) map[string]any {
-		fresh, status, err := s.GetJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id)
-		if err != nil || status != 200 {
-			t.Fatalf("re-read failed (HTTP %d): %v", status, err)
-		}
-		return firstData(t, fresh)
+	if _, err := api.PatchWLAN(ctx, c.Site, id, &WLANPatch{Name: Set("patch-preserves-renamed")}); err != nil {
+		t.Fatalf("PatchWLAN: %v", err)
 	}
 
-	t.Run("full write asserts what the struct holds", func(t *testing.T) {
-		w, id := prepare("mask-full")
-		defer s.DeleteJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id) //nolint:errcheck
-
-		w.Name = new("mask-full-renamed")
-		if _, err := api.UpdateWLAN(ctx, c.Site, w); err != nil {
-			t.Fatalf("update: %v", err)
-		}
-		if got := stored(id)["roaming_assistant_na_enabled"]; got != false {
-			t.Errorf("roaming_assistant_na_enabled = %v, want false.\n\n"+
-				"A full write no longer asserts every field of the struct. If the client's "+
-				"write model changed, the cmd/apidiff wire floor needs revisiting too.", got)
-		}
-	})
-
-	t.Run("masked write leaves an unnamed field alone", func(t *testing.T) {
-		w, id := prepare("mask-named")
-		defer s.DeleteJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id) //nolint:errcheck
-
-		w.Name = new("mask-named-renamed")
-		if _, err := api.UpdateWLANFields(ctx, c.Site, w, "name"); err != nil {
-			t.Fatalf("masked update: %v", err)
-		}
-
-		after := stored(id)
-		if got := after["roaming_assistant_na_enabled"]; got != true {
-			t.Errorf("roaming_assistant_na_enabled = %v, want true: the mask did not name this "+
-				"field, so the controller should have kept its stored value", got)
-		}
-		// The rename still has to land, or preservation was achieved by
-		// writing nothing at all.
-		if got := after["name"]; got != "mask-named-renamed" {
-			t.Errorf("name = %v, want mask-named-renamed: the masked write kept the unnamed "+
-				"field but did not apply the named one", got)
-		}
-	})
+	fresh, status, err := s.GetJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id)
+	if err != nil || status != 200 {
+		t.Fatalf("re-read failed (HTTP %d): %v", status, err)
+	}
+	after := firstData(t, fresh)
+	if got := after["roaming_assistant_na_enabled"]; got != true {
+		t.Errorf("roaming_assistant_na_enabled = %v, want true: the patch did not set it", got)
+	}
+	// The rename has to land, or preservation was achieved by writing nothing.
+	if got := after["name"]; got != "patch-preserves-renamed" {
+		t.Errorf("name = %v, want patch-preserves-renamed", got)
+	}
 }

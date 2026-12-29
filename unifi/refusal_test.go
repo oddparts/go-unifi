@@ -93,7 +93,7 @@ func TestBadSubnetIsNotLogged(t *testing.T) {
 	var out bytes.Buffer
 	defer log.SetOutput(log.Writer())
 	log.SetOutput(&out)
-	if _, err := (&Network{Purpose: Ptr(PurposeCorporate), IPSubnet: Ptr("nonsense")}).MarshalJSON(); err != nil {
+	if _, err := (&Network{Purpose: Ptr(PurposeCorporate), IPSubnet: Ptr("nonsense")}).createBody(); err != nil {
 		t.Fatal(err)
 	}
 	if out.Len() != 0 {

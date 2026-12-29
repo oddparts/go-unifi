@@ -180,8 +180,8 @@ func (src {{ $k }}) MarshalJSON() ([]byte, error) {
 }
 {{ end }}
 {{- if $v.HasReadOnly }}
-// readOnlyWire names the fields MarshalJSON drops, for a write that starts
-// from the stored object rather than from this struct; see bareMasked.
+// readOnlyWire names the fields MarshalJSON drops, for a patch, which starts
+// from the stored object rather than from this struct.
 func ({{ $k }}) readOnlyWire() []string {
 	return []string{ {{- range $fk, $fv := $v.Fields }}{{ if and $fv $fv.ReadOnly }}"{{ $fv.JSONName }}", {{ end }}{{ end }} }
 }
@@ -257,30 +257,6 @@ func (c *ApiClient) {{ .Method "Create" }}(ctx context.Context, site string, d *
 }
 {{- end }}
 
-{{ if .UpdateFields }}
-// Update{{ .StructName }}Fields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) Update{{ .StructName }}Fields(ctx context.Context, site string, d *{{ .StructName }}, fields ...string) (*{{ .StructName }}, error) {
-{{- if .IsV2 }}
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/{{ .ListResourcePath }}", site), fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}/%s", site, d.ID), d.ID, d, fields)
-{{- else }}
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, d.ID), d, fields, func() (*{{ .StructName }}, error) { return c.{{ if .Reread }}{{ .Reread }}(ctx, site, d){{ else }}{{ .Method "Get" }}(ctx, site, d.ID){{ end }} })
-{{- end }}
-}
-{{- end }}
-
-{{ if and (not .Singleton) (.Emits "Update") }}
-func (c *ApiClient) {{ .Method "Update" }}(ctx context.Context, site string, d *{{ .StructName }}) (*{{ .StructName }}, error) {
-{{- if .IsV2 }}
-	return bareOne[{{ .StructName }}](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/{{ .ResourcePath }}/%s", site, d.ID), d)
-{{- else }}
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/{{ .ResourcePath }}/%s", site, d.ID), d, func() (*{{ .StructName }}, error) { return c.{{ if .Reread }}{{ .Reread }}(ctx, site, d){{ else }}{{ .Method "Get" }}(ctx, site, d.ID){{ end }} })
-{{- end }}
-}
-{{- end }}
 {{- end }}
 
 {{- range .PatchTypes }}
@@ -323,18 +299,24 @@ func (c *ApiClient) Patch{{ .StructName }}(ctx context.Context, site, id string,
 
 {{- define "network" }}
 
-// The wire fields each purpose sends, in order, and the fields sent other
-// than as declared. overrides/fields.toml records why.
-var (
-	networkPurposeFields = map[string][]string{
-	{{- range .Lists }}
-		Purpose{{ .Purpose }}: { {{- range .Fields }}"{{ . }}", {{ end }}},
+// createBody is the Create type of n's purpose, holding n's values.
+func (n *Network) createBody() (any, error) {
+	switch purpose := value(n.Purpose); purpose {
+	{{- range .Types }}
+	case {{ range $i, $p := .Purposes }}{{ if $i }}, {{ end }}Purpose{{ $p.Name }}{{ end }}:
+		return {{ .Name }}Create{
+			{{- range .Create }}
+			{{ .FieldName }}: {{ if .Deref }}value(n.{{ .FieldName }}){{ else }}n.{{ .FieldName }}{{ end }},
+			{{- end }}
+			{{- if gt (len .Purposes) 1 }}
+			Purpose: purpose,
+			{{- end }}
+		}, nil
 	{{- end }}
+	default:
+		return nil, fmt.Errorf("cannot create a network of purpose %q", purpose)
 	}
-	networkClearableSlots = map[string]bool{ {{- range .Clearable }}"{{ . }}": true, {{ end }}}
-	networkEmptyStringOmitted = map[string]bool{ {{- range .DropEmpty }}"{{ . }}": true, {{ end }}}
-	networkAlwaysArrays = map[string]bool{ {{- range .AllArrays }}"{{ . }}": true, {{ end }}}
-)
+}
 {{- range .Types }}
 
 // {{ .Name }}Create is a new{{ range $i, $p := .Purposes }}{{ if $i }} or{{ end }} Purpose{{ $p.Name }}{{ end }} network.
@@ -350,7 +332,8 @@ type {{ .Name }}Create struct {
 	{{- end }}
 }
 
-// MarshalJSON encodes c as CreateNetwork encodes the same Network.
+// MarshalJSON adds the purpose and what a create computes, and leaves out the
+// empty strings the controller refuses.
 func (c {{ .Name }}Create) MarshalJSON() ([]byte, error) {
 	{{- if gt (len .Purposes) 1 }}
 	purpose := cmp.Or(c.Purpose, Purpose{{ (index .Purposes 0).Name }})

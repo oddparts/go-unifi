@@ -75,19 +75,6 @@ func (c *ApiClient) CreateFirewallGroup(ctx context.Context, site string, d *Fir
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/firewallgroup", site), d, func(v *FirewallGroup) string { return v.ID })
 }
 
-// UpdateFirewallGroupFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateFirewallGroupFields(ctx context.Context, site string, d *FirewallGroup, fields ...string) (*FirewallGroup, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/firewallgroup/%s", site, d.ID), d, fields, func() (*FirewallGroup, error) { return c.GetFirewallGroup(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateFirewallGroup(ctx context.Context, site string, d *FirewallGroup) (*FirewallGroup, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/firewallgroup/%s", site, d.ID), d, func() (*FirewallGroup, error) { return c.GetFirewallGroup(ctx, site, d.ID) })
-}
-
 // FirewallGroupPatch is a partial write of FirewallGroup: unset fields are not sent.
 type FirewallGroupPatch struct {
 	Description           Opt[string]      `json:"description,omitzero"`

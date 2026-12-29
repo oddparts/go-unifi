@@ -166,19 +166,6 @@ func (c *ApiClient) CreateDNSRecord(ctx context.Context, site string, d *DNSReco
 	return bareOne[DNSRecord](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/static-dns", site), d)
 }
 
-// UpdateDNSRecordFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateDNSRecordFields(ctx context.Context, site string, d *DNSRecord, fields ...string) (*DNSRecord, error) {
-	return bareMasked(ctx, c, fmt.Sprintf("v2/api/site/%s/static-dns", site), fmt.Sprintf("v2/api/site/%s/static-dns/%s", site, d.ID), d.ID, d, fields)
-}
-
-func (c *ApiClient) UpdateDNSRecord(ctx context.Context, site string, d *DNSRecord) (*DNSRecord, error) {
-	return bareOne[DNSRecord](ctx, c, http.MethodPut, fmt.Sprintf("v2/api/site/%s/static-dns/%s", site, d.ID), d)
-}
-
 // DNSRecordCloudTemplatePatch is a partial write of DNSRecordCloudTemplate: unset fields are not sent.
 type DNSRecordCloudTemplatePatch struct {
 	AllowOverrides  Opt[bool]   `json:"allow_overrides,omitzero"`

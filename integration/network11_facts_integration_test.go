@@ -102,7 +102,7 @@ func TestIntegrationWANLoadBalanceOnCreate(t *testing.T) {
 }
 
 // TestIntegrationIgmpSnoopingQuerier measures the querier fields' factory
-// defaults and which writes the querier mode refuses: the masked write a
+// defaults and which writes the querier mode refuses: the patch a
 // provider sends (enabled and network_ids only), one naming querier_mode
 // OFF, and PRIMARY_AND_FAILOVER without a primary querier.
 func TestIntegrationIgmpSnoopingQuerier(t *testing.T) {
@@ -158,7 +158,7 @@ func TestIntegrationIgmpSnoopingQuerier(t *testing.T) {
 	// Measured 2026-11-28. Every release defaults to
 	// PRIMARY_AND_FAILOVER with no querier named. Network 11 then refuses an
 	// enabling write that leaves the mode there without a primary querier,
-	// the masked write included; naming querier_mode OFF is accepted.
+	// a patch included; naming querier_mode OFF is accepted.
 	checkFacts(t, "IgmpSnoopingQuerier", running, got, map[string]map[string]string{
 		"network": {
 			"default querier_mode":                 "PRIMARY_AND_FAILOVER",

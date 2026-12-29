@@ -215,22 +215,16 @@ Measured on 10.6.101, still to re-measure on 11.x:
 - **v1 REST collections** (networkconf, wlanconf, portconf, device, and the
   rest under `api/s/<site>/rest/`) merge a PUT body into the stored object
   (`TestIntegrationPartialWriteMerges`). A key the body leaves out keeps
-  its stored value, so an unmodelled field survives both `Update<T>` and
-  `Update<T>Fields`.
+  its stored value, so an unmodelled field survives a patch.
 - **v2 collections** (firewall-policies, static-dns, and by the same
   validation pattern apgroups, traffic routes, network members groups)
   replace the stored object (`TestIntegrationV2PartialWriteReplaces`).
-  - `Update<T>` encodes the Go struct, so **every unmodelled field is
-    erased**. On 11.x that includes the firewall-policy fields above.
-  - `Update<T>Fields` now reads the stored object, overlays the named
-    fields on its raw JSON and writes the whole object back, so unmodelled
-    fields survive. Before this change it sent the mask alone, which the
-    controller refused with HTTP 400.
+  - A PUT built from the Go struct **erases every unmodelled field**. On 11.x
+    that includes the firewall-policy fields above.
+  - `Patch<T>` reads the stored object, overlays the set fields on its raw
+    JSON and writes the whole object back, so unmodelled fields survive.
 - **WireGuard peers, BGP, power supervisors**: already read-overlay.
 - **Site settings** (`set/setting/<key>`): merge.
-
-Consumers writing v2 objects on 11.x should use `Update<T>Fields`, not
-`Update<T>`.
 
 ## Writing fields that only 11.x has
 
@@ -238,13 +232,12 @@ Planned for when go-unifi generates from an 11.x controller while still
 supporting 10.6. It does not apply to the current 10.6.101 types.
 
 Each field that exists on 11.x but not on 10.6 will be marked as such and
-encoded with omitempty. A full `Update<T>` then never sends an unset 11-only
+encoded with omitempty. A create then never sends an unset 11-only
 field, so a 10.6 controller never sees it. A 10.6 endpoint with a strict
 write DTO, such as firewall zones, would answer HTTP 400 "Unrecognized
 field". Other endpoints ignore unknown keys: the v1 REST collections strip
 them, and a 10.6.101 firewall-policy PUT accepted one and dropped it.
 
-The cost is on 11.x. A full `Update<T>` cannot set an 11-only field to
-false, 0 or "", because omitempty drops the zero value. To clear an 11-only
-field, name it in `Update<T>Fields`, which sends every named field whatever
-its value.
+The cost is on 11.x. A create cannot set an 11-only field to false, 0 or "",
+because omitempty drops the zero value. `Patch<T>` sends every field that is
+set, whatever its value.

@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 )
@@ -36,14 +35,7 @@ type networkSynthetic struct {
 }
 
 type networkData struct {
-	Lists                           []networkList
-	Clearable, DropEmpty, AllArrays []string
-	Types                           []*networkType
-}
-
-type networkList struct {
-	Purpose string
-	Fields  []string
+	Types []*networkType
 }
 
 type networkType struct {
@@ -66,6 +58,8 @@ type networkVariant struct {
 type networkField struct {
 	*FieldInfo
 	Type, Tag string
+	// Deref marks a pointer on Network that the create holds as a value.
+	Deref bool
 }
 
 func (f *FieldInfo) setNetworkFlags(o fieldOverride) {
@@ -83,23 +77,10 @@ func (r *ResourceInfo) Network() *networkData {
 	}
 	byWire := wireIndex(r.Types[r.StructName])
 	data := &networkData{}
-	for _, wire := range slices.Sorted(maps.Keys(byWire)) {
-		f := byWire[wire]
-		if f.Clearable {
-			data.Clearable = append(data.Clearable, wire)
-		}
-		if f.DropEmpty {
-			data.DropEmpty = append(data.DropEmpty, wire)
-		}
-		if f.AlwaysArray {
-			data.AllArrays = append(data.AllArrays, wire)
-		}
-	}
 
 	types := map[string]*networkType{}
 	fieldsOf := map[string][]string{} // a type's own fields, without the common ones
 	for _, p := range spec.Purpose {
-		fields := p.Fields
 		t := types[p.Type]
 		if t == nil {
 			t = &networkType{Name: p.Type, Path: r.ResourcePath, Method: r.CreateMethod, Derive: p.Derive, PatchFields: p.PatchFields}
@@ -108,9 +89,6 @@ func (r *ResourceInfo) Network() *networkData {
 		}
 		variant := networkVariant{Name: p.Name}
 		if len(p.Without) > 0 {
-			fields = slices.DeleteFunc(slices.Clone(fieldsOf[p.Type]), func(wire string) bool {
-				return slices.Contains(p.Without, wire)
-			})
 			for _, wire := range p.Without {
 				f := byWire[wire]
 				if f == nil || !f.IsPointer || !f.OmitEmpty || !slices.Contains(fieldsOf[p.Type], wire) {
@@ -120,7 +98,6 @@ func (r *ResourceInfo) Network() *networkData {
 			}
 		}
 		t.Purposes = append(t.Purposes, variant)
-		data.Lists = append(data.Lists, networkList{p.Name, slices.Concat(spec.CommonFields, fields)})
 	}
 
 	common := slices.DeleteFunc(slices.Clone(spec.CommonFields), func(wire string) bool {
@@ -194,7 +171,7 @@ func (t *networkType) fill(byWire map[string]*FieldInfo, synthetic map[string]ne
 		if omitEmpty {
 			tag += ",omitempty"
 		}
-		t.Create = append(t.Create, networkField{f, typ, tag})
+		t.Create = append(t.Create, networkField{f, typ, tag, f.SendZero && !f.IsArray && !strings.HasPrefix(typ, "*")})
 	}
 	slices.SortFunc(t.Patch, func(a, b patchField) int { return strings.Compare(a.FieldName, b.FieldName) })
 }

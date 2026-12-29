@@ -13,7 +13,7 @@ import (
 
 // TestIntegrationV2PartialWriteReplaces pins the v2 endpoints as replacing
 // the stored object with a PUT body rather than merging into it, and proves
-// that the v2 Update*Fields methods cope by writing the stored object back.
+// that the v2 patch methods cope by writing the stored object back.
 //
 // Measured on 10.6.101 against firewall-policies and static-dns, two shapes
 // each: a body of _id plus one field answers HTTP 400 with the controller's
@@ -62,7 +62,7 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 
 		if _, status, _ := s.PutJSON(ctx, path+"/"+id, map[string]any{"_id": id, "name": "v2-replace"}); status == 200 {
 			t.Errorf("a partial policy PUT was accepted; it was measured as HTTP 400. " +
-				"If it now merges, bareMasked could send the mask alone.")
+				"If it now merges, a v2 patch could send the set fields alone.")
 		}
 		trimmed := clone(stored)
 		delete(trimmed, "description")
@@ -77,8 +77,8 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 		if _, status, err := s.PutJSON(ctx, path+"/"+id, stored); err != nil || status != 200 {
 			t.Fatalf("restore rejected (HTTP %d): %v", status, err)
 		}
-		if _, err := client.UpdateFirewallPolicyFields(ctx, c.Site, &FirewallPolicy{ID: id, Enabled: new(false)}, "enabled"); err != nil {
-			t.Fatalf("UpdateFirewallPolicyFields: %v", err)
+		if _, err := client.PatchFirewallPolicy(ctx, c.Site, id, &FirewallPolicyPatch{Enabled: Set(false)}); err != nil {
+			t.Fatalf("PatchFirewallPolicy: %v", err)
 		}
 		after := find(path, "name", "v2-replace")
 		if after["enabled"] != false {
@@ -86,7 +86,7 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 		}
 		for _, wire := range []string{"description", "action", "index", "logging", "source", "destination", "schedule"} {
 			if !jsonEqual(after[wire], stored[wire]) {
-				t.Errorf("%s changed under a masked write that did not name it: was %v, now %v", wire, stored[wire], after[wire])
+				t.Errorf("%s changed under a patch that did not set it: was %v, now %v", wire, stored[wire], after[wire])
 			}
 		}
 	})
@@ -120,8 +120,8 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 		if _, status, err := s.PutJSON(ctx, path+"/"+id, stored); err != nil || status != 200 {
 			t.Fatalf("restore rejected (HTTP %d): %v", status, err)
 		}
-		if _, err := client.UpdateDNSRecordFields(ctx, c.Site, &DNSRecord{ID: id, Value: new("10.1.2.4")}, "value"); err != nil {
-			t.Fatalf("UpdateDNSRecordFields: %v", err)
+		if _, err := client.PatchDNSRecord(ctx, c.Site, id, &DNSRecordPatch{Value: Set("10.1.2.4")}); err != nil {
+			t.Fatalf("PatchDNSRecord: %v", err)
 		}
 		after := find(path, "key", "v2-replace.example")
 		if after["value"] != "10.1.2.4" {
@@ -129,7 +129,7 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 		}
 		for _, wire := range []string{"key", "record_type", "enabled", "ttl"} {
 			if !jsonEqual(after[wire], stored[wire]) {
-				t.Errorf("%s changed under a masked write that did not name it: was %v, now %v", wire, stored[wire], after[wire])
+				t.Errorf("%s changed under a patch that did not set it: was %v, now %v", wire, stored[wire], after[wire])
 			}
 		}
 	})

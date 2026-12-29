@@ -66,63 +66,9 @@ func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID str
 	return &respBody[0], nil
 }
 
-func (c *ApiClient) UpdateWireGuardPeer(ctx context.Context, site, networkID string, d *WireGuardPeer) (*WireGuardPeer, error) {
-	var respBody []WireGuardPeer
-	if d.AllowedIPs == nil {
-		d.AllowedIPs = []string{}
-	}
-
-	err := c.do(ctx, http.MethodPut, c.wireGuardPeersPath(site, networkID)+"/batch", []*WireGuardPeer{d}, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(respBody) != 1 {
-		return nil, &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: d.ID}
-	}
-
-	return &respBody[0], nil
-}
-
-// UpdateWireGuardPeerFields writes only the named wire fields of a peer and
-// leaves the rest of the stored peer untouched.
-//
-// The batch PUT does not merge: measured on 10.4.57, a body carrying only
-// _id and name answers HTTP 500 and stores nothing
-// (TestIntegrationWireGuardPeerPartialWriteRejected). So the mask is applied
-// to the peer as stored and the whole peer is written back; see
-// overlayMasked.
-func (c *ApiClient) UpdateWireGuardPeerFields(ctx context.Context, site, networkID string, d *WireGuardPeer, fields ...string) (*WireGuardPeer, error) {
-	masked, err := maskedBody(d, fields)
-	if err != nil {
-		return nil, err
-	}
-
-	stored, err := c.rawWireGuardPeer(ctx, site, networkID, d.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	merged, err := overlayMasked(stored, masked)
-	if err != nil {
-		return nil, err
-	}
-
-	var respBody []WireGuardPeer
-	err = c.do(ctx, http.MethodPut, c.wireGuardPeersPath(site, networkID)+"/batch", []json.RawMessage{merged}, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(respBody) != 1 {
-		return nil, &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: d.ID}
-	}
-
-	return &respBody[0], nil
-}
-
 // PatchWireGuardPeer overlays p on the stored peer and writes the whole peer
-// back through the batch endpoint, keeping keys this client does not model.
+// back through the batch endpoint, keeping keys this client does not model. The
+// batch PUT does not merge: it answers 500 to a body without the other fields.
 func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id string, p *WireGuardPeerPatch) (*WireGuardPeer, error) {
 	return replaceRMW[WireGuardPeer](ctx, c, document{
 		fetch: func(ctx context.Context) (json.RawMessage, error) {

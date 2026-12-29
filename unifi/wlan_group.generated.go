@@ -64,19 +64,6 @@ func (c *ApiClient) CreateWLANGroup(ctx context.Context, site string, d *WLANGro
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/wlangroup", site), d, func(v *WLANGroup) string { return v.ID })
 }
 
-// UpdateWLANGroupFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateWLANGroupFields(ctx context.Context, site string, d *WLANGroup, fields ...string) (*WLANGroup, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/wlangroup/%s", site, d.ID), d, fields, func() (*WLANGroup, error) { return c.GetWLANGroup(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateWLANGroup(ctx context.Context, site string, d *WLANGroup) (*WLANGroup, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/wlangroup/%s", site, d.ID), d, func() (*WLANGroup, error) { return c.GetWLANGroup(ctx, site, d.ID) })
-}
-
 // WLANGroupPatch is a partial write of WLANGroup: unset fields are not sent.
 type WLANGroupPatch struct {
 	Name Opt[string] `json:"name,omitzero"` // .{1,128}

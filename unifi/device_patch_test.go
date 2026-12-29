@@ -59,8 +59,8 @@ func TestPatchDevicePorts(t *testing.T) {
 		{"removing an absent port", ports(nil, 7), ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			srv, seen := maskedUpdateServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[]}`)
-			got, err := tc.write(t.Context(), maskedUpdateClient(t, srv))
+			srv, seen := recordingServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[]}`)
+			got, err := tc.write(t.Context(), recordingClient(t, srv))
 			if err != nil || got == nil || got.ID != "dev1" {
 				t.Fatalf("got %+v, err %v", got, err)
 			}
@@ -85,9 +85,9 @@ func TestPatchDevicePorts(t *testing.T) {
 }
 
 func TestPatchDevicePortsOnADeviceWithNoOverrides(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, map[string]string{statDevice: `{"meta":{"rc":"ok"},"data":[{"_id":"dev1"}]}`},
+	srv, seen := recordingServer(t, map[string]string{statDevice: `{"meta":{"rc":"ok"},"data":[{"_id":"dev1"}]}`},
 		`{"meta":{"rc":"ok"},"data":[]}`)
-	c := maskedUpdateClient(t, srv)
+	c := recordingClient(t, srv)
 
 	if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", nil, []int64{1}); err != nil || len(*seen) != 0 {
 		t.Fatalf("remove: err=%v writes=%d", err, len(*seen))
@@ -100,8 +100,8 @@ func TestPatchDevicePortsOnADeviceWithNoOverrides(t *testing.T) {
 }
 
 func TestPatchDevicePortsRefuse(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, map[string]string{statDevice: storedPatchDevice}, `{}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{statDevice: storedPatchDevice}, `{}`)
+	c := recordingClient(t, srv)
 
 	var missing *NotFoundError
 	if _, err := c.PatchDevicePorts(t.Context(), "default", "gone", nil, nil); !errors.As(err, &missing) {
@@ -115,11 +115,11 @@ func TestPatchDevicePortsRefuse(t *testing.T) {
 	}
 }
 
-// The radio table merges on the controller, so the body is the masked
-// write's: the named radios and their set members, with no read first.
+// The radio table merges on the controller, so the body is only
+// the named radios and their set members, with no read first.
 func TestPatchDeviceRadios(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[]}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[]}`)
+	c := recordingClient(t, srv)
 
 	_, err := c.PatchDeviceRadios(t.Context(), "default", "dev1", []DeviceRadioTablePatch{
 		{Name: Set("wifi-na"), Channel: Set("36"), MinRssiEnabled: Set(false)},
@@ -128,22 +128,12 @@ func TestPatchDeviceRadios(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = c.UpdateDeviceRadioTable(t.Context(), "default", &Device{ID: "dev1"}, []DeviceRadioTable{
-		{Name: new("wifi-na"), Channel: new("36")},
-		{Name: new("wifi-ng"), Channel: new("6"), MinRssiEnabled: new(true)},
-	}, "channel", "min_rssi_enabled")
-	if err != nil || len(*seen) != 2 {
-		t.Fatalf("err=%v writes=%d", err, len(*seen))
-	}
-	patched, masked := (*seen)[0], (*seen)[1]
-	if patched.Method != masked.Method || patched.Path != masked.Path {
-		t.Errorf("patch is %s %s, the masked update is %s %s", patched.Method, patched.Path, masked.Method, masked.Path)
-	}
-	wantWrite(t, patched, string(masked.Body))
+	w := expectOneWrite(t, *seen, "PUT", "/proxy/network/api/s/default/rest/device/dev1")
+	wantWrite(t, w, `{"_id":"dev1","radio_table":[{"name":"wifi-na","channel":"36","min_rssi_enabled":false},{"name":"wifi-ng","channel":"6","min_rssi_enabled":true}]}`)
 
 	// No server read is canned here, so a write that read first would fail.
-	srv, seen = maskedUpdateServer(t, nil, `{"meta":{"rc":"ok"},"data":[]}`)
-	_, err = maskedUpdateClient(t, srv).PatchDeviceRadios(t.Context(), "default", "dev1",
+	srv, seen = recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[]}`)
+	_, err = recordingClient(t, srv).PatchDeviceRadios(t.Context(), "default", "dev1",
 		[]DeviceRadioTablePatch{{Name: Set("wifi-na"), Channel: Set("36")}})
 	// The write still lands; only the read after it fails.
 	if err == nil || len(*seen) != 1 {
@@ -152,8 +142,8 @@ func TestPatchDeviceRadios(t *testing.T) {
 }
 
 func TestPatchDeviceRadiosRefuses(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, map[string]string{statDevice: storedPatchDevice}, `{}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{statDevice: storedPatchDevice}, `{}`)
+	c := recordingClient(t, srv)
 	radio := DeviceRadioTablePatch{Name: Set("wifi-na"), Channel: Set("36")}
 
 	for name, entries := range map[string][]DeviceRadioTablePatch{
@@ -177,8 +167,8 @@ func TestPatchDeviceRadiosRefuses(t *testing.T) {
 }
 
 func TestPatchDevice(t *testing.T) {
-	srv, seen := maskedUpdateServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[{"_id":"dev1"}]}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[{"_id":"dev1"}]}`)
+	c := recordingClient(t, srv)
 
 	if got, err := c.PatchDevice(t.Context(), "default", "dev1", &DevicePatch{}); err != nil || *got.Name != "switch" || len(*seen) != 0 {
 		t.Fatalf("empty patch: %+v err=%v writes=%d", got, err, len(*seen))
@@ -194,16 +184,7 @@ func TestPatchDevice(t *testing.T) {
 	if _, err := c.PatchDevice(t.Context(), "default", "dev1", &DevicePatch{Name: Set("x")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.UpdateDeviceFields(t.Context(), "default", &Device{ID: "dev1", Name: new("x")}, "name"); err != nil {
-		t.Fatal(err)
-	}
-	if len(*seen) != 2 {
-		t.Fatalf("writes = %d, want 2", len(*seen))
-	}
-	patched, masked := (*seen)[0], (*seen)[1]
-	if patched.Method != masked.Method || patched.Path != masked.Path {
-		t.Errorf("patch is %s %s, the masked update is %s %s", patched.Method, patched.Path, masked.Method, masked.Path)
-	}
+	w := expectOneWrite(t, *seen, "PUT", "/proxy/network/api/s/default/rest/device/dev1")
 	// The id is in the path; like the other v1 patches it is not repeated.
-	wantWrite(t, patched, `{"name":"x"}`)
+	wantWrite(t, w, `{"name":"x"}`)
 }

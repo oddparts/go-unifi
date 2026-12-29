@@ -14,8 +14,7 @@ import (
 // no single-tag get, create, update or delete has ever been measured
 // against a live controller, so the generator emits none of them either
 // (see overrides/fields.toml) -- including the usual
-// generated masked-update helper, which would otherwise guess at an
-// unmeasured per-tag endpoint.
+// patch method, which would otherwise guess at an unmeasured per-tag endpoint.
 
 type deviceTagAssignment struct {
 	Additions []string `json:"device_tag_additions"`

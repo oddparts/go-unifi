@@ -92,19 +92,6 @@ func (c *ApiClient) CreateRouting(ctx context.Context, site string, d *Routing) 
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/routing", site), d, func(v *Routing) string { return v.ID })
 }
 
-// UpdateRoutingFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateRoutingFields(ctx context.Context, site string, d *Routing, fields ...string) (*Routing, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/routing/%s", site, d.ID), d, fields, func() (*Routing, error) { return c.GetRouting(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateRouting(ctx context.Context, site string, d *Routing) (*Routing, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/routing/%s", site, d.ID), d, func() (*Routing, error) { return c.GetRouting(ctx, site, d.ID) })
-}
-
 // RoutingPatch is a partial write of Routing: unset fields are not sent.
 type RoutingPatch struct {
 	Enabled              Opt[bool]   `json:"enabled,omitzero"`

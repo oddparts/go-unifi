@@ -138,19 +138,6 @@ func (c *ApiClient) CreateFirewallRule(ctx context.Context, site string, d *Fire
 	return envelopeCreate(ctx, c, http.MethodPost, fmt.Sprintf("api/s/%s/rest/firewallrule", site), d, func(v *FirewallRule) string { return v.ID })
 }
 
-// UpdateFirewallRuleFields writes only the named wire fields and leaves
-// the rest of the stored object untouched. Use it when the caller models some
-// of the object rather than all of it: an unnamed field keeps its stored
-// value, where a full write would assert this struct's zero value for it.
-// See maskedBody for how the named fields become the request body.
-func (c *ApiClient) UpdateFirewallRuleFields(ctx context.Context, site string, d *FirewallRule, fields ...string) (*FirewallRule, error) {
-	return envelopeMasked(ctx, c, fmt.Sprintf("api/s/%s/rest/firewallrule/%s", site, d.ID), d, fields, func() (*FirewallRule, error) { return c.GetFirewallRule(ctx, site, d.ID) })
-}
-
-func (c *ApiClient) UpdateFirewallRule(ctx context.Context, site string, d *FirewallRule) (*FirewallRule, error) {
-	return envelopeUpdate(ctx, c, fmt.Sprintf("api/s/%s/rest/firewallrule/%s", site, d.ID), d, func() (*FirewallRule, error) { return c.GetFirewallRule(ctx, site, d.ID) })
-}
-
 // FirewallRulePatch is a partial write of FirewallRule: unset fields are not sent.
 type FirewallRulePatch struct {
 	Action                Opt[string]      `json:"action,omitzero"` // drop|reject|accept

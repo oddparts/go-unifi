@@ -12,8 +12,8 @@ import (
 func TestDeviceActions(t *testing.T) {
 	const path = "/proxy/network/api/s/default/cmd/devmgr"
 	ctx := context.Background()
-	srv, seen := maskedUpdateServer(t, nil, `{"meta":{"rc":"ok"},"data":[]}`)
-	c := maskedUpdateClient(t, srv)
+	srv, seen := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[]}`)
+	c := recordingClient(t, srv)
 
 	const mac = "AA-BB-CC-00-11-22"
 	for _, tc := range []struct {
@@ -72,7 +72,7 @@ func TestDeviceActionIsNotRepeated(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			err := maskedUpdateClient(t, srv).PowerCyclePort(context.Background(), "default", "aa:bb:cc:00:11:22", 1)
+			err := recordingClient(t, srv).PowerCyclePort(context.Background(), "default", "aa:bb:cc:00:11:22", 1)
 			if err == nil || errors.Is(err, context.DeadlineExceeded) {
 				t.Errorf("error = %v, want the controller's", err)
 			}

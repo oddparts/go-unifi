@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"slices"
+	"strconv"
 
 	"oddparts.dev/go-unifi/unifi/settings"
 )
@@ -89,46 +89,6 @@ func (c *ApiClient) ListSettings(ctx context.Context, site string) ([]settings.R
 	return respBody.Data, nil
 }
 
-// UpdateSetting updates a setting using the appropriate endpoint based on the setting type
-// The setting's Key field will be automatically set based on the type.
-func (c *ApiClient) UpdateSetting(ctx context.Context, site string, setting settings.Setting) error {
-	// Determine the key from the setting type
-	key, err := settings.GetSettingKey(setting)
-	if err != nil {
-		return fmt.Errorf("failed to determine setting key: %w", err)
-	}
-
-	// Set the key field
-	setting.SetKey(key)
-
-	var respBody struct {
-		Meta meta              `json:"meta"`
-		Data []json.RawMessage `json:"data"`
-	}
-
-	err = c.do(
-		ctx,
-		"PUT",
-		fmt.Sprintf("api/s/%s/set/setting/%s", site, key),
-		setting,
-		&respBody,
-	)
-	if err != nil {
-		return err
-	}
-
-	if len(respBody.Data) != 1 {
-		return &NotFoundError{}
-	}
-
-	// Unmarshal the response back into the setting
-	if err := decodeSetting(respBody.Data[0], setting); err != nil {
-		return fmt.Errorf("failed to unmarshal response: %w", err)
-	}
-
-	return nil
-}
-
 // PatchSetting writes the fields set in patch to its section and decodes the
 // stored section into out. An empty patch only reads; Delete() is refused.
 func (c *ApiClient) PatchSetting(ctx context.Context, site string, patch settings.Patch, out settings.Setting) error {
@@ -174,70 +134,25 @@ func decodeSetting(raw json.RawMessage, out settings.Setting) error {
 	return nil
 }
 
-// addressSetting adds what a masked section write carries besides its fields:
-// the key, and whatever identity out already holds.
+// addressSetting adds what a section write carries besides its fields: the key,
+// and the ids out already holds.
 func addressSetting(patch json.RawMessage, key string, out settings.Setting) (json.RawMessage, error) {
-	out.SetKey(key)
-	identity, err := maskedBody(out, []string{"key"})
+	encoded, err := json.Marshal(out)
 	if err != nil {
 		return nil, err
 	}
-	var members map[string]json.RawMessage
-	if err := json.Unmarshal(identity, &members); err != nil {
+	var held, members map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &held); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal(patch, &members); err != nil {
 		return nil, err
 	}
+	for _, wire := range []string{"_id", "site_id"} {
+		if id, ok := held[wire]; ok {
+			members[wire] = id
+		}
+	}
+	members["key"] = json.RawMessage(strconv.Quote(key))
 	return json.Marshal(members)
-}
-
-// UpdateSettingFields writes only the named wire fields of a setting section
-// and leaves the rest of the stored section untouched. Names are the wire
-// names of the section's own struct ("ntp_server_1"); the section key is
-// carried along with the identity fields whether or not the mask names it.
-//
-// Measured on 10.4.57, set/setting/<key> merges a partial body -- a field the
-// body leaves out keeps its stored value -- so this is a direct masked PUT.
-// TestIntegrationSettingPartialWriteMerges pins that.
-func (c *ApiClient) UpdateSettingFields(ctx context.Context, site string, setting settings.Setting, fields ...string) error {
-	if len(fields) == 0 {
-		return fmt.Errorf("a masked write needs at least one field; to write the whole section, use UpdateSetting")
-	}
-
-	key, err := settings.GetSettingKey(setting)
-	if err != nil {
-		return fmt.Errorf("failed to determine setting key: %w", err)
-	}
-	setting.SetKey(key)
-
-	// The key addresses the section the way _id addresses an object.
-	body, err := maskedBody(setting, append(slices.Clone(fields), "key"))
-	if err != nil {
-		return err
-	}
-
-	var respBody struct {
-		Meta meta              `json:"meta"`
-		Data []json.RawMessage `json:"data"`
-	}
-	if err := c.do(
-		ctx,
-		"PUT",
-		fmt.Sprintf("api/s/%s/set/setting/%s", site, key),
-		body,
-		&respBody,
-	); err != nil {
-		return err
-	}
-
-	if len(respBody.Data) != 1 {
-		return &NotFoundError{}
-	}
-
-	if err := decodeSetting(respBody.Data[0], setting); err != nil {
-		return fmt.Errorf("failed to unmarshal response: %w", err)
-	}
-
-	return nil
 }

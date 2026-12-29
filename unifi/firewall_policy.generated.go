@@ -200,13 +200,17 @@ func (dst *FirewallPolicyDestination) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.AppCategoryIDs = make([]int64, len(aux.AppCategoryIDs))
+	if aux.AppCategoryIDs != nil {
+		dst.AppCategoryIDs = make([]int64, len(aux.AppCategoryIDs))
+	}
 	for i, v := range aux.AppCategoryIDs {
 		if val, err := v.Int64(); err == nil {
 			dst.AppCategoryIDs[i] = val
 		}
 	}
-	dst.AppIDs = make([]int64, len(aux.AppIDs))
+	if aux.AppIDs != nil {
+		dst.AppIDs = make([]int64, len(aux.AppIDs))
+	}
 	for i, v := range aux.AppIDs {
 		if val, err := v.Int64(); err == nil {
 			dst.AppIDs[i] = val

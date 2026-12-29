@@ -22,7 +22,9 @@
 	{{- else if eq .CustomUnmarshalType "" }}{{else}}
 		{{- if eq .CustomUnmarshalType "types.Number" }}
 			{{- if .IsArray }}
-	dst.{{ .FieldName }} = make([]{{ .FieldType }}, len(aux.{{ .FieldName }}))
+	if aux.{{ .FieldName }} != nil {
+		dst.{{ .FieldName }} = make([]{{ .FieldType }}, len(aux.{{ .FieldName }}))
+	}
 	for i, v := range aux.{{ .FieldName }} {
 		if val, err := v.Int64(); err == nil {
 			{{- if eq .FieldType "string" }}
@@ -58,7 +60,9 @@
 			{{- end }}
 		{{- else }}
 			{{- if .IsArray }}
-		dst.{{ .FieldName }}= make([]{{ .FieldType }}, len(aux.{{ .FieldName }}))
+		if aux.{{ .FieldName }} != nil {
+			dst.{{ .FieldName }}= make([]{{ .FieldType }}, len(aux.{{ .FieldName }}))
+		}
 		for i, v := range aux.{{ .FieldName }} {
 				dst.{{ .FieldName }}[i] = {{ .FieldType }}(v)
 		}

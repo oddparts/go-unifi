@@ -111,7 +111,9 @@ func (dst *TrafficRouteDomains) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.Ports = make([]int64, len(aux.Ports))
+	if aux.Ports != nil {
+		dst.Ports = make([]int64, len(aux.Ports))
+	}
 	for i, v := range aux.Ports {
 		if val, err := v.Int64(); err == nil {
 			dst.Ports[i] = val
@@ -142,7 +144,9 @@ func (dst *TrafficRouteIPAddresses) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.Ports = make([]int64, len(aux.Ports))
+	if aux.Ports != nil {
+		dst.Ports = make([]int64, len(aux.Ports))
+	}
 	for i, v := range aux.Ports {
 		if val, err := v.Int64(); err == nil {
 			dst.Ports[i] = val

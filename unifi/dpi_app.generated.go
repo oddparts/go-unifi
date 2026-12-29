@@ -48,13 +48,17 @@ func (dst *DpiApp) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.Apps = make([]int64, len(aux.Apps))
+	if aux.Apps != nil {
+		dst.Apps = make([]int64, len(aux.Apps))
+	}
 	for i, v := range aux.Apps {
 		if val, err := v.Int64(); err == nil {
 			dst.Apps[i] = val
 		}
 	}
-	dst.Cats = make([]int64, len(aux.Cats))
+	if aux.Cats != nil {
+		dst.Cats = make([]int64, len(aux.Cats))
+	}
 	for i, v := range aux.Cats {
 		if val, err := v.Int64(); err == nil {
 			dst.Cats[i] = val

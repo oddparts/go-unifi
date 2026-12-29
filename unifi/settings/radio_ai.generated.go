@@ -56,31 +56,41 @@ func (dst *RadioAi) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.Channels6E = make([]int64, len(aux.Channels6E))
+	if aux.Channels6E != nil {
+		dst.Channels6E = make([]int64, len(aux.Channels6E))
+	}
 	for i, v := range aux.Channels6E {
 		if val, err := v.Int64(); err == nil {
 			dst.Channels6E[i] = val
 		}
 	}
-	dst.ChannelsNa = make([]int64, len(aux.ChannelsNa))
+	if aux.ChannelsNa != nil {
+		dst.ChannelsNa = make([]int64, len(aux.ChannelsNa))
+	}
 	for i, v := range aux.ChannelsNa {
 		if val, err := v.Int64(); err == nil {
 			dst.ChannelsNa[i] = val
 		}
 	}
-	dst.ChannelsNg = make([]int64, len(aux.ChannelsNg))
+	if aux.ChannelsNg != nil {
+		dst.ChannelsNg = make([]int64, len(aux.ChannelsNg))
+	}
 	for i, v := range aux.ChannelsNg {
 		if val, err := v.Int64(); err == nil {
 			dst.ChannelsNg[i] = val
 		}
 	}
-	dst.HtModesNa = make([]int64, len(aux.HtModesNa))
+	if aux.HtModesNa != nil {
+		dst.HtModesNa = make([]int64, len(aux.HtModesNa))
+	}
 	for i, v := range aux.HtModesNa {
 		if val, err := v.Int64(); err == nil {
 			dst.HtModesNa[i] = val
 		}
 	}
-	dst.HtModesNg = make([]int64, len(aux.HtModesNg))
+	if aux.HtModesNg != nil {
+		dst.HtModesNg = make([]int64, len(aux.HtModesNg))
+	}
 	for i, v := range aux.HtModesNg {
 		if val, err := v.Int64(); err == nil {
 			dst.HtModesNg[i] = val

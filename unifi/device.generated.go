@@ -810,7 +810,9 @@ func (dst *DevicePortOverrides) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.AggregateMembers = make([]int64, len(aux.AggregateMembers))
+	if aux.AggregateMembers != nil {
+		dst.AggregateMembers = make([]int64, len(aux.AggregateMembers))
+	}
 	for i, v := range aux.AggregateMembers {
 		if val, err := v.Int64(); err == nil {
 			dst.AggregateMembers[i] = val

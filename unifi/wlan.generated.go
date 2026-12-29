@@ -233,7 +233,9 @@ func (dst *WLAN) UnmarshalJSON(b []byte) error {
 			dst.SaeAntiClogging = &zero
 		}
 	}
-	dst.SaeGroups = make([]int64, len(aux.SaeGroups))
+	if aux.SaeGroups != nil {
+		dst.SaeGroups = make([]int64, len(aux.SaeGroups))
+	}
 	for i, v := range aux.SaeGroups {
 		if val, err := v.Int64(); err == nil {
 			dst.SaeGroups[i] = val
@@ -581,13 +583,17 @@ func (dst *WLANNaiRealmList) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.AuthIDs = make([]int64, len(aux.AuthIDs))
+	if aux.AuthIDs != nil {
+		dst.AuthIDs = make([]int64, len(aux.AuthIDs))
+	}
 	for i, v := range aux.AuthIDs {
 		if val, err := v.Int64(); err == nil {
 			dst.AuthIDs[i] = val
 		}
 	}
-	dst.AuthVals = make([]int64, len(aux.AuthVals))
+	if aux.AuthVals != nil {
+		dst.AuthVals = make([]int64, len(aux.AuthVals))
+	}
 	for i, v := range aux.AuthVals {
 		if val, err := v.Int64(); err == nil {
 			dst.AuthVals[i] = val

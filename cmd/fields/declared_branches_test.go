@@ -17,8 +17,8 @@ func TestDeclaredBranchesFromTheFloorSideFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := slices.Sorted(maps.Keys(declared)); !slices.Equal(got, []string{"ClientInfo", "FirewallPolicy"}) {
-		t.Fatalf("declared branches for %v, want ClientInfo and FirewallPolicy", got)
+	if got := slices.Sorted(maps.Keys(declared)); !slices.Equal(got, []string{"ClientInfo", "FirewallPolicy", "QOSRule"}) {
+		t.Fatalf("declared branches for %v, want ClientInfo, FirewallPolicy and QOSRule", got)
 	}
 
 	client := declared["ClientInfo"]

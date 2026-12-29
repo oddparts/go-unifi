@@ -83,9 +83,9 @@ func TestV2ResourcesFromFieldsToml(t *testing.T) {
 		docs = append(docs, r.Document)
 	}
 	require.Equal(t, []string{
-		"ApGroups", "BgpConfig", "ClientInfo", "ContentFiltering", "DeviceTag", "DnsRecord",
+		"ACLRule", "ApGroups", "BgpConfig", "ClientInfo", "ContentFiltering", "DeviceTag", "DnsRecord",
 		"FirewallPolicy", "FirewallZone", "GlobalConfigNetwork", "Nat", "NetworkMembersGroup", "OSPFRouter",
-		"TrafficRoute", "WireGuardPeer",
+		"QOSRule", "TrafficRoute", "WANSLA", "WireGuardPeer",
 	}, slices.Sorted(slices.Values(docs)))
 }
 

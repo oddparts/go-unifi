@@ -1,0 +1,134 @@
+package probe
+
+import (
+	"maps"
+	"strings"
+	"testing"
+
+	"oddparts.dev/go-unifi/internal/behavior"
+)
+
+// mergingStore is a v1 collection: a PUT merges, and write says what it does
+// with the one attribute under test.
+func mergingStore(seed map[string]any, write func(stored map[string]any, sent any) (int, string)) func() (Instance, error) {
+	return func() (Instance, error) {
+		stored := maps.Clone(seed)
+		return Instance{
+			Stored: maps.Clone(seed),
+			Put: func(doc map[string]any) (int, string, error) {
+				sent, ok := doc["f"]
+				if !ok || JSONEqual(sent, seed["f"]) {
+					return 200, "", nil
+				}
+				status, code := write(stored, sent)
+				return status, code, nil
+			},
+			Read:  func() (map[string]any, error) { return stored, nil },
+			Close: func() {},
+		}, nil
+	}
+}
+
+func TestMeasureUnset(t *testing.T) {
+	cases := []struct {
+		name  string
+		seed  any
+		def   any
+		write func(map[string]any, any) (int, string)
+		want  behavior.EmptySemantics
+	}{
+		{
+			name: "null refused, zero stored",
+			seed: float64(7),
+			write: func(m map[string]any, sent any) (int, string) {
+				if sent == nil {
+					return 400, "api.err.InvalidPayload"
+				}
+				m["f"] = float64(0)
+				return 200, ""
+			},
+			want: behavior.EmptySemantics{
+				Empty: "EMPTY-CLEARS (stored 0)", Null: "NULL-REJECTED (400 api.err.InvalidPayload)", Omit: "OMIT-KEEPS",
+			},
+		},
+		{
+			name: "null removes the key, empty list ignored",
+			seed: []any{"a"},
+			write: func(m map[string]any, sent any) (int, string) {
+				if sent == nil {
+					delete(m, "f")
+				}
+				return 200, ""
+			},
+			want: behavior.EmptySemantics{Empty: "EMPTY-IGNORED", Null: "NULL-CLEARS", Omit: "OMIT-KEEPS"},
+		},
+		{
+			name: "replaced",
+			seed: "b",
+			def:  "a",
+			write: func(m map[string]any, sent any) (int, string) {
+				m["f"] = "a"
+				if sent == nil {
+					m["f"] = "c"
+				}
+				return 200, ""
+			},
+			want: behavior.EmptySemantics{Empty: "EMPTY-REPLACED-default", Null: `NULL-REPLACED-"c"`, Omit: "OMIT-KEEPS"},
+		},
+	}
+	for _, tc := range cases {
+		got, err := MeasureUnset("f", tc.def, tc.def != nil, mergingStore(map[string]any{"f": tc.seed}, tc.write))
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s: got %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestMeasureUnsetRefusesAnUnmeasurableSeed(t *testing.T) {
+	for name, tc := range map[string]struct {
+		seed, def any
+		want      string
+	}{
+		"not stored":     {seed: "", want: "did not store"},
+		"at the default": {seed: "a", def: "a", want: "controller's default"},
+	} {
+		_, err := MeasureUnset("f", tc.def, tc.def != nil, mergingStore(map[string]any{"f": tc.seed}, nil))
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+	}
+}
+
+func TestPaths(t *testing.T) {
+	doc := map[string]any{"l": []any{map[string]any{"k": "v", "o": 1.0}}}
+	if v, ok := ValueAt(doc, "l.k"); !ok || v != "v" {
+		t.Fatalf("ValueAt = %v, %v", v, ok)
+	}
+	if _, ok := ValueAt(WithoutPath(doc, "l.k"), "l.k"); ok {
+		t.Error("WithoutPath left the key")
+	}
+	if v, ok := ValueAt(WithPath(doc, "l.k", nil), "l.k"); !ok || v != nil {
+		t.Errorf("WithPath(nil) = %v, %v", v, ok)
+	}
+	if v, _ := ValueAt(doc, "l.k"); v != "v" {
+		t.Errorf("the edits changed the original: %v", v)
+	}
+}
+
+func TestMergeUnset(t *testing.T) {
+	a := behavior.EmptySemantics{Empty: "EMPTY-CLEARS", Null: "NULL-REJECTED (400 x)", Omit: "OMIT-KEEPS"}
+	b := behavior.EmptySemantics{Empty: "EMPTY-IGNORED", Null: "NULL-REJECTED (400 y)", Omit: "OMIT-KEEPS"}
+	got := MergeUnset(map[string]behavior.EmptySemantics{"wan": b, "lan": a})
+	want := behavior.EmptySemantics{
+		Empty: "EMPTY-VARIES (lan: EMPTY-CLEARS; wan: EMPTY-IGNORED)", Null: a.Null, Omit: "OMIT-KEEPS",
+	}
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if SameUnset(a, b) || !SameUnset(a, a) {
+		t.Errorf("SameUnset(%+v, %+v)", a, b)
+	}
+}

@@ -1,0 +1,240 @@
+package probe
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+
+	"oddparts.dev/go-unifi/internal/behavior"
+)
+
+// Instance is one freshly stored object to take an attribute off.
+type Instance struct {
+	// Stored is the object as a read returned it.
+	Stored map[string]any
+	// Put writes the object and answers the status and any refusal code.
+	Put   func(map[string]any) (int, string, error)
+	Read  func() (map[string]any, error)
+	Close func()
+}
+
+// MeasureUnset writes a zero, null and nothing at path, each to its own
+// instance, and reads it back. def is the value stored when never sent.
+func MeasureUnset(path string, def any, hasDef bool, open func() (Instance, error)) (behavior.EmptySemantics, error) {
+	var out behavior.EmptySemantics
+	for _, w := range []struct {
+		kind string
+		into *string
+	}{{"EMPTY", &out.Empty}, {"NULL", &out.Null}, {"OMIT", &out.Omit}} {
+		v, err := measureOne(w.kind, path, def, hasDef, open)
+		if err != nil {
+			return behavior.EmptySemantics{}, fmt.Errorf("%s: %w", w.kind, err)
+		}
+		*w.into = v
+	}
+	return out, nil
+}
+
+func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, error)) (string, error) {
+	in, err := open()
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+
+	original, ok := ValueAt(in.Stored, path)
+	if !ok || IsBlank(original) {
+		return "", fmt.Errorf("the create did not store %s (read back %v)", path, original)
+	}
+	if hasDef && JSONEqual(original, def) {
+		return "", fmt.Errorf("%s was stored as the controller's default, %v", path, def)
+	}
+	// The stored object has to be writable as it is, or a refusal below says
+	// nothing about the attribute.
+	if status, code, err := in.Put(in.Stored); err != nil || status/100 != 2 {
+		return "", fmt.Errorf("writing the object back unchanged answered HTTP %d %s (%s)", status, code, fmt.Sprint(err))
+	}
+
+	var doc map[string]any
+	switch kind {
+	case "OMIT":
+		doc = WithoutPath(in.Stored, path)
+	case "NULL":
+		doc = WithPath(in.Stored, path, nil)
+	default:
+		zero, ok := zeroOf(original)
+		if !ok {
+			return "", fmt.Errorf("%s holds a %T, which has no zero value", path, original)
+		}
+		doc = WithPath(in.Stored, path, zero)
+	}
+	status, code, err := in.Put(doc)
+	if err != nil {
+		return "", err
+	}
+	if status/100 != 2 {
+		return fmt.Sprintf("%s-REJECTED (%d %s)", kind, status, code), nil
+	}
+	after, err := in.Read()
+	if err != nil {
+		return "", err
+	}
+	got, present := ValueAt(after, path)
+	switch {
+	case !present || got == nil:
+		return kind + "-CLEARS", nil
+	case JSONEqual(got, original):
+		if kind == "EMPTY" {
+			return "EMPTY-IGNORED", nil
+		}
+		return kind + "-KEEPS", nil
+	case IsBlank(got):
+		raw, err := json.Marshal(got)
+		return fmt.Sprintf("%s-CLEARS (stored %s)", kind, raw), err
+	case hasDef && JSONEqual(got, def):
+		return kind + "-REPLACED-default", nil
+	}
+	return kind + "-REPLACED-" + replacement(path, got), nil
+}
+
+var objectIDRe = regexp.MustCompile(`^"[0-9a-f]{24}"$`)
+
+// replacement spells a stored value for the artifact, which must hold neither
+// a secret nor an id that differs on every run.
+func replacement(path string, v any) string {
+	if strings.HasPrefix(path, "x_") || strings.Contains(path, "password") || strings.Contains(path, "key") {
+		return "secret"
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	if objectIDRe.Match(raw) {
+		return "id"
+	}
+	return string(raw)
+}
+
+// IsBlank reports an absent value or the empty form of its type.
+func IsBlank(v any) bool {
+	switch t := v.(type) {
+	case nil:
+		return true
+	case string:
+		return t == ""
+	case bool:
+		return !t
+	case float64:
+		return t == 0
+	case []any:
+		return len(t) == 0
+	}
+	return false
+}
+
+func zeroOf(v any) (any, bool) {
+	switch v.(type) {
+	case string:
+		return "", true
+	case bool:
+		return false, true
+	case float64:
+		return 0, true
+	case []any:
+		return []any{}, true
+	}
+	return nil, false
+}
+
+// ValueAt reads a wire key, or "list.key" from the list's first element.
+func ValueAt(doc map[string]any, path string) (any, bool) {
+	head, rest, nested := strings.Cut(path, ".")
+	v, ok := doc[head]
+	if !nested || !ok {
+		return v, ok
+	}
+	if list, isList := v.([]any); isList {
+		if len(list) == 0 {
+			return nil, false
+		}
+		v = list[0]
+	}
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil, false
+	}
+	return ValueAt(m, rest)
+}
+
+// WithPath returns a copy of doc with path set, in every element of a list.
+func WithPath(doc map[string]any, path string, value any) map[string]any {
+	return editPath(doc, path, func(m map[string]any, key string) { m[key] = value })
+}
+
+// WithoutPath is WithPath removing the key.
+func WithoutPath(doc map[string]any, path string) map[string]any {
+	return editPath(doc, path, func(m map[string]any, key string) { delete(m, key) })
+}
+
+func editPath(doc map[string]any, path string, edit func(map[string]any, string)) map[string]any {
+	out := maps.Clone(doc)
+	head, rest, nested := strings.Cut(path, ".")
+	if !nested {
+		edit(out, head)
+		return out
+	}
+	switch v := out[head].(type) {
+	case map[string]any:
+		out[head] = editPath(v, rest, edit)
+	case []any:
+		list := slices.Clone(v)
+		for i, e := range list {
+			if m, ok := e.(map[string]any); ok {
+				list[i] = editPath(m, rest, edit)
+			}
+		}
+		out[head] = list
+	}
+	return out
+}
+
+// verdictWord is an unset verdict without its parenthesis.
+func verdictWord(v string) string {
+	word, _, _ := strings.Cut(v, " (")
+	return word
+}
+
+// SameUnset reports two measurements agreeing, refusal codes and stored zero
+// forms aside.
+func SameUnset(a, b behavior.EmptySemantics) bool {
+	return verdictWord(a.Empty) == verdictWord(b.Empty) && verdictWord(a.Null) == verdictWord(b.Null) &&
+		verdictWord(a.Omit) == verdictWord(b.Omit)
+}
+
+// MergeUnset folds one attribute's measurements on several kinds of object
+// into one: a write they disagree about reads "<KIND>-VARIES (...)".
+func MergeUnset(byBranch map[string]behavior.EmptySemantics) behavior.EmptySemantics {
+	branches := slices.Sorted(maps.Keys(byBranch))
+	merge := func(kind string, get func(behavior.EmptySemantics) string) string {
+		first := get(byBranch[branches[0]])
+		var all []string
+		agreed := true
+		for _, b := range branches {
+			v := get(byBranch[b])
+			agreed = agreed && verdictWord(v) == verdictWord(first)
+			all = append(all, b+": "+v)
+		}
+		if agreed {
+			return first
+		}
+		return kind + "-VARIES (" + strings.Join(all, "; ") + ")"
+	}
+	return behavior.EmptySemantics{
+		Empty: merge("EMPTY", func(s behavior.EmptySemantics) string { return s.Empty }),
+		Omit:  merge("OMIT", func(s behavior.EmptySemantics) string { return s.Omit }),
+		Null:  merge("NULL", func(s behavior.EmptySemantics) string { return s.Null }),
+	}
+}

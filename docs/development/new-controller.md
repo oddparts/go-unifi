@@ -19,7 +19,7 @@ and fact comes from are in
    is a field the controller writes that its DTO classes, as read, do not
    declare: a gap in `cmd/fields/v2classes.go`, not a field to type in.
 4. Re-measure ownership wherever the controller changed: run the ownership
-   integration test (`unifi/preference_ownership_integration_test.go`) with
+   integration test (`integration/preference_ownership_integration_test.go`) with
    `BEHAVIOR_WRITE=1` on the standalone harness, then on the UniFi OS
    harness (`UNIFI_TEST_HARNESS=uos`) for the `uos_pins` half, and review
    the `schemas/behavior.json` diff it writes.

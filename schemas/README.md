@@ -99,7 +99,7 @@ generator fails with a collision error naming the offending file).
 
 ## Live verification
 
-`go test -tags integration ./internal/livetest/ ./cmd/fields/` boots a
+`go test -tags integration ./integration/livetest/ ./cmd/fields/` boots a
 disposable simulation-mode controller and compares the v2 definitions read
 from the controller's classes against what the live API serves. The
 default image is already the published simulation image of the current
@@ -111,7 +111,7 @@ To pin explicitly, or test another build:
 ```sh
 UNIFI_TEST_IMAGE="ghcr.io/oddparts/unifi-network:$(cat schemas/VERSION)-sim" \
   UNIFI_TEST_EXPECT_VERSION="$(cat schemas/VERSION)" \
-  go test -tags integration ./internal/livetest/ ./cmd/fields/
+  go test -tags integration ./integration/livetest/ ./cmd/fields/
 ```
 
 Images are published by github.com/oddparts/unifi-containers.

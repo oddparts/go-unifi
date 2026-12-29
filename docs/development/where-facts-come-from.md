@@ -69,7 +69,7 @@ route.
 
 A class names an enum's constants but not how the wire spells them, so a v2
 enum field publishes a validator only once its spellings are measured. The
-enum probes (`unifi/v2_enum_spelling_integration_test.go`) first send a
+enum probes (`integration/v2_enum_spelling_integration_test.go`) first send a
 value the controller cannot read. Its refusal lists the enum's constants,
 and the probe writes each constant in each candidate spelling. The
 published fact is the value the controller then stored and read back. A
@@ -118,7 +118,7 @@ in itself on a fresh object, and `validated_on` the branches that refuse a
 value a field's pattern rules out. `field_outcomes` is the per-branch,
 per-field record the others are drawn from. For `networkconf` all of them
 are measured by the applicability sweeps
-(`unifi/network_applicability_integration_test.go`). For v2 polymorphic
+(`integration/network_applicability_integration_test.go`). For v2 polymorphic
 types, `branches` and `applies_when` are declared by the classes'
 `@JsonSubTypes`.
 
@@ -151,7 +151,7 @@ Every override carries a comment saying why, with the measurement it rests on.
 Facts are recorded by the integration workflow
 (`.github/workflows/integration.yaml`).
 
-1. Write or extend a probe in `unifi/*_integration_test.go`. It measures
+1. Write or extend a probe in `integration/*_integration_test.go`. It measures
    through the raw session (`livetest.Session`), not the typed client,
    so the SDK's own encoding cannot hide what the controller does. It reduces
    each outcome to a verdict: stored, stripped, or the controller's error code.
@@ -203,7 +203,10 @@ review. It does not happen inside another change. See
 
 ## Tests
 
-- `go test ./...` runs the unit and schema tests. No controller, no Docker.
-- `go test -tags integration ./...` boots controllers.
-- The integration suite is sharded by test name. `internal/integrationshards`
+- The SDK, `cmd` and `integration` are separate modules, and `./...` covers
+  one. `go test ./...` in each runs the unit and schema tests. No controller,
+  no Docker.
+- `go test -tags integration ./...` in `integration` or `cmd` boots
+  controllers.
+- The integration suite is sharded by test name. `integration/integrationshards`
   fails unless every integration test falls in exactly one shard.

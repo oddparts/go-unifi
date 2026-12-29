@@ -12,6 +12,8 @@ go get oddparts.dev/go-unifi
 import "oddparts.dev/go-unifi/unifi"
 ```
 
+The module has no dependencies outside the standard library.
+
 ## Versioning
 
 Each release names the UniFi Network version it was generated and tested

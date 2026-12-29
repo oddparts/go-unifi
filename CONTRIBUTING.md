@@ -15,12 +15,21 @@ has the commands.
 
 ## Testing
 
-`go test ./...` runs the unit and schema tests. It needs no controller or Docker.
+The repository holds three Go modules: the SDK at the root, the generators in
+`cmd` and the live tests in `integration`. The root requires nothing, so that
+importing the SDK adds no dependencies. `go.work` joins them for local work.
+`./...` stops at a module boundary, so run it in each:
 
-`go test -tags integration ./...` boots a real controller:
+```sh
+for m in . cmd integration; do (cd "$m" && go test ./...) || break; done
+```
+
+Those are the unit and schema tests. They need no controller or Docker.
+
+`go test -tags integration ./...`, in `integration` or `cmd`, boots a real controller:
 [testkit](https://github.com/oddparts/unifi-containers/tree/main/testkit) starts
 a disposable simulation-mode controller from the published
-`ghcr.io/oddparts/unifi-network` image, pinned in `internal/livetest`. The drift probe in
+`ghcr.io/oddparts/unifi-network` image, pinned in `integration/livetest`. The drift probe in
 `cmd/fields` compares the v2 definitions read from the controller's classes
 with the live API. Set
 `UNIFI_TEST_URL` to reuse an existing controller, or `UNIFI_TEST_IMAGE` to pin a

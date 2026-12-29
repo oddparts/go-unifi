@@ -22,7 +22,7 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 		Name: "probe-sla", MonitorHealthType: "ALL",
 		Monitors: []WANSLAMonitors{{
 			Type: "ICMP", Target: "192.0.2.1", Interval: new(int64(10)), TimePeriod: new(int64(60)),
-			Alert: &WANSLAAlert{ThresholdPolicy: "ANY", LatencyThreshold: new(int64(100)), LossThreshold: new(int64(5))},
+			Alert: &WANSLAAlert{ThresholdPolicy: "any", LatencyThreshold: new(int64(100)), LossThreshold: new(int64(5))},
 		}},
 	})
 	if err != nil {
@@ -39,7 +39,7 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 	}
 	if got.Name != "probe-sla-renamed" || got.MonitorHealthType != "ALL" || len(got.Monitors) != 1 ||
 		got.Monitors[0].Target != "192.0.2.1" || got.Monitors[0].Alert == nil ||
-		got.Monitors[0].Alert.ThresholdPolicy != "ANY" {
+		got.Monitors[0].Alert.ThresholdPolicy != "any" {
 		t.Errorf("after the patch: %+v", got)
 	}
 

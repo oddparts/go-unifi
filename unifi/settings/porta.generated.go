@@ -13,7 +13,15 @@ import (
 type Porta struct {
 	BaseSetting
 
-	Ugw3WAN2Enabled bool `json:"ugw3_wan2_enabled"`
+	Ugw3WAN2Enabled *bool `json:"ugw3_wan2_enabled"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Porta) MarshalJSON() ([]byte, error) {
+	type Alias Porta
+	src.Ugw3WAN2Enabled = orZero(src.Ugw3WAN2Enabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Porta) UnmarshalJSON(b []byte) error {

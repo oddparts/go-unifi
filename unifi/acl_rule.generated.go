@@ -22,34 +22,44 @@ type ACLRule struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	ACLIndex           *int64                     `json:"acl_index,omitempty"`
-	Action             string                     `json:"action,omitempty"`
-	Description        string                     `json:"description,omitempty"`
-	Enabled            bool                       `json:"enabled"`
-	ExternalID         string                     `json:"external_id,omitempty"`
-	IPACLProtocol      string                     `json:"ip_acl_protocol,omitempty"`
-	MACACLNetworkID    string                     `json:"mac_acl_network_id,omitempty"`
-	Name               string                     `json:"name,omitempty"`
-	OriginID           string                     `json:"origin_id,omitempty"`
-	OriginType         string                     `json:"origin_type,omitempty"`
-	Predefined         bool                       `json:"predefined"`
+	Action             *string                    `json:"action,omitempty"`
+	Description        *string                    `json:"description,omitempty"`
+	Enabled            *bool                      `json:"enabled"`
+	ExternalID         *string                    `json:"external_id,omitempty"`
+	IPACLProtocol      *string                    `json:"ip_acl_protocol,omitempty"`
+	MACACLNetworkID    *string                    `json:"mac_acl_network_id,omitempty"`
+	Name               *string                    `json:"name,omitempty"`
+	OriginID           *string                    `json:"origin_id,omitempty"`
+	OriginType         *string                    `json:"origin_type,omitempty"`
+	Predefined         *bool                      `json:"predefined"`
 	SpecificEnforcers  []string                   `json:"specific_enforcers"`
 	TrafficDestination *ACLRuleTrafficDestination `json:"traffic_destination,omitempty"`
 	TrafficSource      *ACLRuleTrafficSource      `json:"traffic_source,omitempty"`
-	Type               string                     `json:"type,omitempty"`
+	Type               *string                    `json:"type,omitempty"`
 }
 
 // MarshalJSON fixes up the write shape of this type.
-//
-// Read-only fields are dropped: the controller reports them and rejects them
-// on a write, so without this an update after a read fails on the
-// server-assigned fields the read filled in.
 //
 // Slices marked nil-as-empty are sent as [] rather than null. They serialize
 // unconditionally by design -- an empty list has to reach the wire to clear
 // the value -- but a caller that never touched the field holds nil, and the
 // controller rejects null where it expects an array.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
 func (src ACLRule) MarshalJSON() ([]byte, error) {
 	type Alias ACLRule
+	src.Action = nonZero(src.Action)
+	src.Description = nonZero(src.Description)
+	src.Enabled = orZero(src.Enabled)
+	src.ExternalID = nonZero(src.ExternalID)
+	src.IPACLProtocol = nonZero(src.IPACLProtocol)
+	src.MACACLNetworkID = nonZero(src.MACACLNetworkID)
+	src.Name = nonZero(src.Name)
+	src.OriginID = nonZero(src.OriginID)
+	src.OriginType = nonZero(src.OriginType)
+	src.Predefined = orZero(src.Predefined)
+	src.Type = nonZero(src.Type)
 	return json.Marshal(&struct {
 		SpecificEnforcers []string `json:"specific_enforcers"`
 		*Alias
@@ -77,8 +87,7 @@ func (dst *ACLRule) UnmarshalJSON(b []byte) error {
 		if val, err := aux.ACLIndex.Int64(); err == nil {
 			dst.ACLIndex = &val
 		} else if string(*aux.ACLIndex) == "" {
-			var zero int64
-			dst.ACLIndex = &zero
+			dst.ACLIndex = new(int64)
 		}
 	}
 
@@ -87,11 +96,22 @@ func (dst *ACLRule) UnmarshalJSON(b []byte) error {
 
 type ACLRuleTrafficDestination struct {
 	IPsOrSubnets         []string `json:"ips_or_subnets,omitempty"`
-	MACMask              string   `json:"mac_mask,omitempty"`
+	MACMask              *string  `json:"mac_mask,omitempty"`
 	NetworkIDs           []string `json:"network_ids,omitempty"`
 	Ports                []int64  `json:"ports,omitempty"`
 	SpecificMACAddresses []string `json:"specific_mac_addresses,omitempty"`
-	Type                 string   `json:"type,omitempty"`
+	Type                 *string  `json:"type,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ACLRuleTrafficDestination) MarshalJSON() ([]byte, error) {
+	type Alias ACLRuleTrafficDestination
+	src.MACMask = nonZero(src.MACMask)
+	src.Type = nonZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ACLRuleTrafficDestination) UnmarshalJSON(b []byte) error {
@@ -122,11 +142,22 @@ func (dst *ACLRuleTrafficDestination) UnmarshalJSON(b []byte) error {
 
 type ACLRuleTrafficSource struct {
 	IPsOrSubnets         []string `json:"ips_or_subnets,omitempty"`
-	MACMask              string   `json:"mac_mask,omitempty"`
+	MACMask              *string  `json:"mac_mask,omitempty"`
 	NetworkIDs           []string `json:"network_ids,omitempty"`
 	Ports                []int64  `json:"ports,omitempty"`
 	SpecificMACAddresses []string `json:"specific_mac_addresses,omitempty"`
-	Type                 string   `json:"type,omitempty"`
+	Type                 *string  `json:"type,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ACLRuleTrafficSource) MarshalJSON() ([]byte, error) {
+	type Alias ACLRuleTrafficSource
+	src.MACMask = nonZero(src.MACMask)
+	src.Type = nonZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ACLRuleTrafficSource) UnmarshalJSON(b []byte) error {

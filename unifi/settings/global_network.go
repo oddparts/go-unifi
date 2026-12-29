@@ -1,6 +1,10 @@
 package settings
 
-import "oddparts.dev/go-unifi/unifi/types"
+import (
+	"encoding/json"
+
+	"oddparts.dev/go-unifi/unifi/types"
+)
 
 // GlobalNetwork is the site-level global network setting (key
 // "global_network").
@@ -9,14 +13,17 @@ import "oddparts.dev/go-unifi/unifi/types"
 // setting, but newer controllers expose it at
 // /api/s/<site>/{get,set}/setting/global_network. It carries the site-wide
 // default security posture used by zone-based firewalling.
-//
-// All fields are simple scalars, so the default JSON (un)marshalling of the
-// embedded BaseSetting plus these fields is sufficient — no custom
-// UnmarshalJSON is needed.
 type GlobalNetwork struct {
 	BaseSetting
 
-	DefaultSecurityPosture string `json:"default_security_posture,omitempty"` // observed: ALLOW_ALL
+	DefaultSecurityPosture *string `json:"default_security_posture,omitempty"` // observed: ALLOW_ALL
+}
+
+// MarshalJSON leaves an explicit zero out, as the generated settings do.
+func (src GlobalNetwork) MarshalJSON() ([]byte, error) {
+	type Alias GlobalNetwork
+	src.DefaultSecurityPosture = nonZero(src.DefaultSecurityPosture)
+	return json.Marshal((*Alias)(&src))
 }
 
 // GlobalNetworkPatch is a partial write of GlobalNetwork: unset fields are not sent.

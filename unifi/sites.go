@@ -48,7 +48,7 @@ func (c *ApiClient) GetSiteByName(ctx context.Context, name string) (*Site, erro
 	}
 
 	for _, s := range sites {
-		if s.Name == name {
+		if value(s.Name) == name {
 			return &s, nil
 		}
 	}
@@ -153,22 +153,23 @@ func (c *ApiClient) UpdateSiteFields(ctx context.Context, d *Site, fields ...str
 			len(unknown), strings.Join(unknown, ", "))
 	}
 
-	if d.Name == "" {
+	name := value(d.Name)
+	if name == "" {
 		return nil, fmt.Errorf("a masked site write needs the site name: it is the address of the update-site command")
 	}
 
-	sites, err := c.UpdateSite(ctx, d.Name, d.Description)
+	sites, err := c.UpdateSite(ctx, name, value(d.Description))
 	if err != nil {
 		return nil, err
 	}
 
 	for i := range sites {
-		if sites[i].Name == d.Name {
+		if value(sites[i].Name) == name {
 			return &sites[i], nil
 		}
 	}
 
-	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: d.Name}
+	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: name}
 }
 
 // PatchSite writes the description set in p, all that the update-site command
@@ -189,7 +190,7 @@ func (c *ApiClient) PatchSite(ctx context.Context, site string, p *SitePatch) (*
 		return nil, err
 	}
 	for i := range sites {
-		if sites[i].Name == site {
+		if value(sites[i].Name) == site {
 			return &sites[i], nil
 		}
 	}

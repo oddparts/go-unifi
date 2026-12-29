@@ -18,12 +18,12 @@ func TestNilSlicesMarshalAsEmpty(t *testing.T) {
 		value any
 		wire  string
 	}{
-		{"APGroup.device_macs", &APGroup{Name: "example"}, "device_macs"},
-		{"Device.port_overrides", &Device{Name: "example"}, "port_overrides"},
+		{"APGroup.device_macs", &APGroup{Name: new("example")}, "device_macs"},
+		{"Device.port_overrides", &Device{Name: new("example")}, "port_overrides"},
 		// A zone CREATE with no network_ids answered HTTP 500 in
 		// terraform-provider-unifi until the field lost its omitempty.
-		{"FirewallZone.network_ids", &FirewallZone{Name: "example"}, "network_ids"},
-		{"NetworkMembersGroup.members", &NetworkMembersGroup{Name: "example"}, "members"},
+		{"FirewallZone.network_ids", &FirewallZone{Name: new("example")}, "network_ids"},
+		{"NetworkMembersGroup.members", &NetworkMembersGroup{Name: new("example")}, "members"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			raw, err := json.Marshal(tc.value)
@@ -52,7 +52,7 @@ func TestNilSlicesMarshalAsEmpty(t *testing.T) {
 // TestNilAsEmptyKeepsValues checks the fix only replaces nil, and does not
 // flatten a list the caller actually set.
 func TestNilAsEmptyKeepsValues(t *testing.T) {
-	raw, err := json.Marshal(&APGroup{Name: "example", DeviceMacs: []string{"00:11:22:33:44:55"}})
+	raw, err := json.Marshal(&APGroup{Name: new("example"), DeviceMacs: []string{"00:11:22:33:44:55"}})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

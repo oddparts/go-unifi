@@ -13,14 +13,14 @@ func TestACLRule(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 	ctx := t.Context()
 
-	if _, err := c.CreateACLRule(ctx, "default", &ACLRule{Name: "new", ACLIndex: new(int64(1))}); err != nil {
+	if _, err := c.CreateACLRule(ctx, "default", &ACLRule{Name: new("new"), ACLIndex: new(int64(1))}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	got, err := c.GetACLRule(ctx, "default", "a1")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.Name != "block" || got.ACLIndex == nil || got.TrafficSource.NetworkIDs[0] != "n1" {
+	if *got.Name != "block" || got.ACLIndex == nil || got.TrafficSource.NetworkIDs[0] != "n1" {
 		t.Errorf("read %+v", got)
 	}
 	patch := &ACLRulePatch{TrafficSource: Set(ACLRuleTrafficSourcePatch{NetworkIDs: SetSlice([]string{"n2"})})}

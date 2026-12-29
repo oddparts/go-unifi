@@ -38,7 +38,7 @@ func TestIntegrationNetworkMembersGroupCRUD(t *testing.T) {
 	// type is an enum of USERS|CLIENTS. Sending anything else is answered
 	// with the accepted values, which is how the enum was established.
 	created, err := api.CreateNetworkMembersGroup(ctx, c.Site, &NetworkMembersGroup{
-		Name: "crud-probe", Type: "CLIENTS",
+		Name: new("crud-probe"), Type: new("CLIENTS"),
 	})
 	if err != nil {
 		t.Fatalf("create: %v\n\nThe create path is the singular one; a 405 here means it went "+
@@ -59,8 +59,8 @@ func TestIntegrationNetworkMembersGroupCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.Name != "crud-probe" {
-		t.Errorf("get returned name %q, want crud-probe", got.Name)
+	if valueOf(got.Name) != "crud-probe" {
+		t.Errorf("get returned name %q, want crud-probe", valueOf(got.Name))
 	}
 
 	listed, err := api.ListNetworkMembersGroups(ctx, c.Site)
@@ -78,13 +78,13 @@ func TestIntegrationNetworkMembersGroupCRUD(t *testing.T) {
 			"disagree about which collection they address", len(listed))
 	}
 
-	got.Name = "crud-probe-renamed"
+	got.Name = new("crud-probe-renamed")
 	updated, err := api.UpdateNetworkMembersGroup(ctx, c.Site, got)
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	if updated.Name != "crud-probe-renamed" {
-		t.Errorf("update returned name %q, want crud-probe-renamed", updated.Name)
+	if valueOf(updated.Name) != "crud-probe-renamed" {
+		t.Errorf("update returned name %q, want crud-probe-renamed", valueOf(updated.Name))
 	}
 
 	if err := api.DeleteNetworkMembersGroup(ctx, c.Site, created.ID); err != nil {

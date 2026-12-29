@@ -25,10 +25,10 @@ func TestFirewallPolicyPortMarshalsAsString(t *testing.T) {
 	for _, tc := range cases {
 		t.Run("source/"+tc.name, func(t *testing.T) {
 			b, err := json.Marshal(FirewallPolicySource{
-				ZoneID:           "zone1",
-				MatchingTarget:   "IP",
-				PortMatchingType: "SPECIFIC",
-				Port:             tc.port,
+				ZoneID:           new("zone1"),
+				MatchingTarget:   new("IP"),
+				PortMatchingType: new("SPECIFIC"),
+				Port:             new(tc.port),
 			})
 			if err != nil {
 				t.Fatalf("marshal: %v", err)
@@ -38,10 +38,10 @@ func TestFirewallPolicyPortMarshalsAsString(t *testing.T) {
 
 		t.Run("destination/"+tc.name, func(t *testing.T) {
 			b, err := json.Marshal(FirewallPolicyDestination{
-				ZoneID:           "zone2",
-				MatchingTarget:   "IP",
-				PortMatchingType: "SPECIFIC",
-				Port:             tc.port,
+				ZoneID:           new("zone2"),
+				MatchingTarget:   new("IP"),
+				PortMatchingType: new("SPECIFIC"),
+				Port:             new(tc.port),
 			})
 			if err != nil {
 				t.Fatalf("marshal: %v", err)
@@ -74,13 +74,13 @@ func TestFirewallPolicyPortUnmarshal(t *testing.T) {
 	cases := []struct {
 		name string
 		body string
-		want string
+		want *string
 	}{
-		{name: "numeric", body: `{"port":443}`, want: "443"},
-		{name: "string", body: `{"port":"443"}`, want: "443"},
-		{name: "comma separated", body: `{"port":"1812,1813"}`, want: "1812,1813"},
-		{name: "empty string", body: `{"port":""}`, want: ""},
-		{name: "absent", body: `{}`, want: ""},
+		{name: "numeric", body: `{"port":443}`, want: new("443")},
+		{name: "string", body: `{"port":"443"}`, want: new("443")},
+		{name: "comma separated", body: `{"port":"1812,1813"}`, want: new("1812,1813")},
+		{name: "empty string", body: `{"port":""}`, want: new("")},
+		{name: "absent", body: `{}`, want: nil},
 	}
 
 	for _, tc := range cases {
@@ -89,8 +89,8 @@ func TestFirewallPolicyPortUnmarshal(t *testing.T) {
 			if err := json.Unmarshal([]byte(tc.body), &got); err != nil {
 				t.Fatalf("unmarshal: %v", err)
 			}
-			if got.Port != tc.want {
-				t.Fatalf("Port = %q, want %q", got.Port, tc.want)
+			if (got.Port == nil) != (tc.want == nil) || value(got.Port) != value(tc.want) {
+				t.Fatalf("Port = %v, want %v", got.Port, tc.want)
 			}
 		})
 	}

@@ -13,26 +13,51 @@ import (
 type Mgmt struct {
 	BaseSetting
 
-	AdvancedFeatureEnabled       bool                 `json:"advanced_feature_enabled"`
-	AlertEnabled                 bool                 `json:"alert_enabled"`
-	AutoUpgrade                  bool                 `json:"auto_upgrade"`
+	AdvancedFeatureEnabled       *bool                `json:"advanced_feature_enabled"`
+	AlertEnabled                 *bool                `json:"alert_enabled"`
+	AutoUpgrade                  *bool                `json:"auto_upgrade"`
 	AutoUpgradeHour              *int64               `json:"auto_upgrade_hour,omitempty"` // [0-9]|1[0-9]|2[0-3]|^$
-	BootSound                    bool                 `json:"boot_sound"`
-	DebugToolsEnabled            bool                 `json:"debug_tools_enabled"`
-	DirectConnectEnabled         bool                 `json:"direct_connect_enabled"`
-	LedEnabled                   bool                 `json:"led_enabled"`
-	MgmtKey                      string               `json:"x_mgmt_key,omitempty"` // [0-9a-f]{32}
-	OutdoorModeEnabled           bool                 `json:"outdoor_mode_enabled"`
-	SSHAuthPasswordEnabled       bool                 `json:"x_ssh_auth_password_enabled"`
-	SSHBindWildcard              bool                 `json:"x_ssh_bind_wildcard"`
-	SSHEnabled                   bool                 `json:"x_ssh_enabled"`
+	BootSound                    *bool                `json:"boot_sound"`
+	DebugToolsEnabled            *bool                `json:"debug_tools_enabled"`
+	DirectConnectEnabled         *bool                `json:"direct_connect_enabled"`
+	LedEnabled                   *bool                `json:"led_enabled"`
+	MgmtKey                      *string              `json:"x_mgmt_key,omitempty"` // [0-9a-f]{32}
+	OutdoorModeEnabled           *bool                `json:"outdoor_mode_enabled"`
+	SSHAuthPasswordEnabled       *bool                `json:"x_ssh_auth_password_enabled"`
+	SSHBindWildcard              *bool                `json:"x_ssh_bind_wildcard"`
+	SSHEnabled                   *bool                `json:"x_ssh_enabled"`
 	SSHKeys                      []SettingMgmtSSHKeys `json:"x_ssh_keys,omitempty"`
-	SSHMd5Passwd                 string               `json:"x_ssh_md5passwd,omitempty"`
-	SSHPassword                  string               `json:"x_ssh_password,omitempty"` // .{1,128}
-	SSHSha512Passwd              string               `json:"x_ssh_sha512passwd,omitempty"`
-	SSHUsername                  string               `json:"x_ssh_username,omitempty"` // ^[_A-Za-z0-9][-_.A-Za-z0-9]{0,29}$
-	UniFiIdentityProviderEnabled bool                 `json:"unifi_idp_enabled"`
-	WifimanEnabled               bool                 `json:"wifiman_enabled"`
+	SSHMd5Passwd                 *string              `json:"x_ssh_md5passwd,omitempty"`
+	SSHPassword                  *string              `json:"x_ssh_password,omitempty"` // .{1,128}
+	SSHSha512Passwd              *string              `json:"x_ssh_sha512passwd,omitempty"`
+	SSHUsername                  *string              `json:"x_ssh_username,omitempty"` // ^[_A-Za-z0-9][-_.A-Za-z0-9]{0,29}$
+	UniFiIdentityProviderEnabled *bool                `json:"unifi_idp_enabled"`
+	WifimanEnabled               *bool                `json:"wifiman_enabled"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Mgmt) MarshalJSON() ([]byte, error) {
+	type Alias Mgmt
+	src.AdvancedFeatureEnabled = orZero(src.AdvancedFeatureEnabled)
+	src.AlertEnabled = orZero(src.AlertEnabled)
+	src.AutoUpgrade = orZero(src.AutoUpgrade)
+	src.BootSound = orZero(src.BootSound)
+	src.DebugToolsEnabled = orZero(src.DebugToolsEnabled)
+	src.DirectConnectEnabled = orZero(src.DirectConnectEnabled)
+	src.LedEnabled = orZero(src.LedEnabled)
+	src.MgmtKey = nonZero(src.MgmtKey)
+	src.OutdoorModeEnabled = orZero(src.OutdoorModeEnabled)
+	src.SSHAuthPasswordEnabled = orZero(src.SSHAuthPasswordEnabled)
+	src.SSHBindWildcard = orZero(src.SSHBindWildcard)
+	src.SSHEnabled = orZero(src.SSHEnabled)
+	src.SSHMd5Passwd = nonZero(src.SSHMd5Passwd)
+	src.SSHPassword = nonZero(src.SSHPassword)
+	src.SSHSha512Passwd = nonZero(src.SSHSha512Passwd)
+	src.SSHUsername = nonZero(src.SSHUsername)
+	src.UniFiIdentityProviderEnabled = orZero(src.UniFiIdentityProviderEnabled)
+	src.WifimanEnabled = orZero(src.WifimanEnabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Mgmt) UnmarshalJSON(b []byte) error {
@@ -58,8 +83,7 @@ func (dst *Mgmt) UnmarshalJSON(b []byte) error {
 		if val, err := aux.AutoUpgradeHour.Int64(); err == nil {
 			dst.AutoUpgradeHour = &val
 		} else if string(*aux.AutoUpgradeHour) == "" {
-			var zero int64
-			dst.AutoUpgradeHour = &zero
+			dst.AutoUpgradeHour = new(int64)
 		}
 	}
 
@@ -67,12 +91,27 @@ func (dst *Mgmt) UnmarshalJSON(b []byte) error {
 }
 
 type SettingMgmtSSHKeys struct {
-	Comment     string `json:"comment"`
-	Date        string `json:"date"`
-	Fingerprint string `json:"fingerprint"`
-	Key         string `json:"key"`
-	KeyType     string `json:"type"`
-	Name        string `json:"name"`
+	Comment     *string `json:"comment"`
+	Date        *string `json:"date"`
+	Fingerprint *string `json:"fingerprint"`
+	Key         *string `json:"key"`
+	KeyType     *string `json:"type"`
+	Name        *string `json:"name"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingMgmtSSHKeys) MarshalJSON() ([]byte, error) {
+	type Alias SettingMgmtSSHKeys
+	src.Comment = orZero(src.Comment)
+	src.Date = orZero(src.Date)
+	src.Fingerprint = orZero(src.Fingerprint)
+	src.Key = orZero(src.Key)
+	src.KeyType = orZero(src.KeyType)
+	src.Name = orZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingMgmtSSHKeys) UnmarshalJSON(b []byte) error {

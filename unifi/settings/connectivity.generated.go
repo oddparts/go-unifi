@@ -13,13 +13,27 @@ import (
 type Connectivity struct {
 	BaseSetting
 
-	EnableIsolatedWLAN bool   `json:"enable_isolated_wlan"`
-	Enabled            bool   `json:"enabled"`
-	MeshEssid          string `json:"x_mesh_essid,omitempty"`
-	MeshPsk            string `json:"x_mesh_psk,omitempty"`
-	MloMeshEnabled     bool   `json:"mlo_mesh_enabled"`
-	UplinkHost         string `json:"uplink_host,omitempty"`
-	UplinkType         string `json:"uplink_type,omitempty"`
+	EnableIsolatedWLAN *bool   `json:"enable_isolated_wlan"`
+	Enabled            *bool   `json:"enabled"`
+	MeshEssid          *string `json:"x_mesh_essid,omitempty"`
+	MeshPsk            *string `json:"x_mesh_psk,omitempty"`
+	MloMeshEnabled     *bool   `json:"mlo_mesh_enabled"`
+	UplinkHost         *string `json:"uplink_host,omitempty"`
+	UplinkType         *string `json:"uplink_type,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Connectivity) MarshalJSON() ([]byte, error) {
+	type Alias Connectivity
+	src.EnableIsolatedWLAN = orZero(src.EnableIsolatedWLAN)
+	src.Enabled = orZero(src.Enabled)
+	src.MeshEssid = nonZero(src.MeshEssid)
+	src.MeshPsk = nonZero(src.MeshPsk)
+	src.MloMeshEnabled = orZero(src.MloMeshEnabled)
+	src.UplinkHost = nonZero(src.UplinkHost)
+	src.UplinkType = nonZero(src.UplinkType)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Connectivity) UnmarshalJSON(b []byte) error {

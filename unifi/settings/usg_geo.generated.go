@@ -38,10 +38,23 @@ func (dst *UsgGeo) UnmarshalJSON(b []byte) error {
 }
 
 type SettingUsgGeoIPFiltering struct {
-	Action           string `json:"action,omitempty"`    // block|allow
-	Countries        string `json:"countries,omitempty"` // ^([A-Z]{2})?(,[A-Z]{2}){0,149}$
-	Enabled          bool   `json:"enabled"`
-	TrafficDirection string `json:"traffic_direction,omitempty"` // ^(both|ingress|egress)$
+	Action           *string `json:"action,omitempty"`    // block|allow
+	Countries        *string `json:"countries,omitempty"` // ^([A-Z]{2})?(,[A-Z]{2}){0,149}$
+	Enabled          *bool   `json:"enabled"`
+	TrafficDirection *string `json:"traffic_direction,omitempty"` // ^(both|ingress|egress)$
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingUsgGeoIPFiltering) MarshalJSON() ([]byte, error) {
+	type Alias SettingUsgGeoIPFiltering
+	src.Action = nonZero(src.Action)
+	src.Countries = nonZero(src.Countries)
+	src.Enabled = orZero(src.Enabled)
+	src.TrafficDirection = nonZero(src.TrafficDirection)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingUsgGeoIPFiltering) UnmarshalJSON(b []byte) error {

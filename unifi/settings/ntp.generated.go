@@ -13,11 +13,23 @@ import (
 type Ntp struct {
 	BaseSetting
 
-	NtpServer1        string `json:"ntp_server_1,omitempty"`
-	NtpServer2        string `json:"ntp_server_2,omitempty"`
-	NtpServer3        string `json:"ntp_server_3,omitempty"`
-	NtpServer4        string `json:"ntp_server_4,omitempty"`
-	SettingPreference string `json:"setting_preference,omitempty"` // auto|manual
+	NtpServer1        *string `json:"ntp_server_1,omitempty"`
+	NtpServer2        *string `json:"ntp_server_2,omitempty"`
+	NtpServer3        *string `json:"ntp_server_3,omitempty"`
+	NtpServer4        *string `json:"ntp_server_4,omitempty"`
+	SettingPreference *string `json:"setting_preference,omitempty"` // auto|manual
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Ntp) MarshalJSON() ([]byte, error) {
+	type Alias Ntp
+	src.NtpServer1 = nonZero(src.NtpServer1)
+	src.NtpServer2 = nonZero(src.NtpServer2)
+	src.NtpServer3 = nonZero(src.NtpServer3)
+	src.NtpServer4 = nonZero(src.NtpServer4)
+	src.SettingPreference = nonZero(src.SettingPreference)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Ntp) UnmarshalJSON(b []byte) error {

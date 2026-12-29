@@ -16,12 +16,12 @@ const settingReply = `{"meta":{"rc":"ok"},"data":[{"_id":"id1","key":"ntp","ntp_
 func TestPatchSettingWireMatchesMaskedWrite(t *testing.T) {
 	gid := new(int64(7))
 	alerts := []settings.SettingIpsSuppressionAlerts{{
-		Gid: gid, Type: "track",
-		Tracking: []settings.SettingIpsSuppressionTracking{{Value: "10.0.0.1"}},
+		Gid: gid, Type: new("track"),
+		Tracking: []settings.SettingIpsSuppressionTracking{{Value: new("10.0.0.1")}},
 	}}
-	geo := settings.SettingUsgGeoIPFiltering{Action: "block", Countries: "AU,NZ"}
-	keys := []settings.SettingMgmtSSHKeys{{Name: "k", Key: "not-a-real-key"}}
-	queriers := []settings.SettingIgmpSnoopingQuerierAddresses{{QuerierAddress: "10.0.0.1"}}
+	geo := settings.SettingUsgGeoIPFiltering{Action: new("block"), Countries: new("AU,NZ")}
+	keys := []settings.SettingMgmtSSHKeys{{Name: new("k"), Key: new("not-a-real-key")}}
+	queriers := []settings.SettingIgmpSnoopingQuerierAddresses{{QuerierAddress: new("10.0.0.1")}}
 
 	for _, tc := range []struct {
 		name   string
@@ -43,13 +43,13 @@ func TestPatchSettingWireMatchesMaskedWrite(t *testing.T) {
 		},
 		{
 			"mgmt secrets and false",
-			&settings.Mgmt{SSHPassword: "placeholder", SSHKeys: keys},
+			&settings.Mgmt{SSHPassword: new("placeholder"), SSHKeys: keys},
 			&settings.MgmtPatch{SSHPassword: Set("placeholder"), SSHKeys: SetSlice(keys), SSHEnabled: Set(false)},
 			[]string{"x_ssh_password", "x_ssh_keys", "x_ssh_enabled"},
 		},
 		{
 			"radius secret with identity",
-			&settings.Radius{BaseSetting: settings.BaseSetting{ID: "id1", SiteID: "s1"}, Secret: "placeholder"},
+			&settings.Radius{BaseSetting: settings.BaseSetting{ID: "id1", SiteID: "s1"}, Secret: new("placeholder")},
 			&settings.RadiusPatch{Secret: Set("placeholder")},
 			[]string{"x_secret"},
 		},
@@ -61,7 +61,7 @@ func TestPatchSettingWireMatchesMaskedWrite(t *testing.T) {
 		},
 		{
 			"hand-written section",
-			&settings.ProviderCapabilities{Download: 1000},
+			&settings.ProviderCapabilities{Download: new(int64(1000))},
 			&settings.ProviderCapabilitiesPatch{Download: Set(int64(1000))},
 			[]string{"download"},
 		},
@@ -106,7 +106,7 @@ func TestPatchSetting(t *testing.T) {
 			t.Errorf("wrote %s %s", got.Method, got.Path)
 		}
 		wantWrite(t, (*seen)[0], `{"key":"ntp","ntp_server_1":""}`)
-		if out.ID != "id1" || out.NtpServer1 != "stored" {
+		if out.ID != "id1" || *out.NtpServer1 != "stored" {
 			t.Errorf("out = %+v", out)
 		}
 	})
@@ -115,7 +115,7 @@ func TestPatchSetting(t *testing.T) {
 		srv, seen := maskedUpdateServer(t, map[string]string{get: settingReply}, settingReply)
 		out := &settings.Ntp{}
 		err := maskedUpdateClient(t, srv).PatchSetting(t.Context(), "default", &settings.NtpPatch{}, out)
-		if err != nil || len(*seen) != 0 || out.NtpServer1 != "stored" {
+		if err != nil || len(*seen) != 0 || *out.NtpServer1 != "stored" {
 			t.Errorf("err=%v writes=%d out=%+v", err, len(*seen), out)
 		}
 	})

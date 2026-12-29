@@ -31,7 +31,7 @@ func TestIntegrationAdoptDeviceWithRetry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitForDeviceSeen: %v", err)
 	}
-	t.Logf("seen: state %s, adopted=%t", seen.State, seen.Adopted)
+	t.Logf("seen: state %s, adopted=%t", valueOf(seen.State), valueOf(seen.Adopted))
 
 	if _, err := client.WaitForDevicePending(ctx, c.Site, mac); err != nil {
 		t.Fatalf("WaitForDevicePending: %v", err)
@@ -43,8 +43,8 @@ func TestIntegrationAdoptDeviceWithRetry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitForDeviceConnected: %v", err)
 	}
-	if connected.State != DeviceStateConnected || !connected.Adopted {
-		t.Fatalf("connected record: state %s, adopted=%t", connected.State, connected.Adopted)
+	if valueOf(connected.State) != DeviceStateConnected || !valueOf(connected.Adopted) {
+		t.Fatalf("connected record: state %s, adopted=%t", valueOf(connected.State), valueOf(connected.Adopted))
 	}
 
 	if _, err := client.WaitForDeviceSeen(ctx, c.Site, mac); err != nil {

@@ -10,12 +10,12 @@ import (
 func TestPowerSupervisorMarshalJSON(t *testing.T) {
 	// Create body shape: power_sources may be sent empty.
 	ps := unifi.PowerSupervisor{
-		ClientMAC: "00:11:22:33:44:55",
-		Enabled:   true,
+		ClientMAC: new("00:11:22:33:44:55"),
+		Enabled:   new(true),
 		Settings: unifi.PowerSupervisorSettings{
-			HeartbeatInterval: 60,
-			SilenceThreshold:  900,
-			PowerOffDuration:  120,
+			HeartbeatInterval: new(int(60)),
+			SilenceThreshold:  new(int(900)),
+			PowerOffDuration:  new(int(120)),
 		},
 		PowerSources: []unifi.PowerSupervisorSource{},
 	}

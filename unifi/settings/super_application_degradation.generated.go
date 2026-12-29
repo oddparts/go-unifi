@@ -11,7 +11,15 @@ import (
 type SuperApplicationDegradation struct {
 	BaseSetting
 
-	Enabled bool `json:"enabled"`
+	Enabled *bool `json:"enabled"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperApplicationDegradation) MarshalJSON() ([]byte, error) {
+	type Alias SuperApplicationDegradation
+	src.Enabled = orZero(src.Enabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperApplicationDegradation) UnmarshalJSON(b []byte) error {

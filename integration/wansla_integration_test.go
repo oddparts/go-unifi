@@ -19,10 +19,10 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 
 	// The classes require an alert and bound interval and time_period from 1.
 	created, err := api.CreateWANSLA(ctx, c.Site, &WANSLA{
-		Name: "probe-sla", MonitorHealthType: "ALL",
+		Name: new("probe-sla"), MonitorHealthType: new("ALL"),
 		Monitors: []WANSLAMonitors{{
-			Type: "ICMP", Target: "192.0.2.1", Interval: new(int64(10)), TimePeriod: new(int64(60)),
-			Alert: &WANSLAAlert{ThresholdPolicy: "any", LatencyThreshold: new(int64(100)), LossThreshold: new(int64(5))},
+			Type: new("ICMP"), Target: new("192.0.2.1"), Interval: new(int64(10)), TimePeriod: new(int64(60)),
+			Alert: &WANSLAAlert{ThresholdPolicy: new("any"), LatencyThreshold: new(int64(100)), LossThreshold: new(int64(5))},
 		}},
 	})
 	if err != nil {
@@ -37,9 +37,9 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.Name != "probe-sla-renamed" || got.MonitorHealthType != "ALL" || len(got.Monitors) != 1 ||
-		got.Monitors[0].Target != "192.0.2.1" || got.Monitors[0].Alert == nil ||
-		got.Monitors[0].Alert.ThresholdPolicy != "any" {
+	if valueOf(got.Name) != "probe-sla-renamed" || valueOf(got.MonitorHealthType) != "ALL" || len(got.Monitors) != 1 ||
+		valueOf(got.Monitors[0].Target) != "192.0.2.1" || got.Monitors[0].Alert == nil ||
+		valueOf(got.Monitors[0].Alert.ThresholdPolicy) != "any" {
 		t.Errorf("after the patch: %+v", got)
 	}
 

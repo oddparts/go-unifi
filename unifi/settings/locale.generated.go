@@ -13,7 +13,15 @@ import (
 type Locale struct {
 	BaseSetting
 
-	Timezone string `json:"timezone,omitempty"`
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Locale) MarshalJSON() ([]byte, error) {
+	type Alias Locale
+	src.Timezone = nonZero(src.Timezone)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Locale) UnmarshalJSON(b []byte) error {

@@ -13,8 +13,8 @@ func TestFloatFieldDecodesANumberOrAQuotedNumber(t *testing.T) {
 		if err := json.Unmarshal([]byte(raw), &p); err != nil {
 			t.Fatalf("decode %s: %v", raw, err)
 		}
-		if p.TrialReset != 24 && p.TrialReset != 24.5 {
-			t.Errorf("decode %s: TrialReset = %v", raw, p.TrialReset)
+		if *p.TrialReset != 24 && *p.TrialReset != 24.5 {
+			t.Errorf("decode %s: TrialReset = %v", raw, *p.TrialReset)
 		}
 	}
 }

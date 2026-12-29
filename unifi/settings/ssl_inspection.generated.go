@@ -13,7 +13,15 @@ import (
 type SslInspection struct {
 	BaseSetting
 
-	State string `json:"state,omitempty"` // off|simple|advanced
+	State *string `json:"state,omitempty"` // off|simple|advanced
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SslInspection) MarshalJSON() ([]byte, error) {
+	type Alias SslInspection
+	src.State = nonZero(src.State)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SslInspection) UnmarshalJSON(b []byte) error {

@@ -22,7 +22,17 @@ type SpatialRecord struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	Devices []SpatialRecordDevices `json:"devices,omitempty"`
-	Name    string                 `json:"name"` // .{1,128}
+	Name    *string                `json:"name"` // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SpatialRecord) MarshalJSON() ([]byte, error) {
+	type Alias SpatialRecord
+	src.Name = orZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SpatialRecord) UnmarshalJSON(b []byte) error {
@@ -42,8 +52,18 @@ func (dst *SpatialRecord) UnmarshalJSON(b []byte) error {
 }
 
 type SpatialRecordDevices struct {
-	MAC      string                 `json:"mac"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	MAC      *string                `json:"mac"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
 	Position *SpatialRecordPosition `json:"position,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SpatialRecordDevices) MarshalJSON() ([]byte, error) {
+	type Alias SpatialRecordDevices
+	src.MAC = orZero(src.MAC)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SpatialRecordDevices) UnmarshalJSON(b []byte) error {
@@ -63,17 +83,29 @@ func (dst *SpatialRecordDevices) UnmarshalJSON(b []byte) error {
 }
 
 type SpatialRecordPosition struct {
-	X float64 `json:"x"` // (^([-]?[\d]+)$)|(^([-]?[\d]+[.]?[\d]+)$)
-	Y float64 `json:"y"` // (^([-]?[\d]+)$)|(^([-]?[\d]+[.]?[\d]+)$)
-	Z float64 `json:"z"` // (^([-]?[\d]+)$)|(^([-]?[\d]+[.]?[\d]+)$)
+	X *float64 `json:"x"` // (^([-]?[\d]+)$)|(^([-]?[\d]+[.]?[\d]+)$)
+	Y *float64 `json:"y"` // (^([-]?[\d]+)$)|(^([-]?[\d]+[.]?[\d]+)$)
+	Z *float64 `json:"z"` // (^([-]?[\d]+)$)|(^([-]?[\d]+[.]?[\d]+)$)
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SpatialRecordPosition) MarshalJSON() ([]byte, error) {
+	type Alias SpatialRecordPosition
+	src.X = orZero(src.X)
+	src.Y = orZero(src.Y)
+	src.Z = orZero(src.Z)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SpatialRecordPosition) UnmarshalJSON(b []byte) error {
 	type Alias SpatialRecordPosition
 	aux := &struct {
-		X types.Number `json:"x"`
-		Y types.Number `json:"y"`
-		Z types.Number `json:"z"`
+		X *types.Number `json:"x"`
+		Y *types.Number `json:"y"`
+		Z *types.Number `json:"z"`
 
 		*Alias
 	}{
@@ -84,14 +116,26 @@ func (dst *SpatialRecordPosition) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	if val, err := aux.X.Float64(); err == nil {
-		dst.X = val
+	if aux.X != nil {
+		if val, err := aux.X.Float64(); err == nil {
+			dst.X = &val
+		} else if string(*aux.X) == "" {
+			dst.X = new(float64)
+		}
 	}
-	if val, err := aux.Y.Float64(); err == nil {
-		dst.Y = val
+	if aux.Y != nil {
+		if val, err := aux.Y.Float64(); err == nil {
+			dst.Y = &val
+		} else if string(*aux.Y) == "" {
+			dst.Y = new(float64)
+		}
 	}
-	if val, err := aux.Z.Float64(); err == nil {
-		dst.Z = val
+	if aux.Z != nil {
+		if val, err := aux.Z.Float64(); err == nil {
+			dst.Z = &val
+		} else if string(*aux.Z) == "" {
+			dst.Z = new(float64)
+		}
 	}
 
 	return nil

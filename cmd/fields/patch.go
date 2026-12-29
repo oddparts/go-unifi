@@ -111,8 +111,7 @@ func (r *ResourceInfo) patchFields(typeName string) []*FieldInfo {
 	var out []*FieldInfo
 	for _, key := range slices.Sorted(maps.Keys(fields)) {
 		f := fields[key]
-		envelope := f != nil && typeName == r.StructName &&
-			(slices.Contains(envelopeJSONKeys, f.JSONName) || r.IsSetting() && f.JSONName == "key")
+		envelope := f != nil && typeName == r.StructName && r.isEnvelope(f)
 		if f != nil && !envelope && !f.ReadOnly && !f.NoPatch {
 			out = append(out, f)
 		}

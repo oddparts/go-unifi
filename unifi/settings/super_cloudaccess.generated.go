@@ -13,13 +13,27 @@ import (
 type SuperCloudaccess struct {
 	BaseSetting
 
-	CertificateArn string `json:"x_certificate_arn,omitempty"`
-	CertificatePem string `json:"x_certificate_pem,omitempty"`
-	DeviceAuth     string `json:"device_auth,omitempty"`
-	DeviceID       string `json:"device_id,omitempty"`
-	Enabled        bool   `json:"enabled"`
-	PrivateKey     string `json:"x_private_key,omitempty"`
-	UbicUuid       string `json:"ubic_uuid,omitempty"`
+	CertificateArn *string `json:"x_certificate_arn,omitempty"`
+	CertificatePem *string `json:"x_certificate_pem,omitempty"`
+	DeviceAuth     *string `json:"device_auth,omitempty"`
+	DeviceID       *string `json:"device_id,omitempty"`
+	Enabled        *bool   `json:"enabled"`
+	PrivateKey     *string `json:"x_private_key,omitempty"`
+	UbicUuid       *string `json:"ubic_uuid,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperCloudaccess) MarshalJSON() ([]byte, error) {
+	type Alias SuperCloudaccess
+	src.CertificateArn = nonZero(src.CertificateArn)
+	src.CertificatePem = nonZero(src.CertificatePem)
+	src.DeviceAuth = nonZero(src.DeviceAuth)
+	src.DeviceID = nonZero(src.DeviceID)
+	src.Enabled = orZero(src.Enabled)
+	src.PrivateKey = nonZero(src.PrivateKey)
+	src.UbicUuid = nonZero(src.UbicUuid)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperCloudaccess) UnmarshalJSON(b []byte) error {

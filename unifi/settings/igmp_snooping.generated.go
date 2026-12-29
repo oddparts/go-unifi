@@ -13,21 +13,37 @@ import (
 type IgmpSnooping struct {
 	BaseSetting
 
-	AutoUnknownTrafficHandling         bool                                  `json:"auto_unknown_traffic_handling"`
-	Enabled                            bool                                  `json:"enabled"`
-	FailoverQuerier                    string                                `json:"failover_querier,omitempty"`
+	AutoUnknownTrafficHandling         *bool                                 `json:"auto_unknown_traffic_handling"`
+	Enabled                            *bool                                 `json:"enabled"`
+	FailoverQuerier                    *string                               `json:"failover_querier,omitempty"`
 	FastleaveForNetworkIDs             []string                              `json:"fastleave_for_network_ids,omitempty"`
-	FloodKnownProtocols                bool                                  `json:"flood_known_protocols"`
+	FloodKnownProtocols                *bool                                 `json:"flood_known_protocols"`
 	FloodUnknownMulticastForNetworkIDs []string                              `json:"flood_unknown_multicast_for_network_ids,omitempty"`
-	ForwardUnknownMcastRouterPorts     bool                                  `json:"forward_unknown_mcast_router_ports"`
+	ForwardUnknownMcastRouterPorts     *bool                                 `json:"forward_unknown_mcast_router_ports"`
 	NetworkIDs                         []string                              `json:"network_ids,omitempty"`
-	PrimaryQuerier                     string                                `json:"primary_querier,omitempty"`
+	PrimaryQuerier                     *string                               `json:"primary_querier,omitempty"`
 	QuerierAddresses                   []SettingIgmpSnoopingQuerierAddresses `json:"querier_addresses,omitempty"`
-	QuerierMode                        string                                `json:"querier_mode,omitempty"`              // PRIMARY_AND_FAILOVER|CUSTOM|OFF
-	QuerierSubscriptionMode            string                                `json:"querier_subscription_mode,omitempty"` // ALL|CUSTOM
+	QuerierMode                        *string                               `json:"querier_mode,omitempty"`              // PRIMARY_AND_FAILOVER|CUSTOM|OFF
+	QuerierSubscriptionMode            *string                               `json:"querier_subscription_mode,omitempty"` // ALL|CUSTOM
 	QuerierSwitches                    []string                              `json:"querier_switches,omitempty"`
-	SubscriptionMode                   string                                `json:"subscription_mode,omitempty"` // ALL|CUSTOM
+	SubscriptionMode                   *string                               `json:"subscription_mode,omitempty"` // ALL|CUSTOM
 	Switches                           []string                              `json:"switches,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src IgmpSnooping) MarshalJSON() ([]byte, error) {
+	type Alias IgmpSnooping
+	src.AutoUnknownTrafficHandling = orZero(src.AutoUnknownTrafficHandling)
+	src.Enabled = orZero(src.Enabled)
+	src.FailoverQuerier = nonZero(src.FailoverQuerier)
+	src.FloodKnownProtocols = orZero(src.FloodKnownProtocols)
+	src.ForwardUnknownMcastRouterPorts = orZero(src.ForwardUnknownMcastRouterPorts)
+	src.PrimaryQuerier = nonZero(src.PrimaryQuerier)
+	src.QuerierMode = nonZero(src.QuerierMode)
+	src.QuerierSubscriptionMode = nonZero(src.QuerierSubscriptionMode)
+	src.SubscriptionMode = nonZero(src.SubscriptionMode)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *IgmpSnooping) UnmarshalJSON(b []byte) error {
@@ -55,10 +71,22 @@ func (dst *IgmpSnooping) UnmarshalJSON(b []byte) error {
 }
 
 type SettingIgmpSnoopingQuerierAddresses struct {
-	MAC            string `json:"mac,omitempty"`
-	NetworkID      string `json:"network_id,omitempty"`
-	QuerierAddress string `json:"querier_address,omitempty"`
-	QueryInterval  *int64 `json:"query_interval,omitempty"` // [3-9][0-9]|1[0-7][0-9]|180
+	MAC            *string `json:"mac,omitempty"`
+	NetworkID      *string `json:"network_id,omitempty"`
+	QuerierAddress *string `json:"querier_address,omitempty"`
+	QueryInterval  *int64  `json:"query_interval,omitempty"` // [3-9][0-9]|1[0-7][0-9]|180
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingIgmpSnoopingQuerierAddresses) MarshalJSON() ([]byte, error) {
+	type Alias SettingIgmpSnoopingQuerierAddresses
+	src.MAC = nonZero(src.MAC)
+	src.NetworkID = nonZero(src.NetworkID)
+	src.QuerierAddress = nonZero(src.QuerierAddress)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingIgmpSnoopingQuerierAddresses) UnmarshalJSON(b []byte) error {
@@ -79,8 +107,7 @@ func (dst *SettingIgmpSnoopingQuerierAddresses) UnmarshalJSON(b []byte) error {
 		if val, err := aux.QueryInterval.Int64(); err == nil {
 			dst.QueryInterval = &val
 		} else if string(*aux.QueryInterval) == "" {
-			var zero int64
-			dst.QueryInterval = &zero
+			dst.QueryInterval = new(int64)
 		}
 	}
 

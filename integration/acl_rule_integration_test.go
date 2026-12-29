@@ -21,9 +21,9 @@ func TestIntegrationACLRuleRoundTrip(t *testing.T) {
 	create := func(name string, index int64) *ACLRule {
 		t.Helper()
 		rule, err := api.CreateACLRule(ctx, c.Site, &ACLRule{
-			Name: name, Enabled: true, Type: "IPV4", Action: "BLOCK", IPACLProtocol: "ALL", ACLIndex: &index,
-			TrafficSource:      &ACLRuleTrafficSource{Type: "NETWORK", NetworkIDs: []string{lan}},
-			TrafficDestination: &ACLRuleTrafficDestination{Type: "IP_OR_SUBNET", IPsOrSubnets: []string{"192.0.2.0/24"}},
+			Name: new(name), Enabled: new(true), Type: new("IPV4"), Action: new("BLOCK"), IPACLProtocol: new("ALL"), ACLIndex: &index,
+			TrafficSource:      &ACLRuleTrafficSource{Type: new("NETWORK"), NetworkIDs: []string{lan}},
+			TrafficDestination: &ACLRuleTrafficDestination{Type: new("IP_OR_SUBNET"), IPsOrSubnets: []string{"192.0.2.0/24"}},
 		})
 		if err != nil {
 			t.Fatalf("create %s: %v", name, err)
@@ -42,7 +42,7 @@ func TestIntegrationACLRuleRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.Name != "probe-acl-1" || got.TrafficDestination == nil || got.TrafficDestination.Type != "IP_OR_SUBNET" ||
+	if valueOf(got.Name) != "probe-acl-1" || got.TrafficDestination == nil || valueOf(got.TrafficDestination.Type) != "IP_OR_SUBNET" ||
 		len(got.TrafficDestination.IPsOrSubnets) != 1 || got.TrafficDestination.IPsOrSubnets[0] != "198.51.100.0/24" {
 		t.Errorf("after the patch: %+v", got)
 	}
@@ -56,7 +56,7 @@ func TestIntegrationACLRuleRoundTrip(t *testing.T) {
 			t.Fatalf("get %s: %v", id, err)
 		}
 		if got.ACLIndex == nil || *got.ACLIndex != want {
-			t.Errorf("rule %s: acl_index = %v, want %d", got.Name, got.ACLIndex, want)
+			t.Errorf("rule %s: acl_index = %v, want %d", valueOf(got.Name), got.ACLIndex, want)
 		}
 	}
 

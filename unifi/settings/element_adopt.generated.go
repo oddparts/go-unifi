@@ -13,9 +13,19 @@ import (
 type ElementAdopt struct {
 	BaseSetting
 
-	ElementEssid string `json:"x_element_essid,omitempty"`
-	ElementPsk   string `json:"x_element_psk,omitempty"`
-	Enabled      bool   `json:"enabled"`
+	ElementEssid *string `json:"x_element_essid,omitempty"`
+	ElementPsk   *string `json:"x_element_psk,omitempty"`
+	Enabled      *bool   `json:"enabled"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src ElementAdopt) MarshalJSON() ([]byte, error) {
+	type Alias ElementAdopt
+	src.ElementEssid = nonZero(src.ElementEssid)
+	src.ElementPsk = nonZero(src.ElementPsk)
+	src.Enabled = orZero(src.Enabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ElementAdopt) UnmarshalJSON(b []byte) error {

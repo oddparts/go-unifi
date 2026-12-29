@@ -246,7 +246,7 @@ func TestPatchWireForms(t *testing.T) {
 		{
 			"firewall ports are strings",
 			FirewallPolicySourcePatch{Port: Set("80,443")},
-			FirewallPolicySource{Port: "80,443"},
+			FirewallPolicySource{Port: new("80,443")},
 			[]string{"port"},
 			`{"port":"80,443"}`,
 		},

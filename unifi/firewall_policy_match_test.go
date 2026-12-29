@@ -34,7 +34,7 @@ func TestFirewallPolicyMatches(t *testing.T) {
 			t.Errorf("read %+v, want %+v", side.got, want)
 		}
 	}
-	if got.Source.MACGroupID != "g1" || got.Destination.WebGroupID != "g2" || got.Destination.AppIDs[0] != 65536 {
+	if *got.Source.MACGroupID != "g1" || *got.Destination.WebGroupID != "g2" || got.Destination.AppIDs[0] != 65536 {
 		t.Errorf("read %+v %+v", got.Source, got.Destination)
 	}
 

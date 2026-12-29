@@ -23,17 +23,17 @@ func TestFirewallPolicyScheduleRoundTripsControllerFields(t *testing.T) {
 		t.Fatalf("unmarshal schedule: %v", err)
 	}
 
-	if got.Date != "2026-07-10" {
-		t.Fatalf("Date = %q, want %q", got.Date, "2026-07-10")
+	if *got.Date != "2026-07-10" {
+		t.Fatalf("Date = %q, want %q", *got.Date, "2026-07-10")
 	}
-	if got.DateStart != "2026-07-01" {
-		t.Fatalf("DateStart = %q, want %q", got.DateStart, "2026-07-01")
+	if *got.DateStart != "2026-07-01" {
+		t.Fatalf("DateStart = %q, want %q", *got.DateStart, "2026-07-01")
 	}
-	if got.DateEnd != "2026-07-31" {
-		t.Fatalf("DateEnd = %q, want %q", got.DateEnd, "2026-07-31")
+	if *got.DateEnd != "2026-07-31" {
+		t.Fatalf("DateEnd = %q, want %q", *got.DateEnd, "2026-07-31")
 	}
-	if got.Mode != "CUSTOM" {
-		t.Fatalf("Mode = %q, want %q", got.Mode, "CUSTOM")
+	if *got.Mode != "CUSTOM" {
+		t.Fatalf("Mode = %q, want %q", *got.Mode, "CUSTOM")
 	}
 	if !reflect.DeepEqual(got.RepeatOnDays, []string{"mon", "wed", "fri"}) {
 		t.Fatalf("RepeatOnDays = %#v", got.RepeatOnDays)
@@ -41,8 +41,8 @@ func TestFirewallPolicyScheduleRoundTripsControllerFields(t *testing.T) {
 	if got.TimeAllDay == nil || *got.TimeAllDay {
 		t.Fatalf("TimeAllDay = %v, want pointer to false", got.TimeAllDay)
 	}
-	if got.TimeRangeStart != "09:00" || got.TimeRangeEnd != "17:30" {
-		t.Fatalf("time range = %q-%q", got.TimeRangeStart, got.TimeRangeEnd)
+	if *got.TimeRangeStart != "09:00" || *got.TimeRangeEnd != "17:30" {
+		t.Fatalf("time range = %q-%q", *got.TimeRangeStart, *got.TimeRangeEnd)
 	}
 
 	roundTripped, err := json.Marshal(got)

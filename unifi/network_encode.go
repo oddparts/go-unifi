@@ -49,9 +49,10 @@ const WANNetworkGroupDefault = "WAN"
 // needs exactly one decision -- which purposes send it -- and its wire
 // behaviour follows the schema.
 func (n *Network) MarshalJSON() ([]byte, error) {
-	fields := networkPurposeFields[n.Purpose]
+	purpose := value(n.Purpose)
+	fields := networkPurposeFields[purpose]
 	if fields == nil {
-		if n.Purpose != "" {
+		if purpose != "" {
 			// A non-empty value naming no known purpose is a caller (or a
 			// generator) error, not something measured: falling back here
 			// too would silently encode a typo'd "wan " as if it were a
@@ -59,7 +60,7 @@ func (n *Network) MarshalJSON() ([]byte, error) {
 			// empty Purpose is measured behaviour -- see
 			// networkFallbackFields -- so that is the only value this
 			// bypasses the error for.
-			return nil, fmt.Errorf("unknown network purpose: %s", n.Purpose)
+			return nil, fmt.Errorf("unknown network purpose: %s", purpose)
 		}
 		fields = networkFallbackFields
 	}
@@ -77,7 +78,7 @@ func (n *Network) MarshalJSON() ([]byte, error) {
 		} else {
 			field, ok := byWire[wire]
 			if !ok {
-				return nil, fmt.Errorf("network purpose %s lists field %q, which is not on the generated Network struct", n.Purpose, wire)
+				return nil, fmt.Errorf("network purpose %s lists field %q, which is not on the generated Network struct", purpose, wire)
 			}
 			value, emit = networkFieldValue(wire, v.FieldByIndex(field.index), field.omitEmpty)
 		}
@@ -101,7 +102,7 @@ func (n *Network) MarshalJSON() ([]byte, error) {
 }
 
 // networkFallbackFields is what MarshalJSON sends for a Network whose
-// Purpose is "". Measured on 10.6.101: a create that names no "purpose" key
+// Purpose is unset. Measured on 10.6.101: a create that names no "purpose" key
 // at all answers 200, and both the create response and a subsequent GET
 // come back with no "purpose" key either -- there is nothing to dispatch on,
 // and by the time this runs the decoded Network has already lost whatever
@@ -147,7 +148,7 @@ func withoutNetworkFields(fields []string, drop ...string) []string {
 // derives instead of copying from the struct. Everything here is behaviour
 // with a measurement behind it; enumeration stays in the field lists.
 func (n *Network) networkPurposeOverrides() map[string]func() (any, bool) {
-	switch n.Purpose {
+	switch value(n.Purpose) {
 	case PurposeCorporate, PurposeGuest:
 		// Derive DHCP range defaults from ip_subnet only for a create,
 		// which is the only write without an _id yet. The controller
@@ -177,6 +178,11 @@ func (n *Network) networkPurposeOverrides() map[string]func() (any, bool) {
 		return map[string]func() (any, bool){
 			"dhcpd_start": rangeBound(n.DHCPDStart, defaultStart),
 			"dhcpd_stop":  rangeBound(n.DHCPDStop, defaultEnd),
+			// A network stored without the key has access, so an update must
+			// not turn the missing value into false.
+			"internet_access_enabled": func() (any, bool) {
+				return value(n.InternetAccessEnabled), n.InternetAccessEnabled != nil || n.ID == ""
+			},
 		}
 	case PurposeVLANOnly:
 		return map[string]func() (any, bool){
@@ -186,7 +192,7 @@ func (n *Network) networkPurposeOverrides() map[string]func() (any, bool) {
 			// measured on 10.4.57. Turning the flag on with the id is what
 			// the caller meant.
 			"vlan_enabled": func() (any, bool) {
-				return n.VLANEnabled || (n.VLAN != nil && *n.VLAN > 0), true
+				return value(n.VLANEnabled) || (n.VLAN != nil && *n.VLAN > 0), true
 			},
 			// Measured on 10.4.57: a corporate or guest network created
 			// without networkgroup comes back with "LAN" anyway, so the
@@ -247,14 +253,15 @@ var networkFieldByWire = sync.OnceValue(func() map[string]networkWireField {
 // networkFieldValue applies the generated declaration's emission rule to one
 // field, with the measured exceptions layered on:
 //
+//   - networkEmptyStringOmitted drops the empty for two unconditional
+//     strings still awaiting measurement;
+//   - an unset pointer without omitempty goes out as its zero value;
 //   - an optional *string that is empty is absent, because several fields
 //     reject "" outright (measured by TestIntegrationClearingSemantics) --
 //     except the networkClearableSlots, where "" is the only way to clear.
 //     Omitting the key does NOT clear it: the same probe measures this PUT
 //     as a merge, so a caller emptying a field outside that list gets a 200
 //     and no change;
-//   - networkEmptyStringOmitted drops the empty for two unconditional
-//     strings still awaiting measurement;
 //   - networkAlwaysArrays sends [] where the controller demands an array.
 //
 // Everything else is exactly what marshalling the generated struct would do.
@@ -262,9 +269,10 @@ func networkFieldValue(wire string, fv reflect.Value, omitEmpty bool) (any, bool
 	switch fv.Kind() {
 	case reflect.Pointer:
 		if fv.IsNil() {
-			return nil, !omitEmpty
+			return reflect.Zero(fv.Type().Elem()).Interface(), !omitEmpty && !networkEmptyStringOmitted[wire]
 		}
-		if s, ok := fv.Interface().(*string); ok && *s == "" && !networkClearableSlots[wire] {
+		if s, ok := fv.Interface().(*string); ok && *s == "" &&
+			(omitEmpty && !networkClearableSlots[wire] || networkEmptyStringOmitted[wire]) {
 			return nil, false
 		}
 		return fv.Interface(), true

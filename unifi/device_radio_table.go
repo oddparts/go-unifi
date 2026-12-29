@@ -77,7 +77,8 @@ func (c *ApiClient) UpdateDeviceRadioTable(
 	// named it -- the same reason a masked object write carries _id.
 	masked := make([]json.RawMessage, 0, len(declared))
 	for i := range declared {
-		if declared[i].Name == "" {
+		name := value(declared[i].Name)
+		if name == "" {
 			return nil, fmt.Errorf(
 				"radio %d carries no name.\n\n"+
 					"Radios are addressed by the name the device reports for them (wifi-ng, "+
@@ -86,7 +87,7 @@ func (c *ApiClient) UpdateDeviceRadioTable(
 		}
 		body, err := maskedBody(&declared[i], append(slices.Clone(fields), radioTableKey))
 		if err != nil {
-			return nil, fmt.Errorf("radio %s: %w", declared[i].Name, err)
+			return nil, fmt.Errorf("radio %s: %w", name, err)
 		}
 		masked = append(masked, body)
 	}

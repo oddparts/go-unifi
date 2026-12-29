@@ -13,15 +13,15 @@ import (
 type RadioAi struct {
 	BaseSetting
 
-	AutoAdjustChannelsToCountry bool                                `json:"auto_adjust_channels_to_country"`
-	AutoChannelPresetsType      string                              `json:"auto_channel_presets_type,omitempty"` // maximum_speed|conservative|custom
+	AutoAdjustChannelsToCountry *bool                               `json:"auto_adjust_channels_to_country"`
+	AutoChannelPresetsType      *string                             `json:"auto_channel_presets_type,omitempty"` // maximum_speed|conservative|custom
 	Channels6E                  []int64                             `json:"channels_6e,omitempty"`               // [1-9]|[1-2][0-9]|3[3-9]|[4-5][0-9]|6[0-1]|6[5-9]|[7-8][0-9]|9[0-3]|9[7-9]|1[0-1][0-9]|12[0-5]|129|1[3-4][0-9]|15[0-7]|16[1-9]|1[7-8][0-9]|19[3-9]|2[0-1][0-9]|22[0-1]|22[5-9]|233
 	ChannelsBlacklist           []SettingRadioAiChannelsBlacklist   `json:"channels_blacklist,omitempty"`
 	ChannelsNa                  []int64                             `json:"channels_na,omitempty"` // 34|36|38|40|42|44|46|48|52|56|60|64|100|104|108|112|116|120|124|128|132|136|140|144|149|153|157|161|165|169
 	ChannelsNg                  []int64                             `json:"channels_ng,omitempty"` // 1|2|3|4|5|6|7|8|9|10|11|12|13|14
-	CronExpr                    string                              `json:"cron_expr,omitempty"`
-	Default                     bool                                `json:"default"`
-	Enabled                     bool                                `json:"enabled"`
+	CronExpr                    *string                             `json:"cron_expr,omitempty"`
+	Default                     *bool                               `json:"default"`
+	Enabled                     *bool                               `json:"enabled"`
 	ExcludeDevices              []string                            `json:"exclude_devices,omitempty"`       // ([0-9a-z]{2}:){5}[0-9a-z]{2}
 	HighPriorityDevices         []string                            `json:"high_priority_devices,omitempty"` // ([0-9a-z]{2}:){5}[0-9a-z]{2}
 	HtModesNa                   []int64                             `json:"ht_modes_na,omitempty"`           // ^(20|40|80|160)$
@@ -29,8 +29,22 @@ type RadioAi struct {
 	Optimize                    []string                            `json:"optimize,omitempty"`              // channel|power
 	Radios                      []string                            `json:"radios,omitempty"`                // na|ng|6e
 	RadiosConfiguration         []SettingRadioAiRadiosConfiguration `json:"radios_configuration,omitempty"`
-	SettingPreference           string                              `json:"setting_preference,omitempty"` // auto|manual
-	UseXy                       bool                                `json:"useXY"`
+	SettingPreference           *string                             `json:"setting_preference,omitempty"` // auto|manual
+	UseXy                       *bool                               `json:"useXY"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src RadioAi) MarshalJSON() ([]byte, error) {
+	type Alias RadioAi
+	src.AutoAdjustChannelsToCountry = orZero(src.AutoAdjustChannelsToCountry)
+	src.AutoChannelPresetsType = nonZero(src.AutoChannelPresetsType)
+	src.CronExpr = nonZero(src.CronExpr)
+	src.Default = orZero(src.Default)
+	src.Enabled = orZero(src.Enabled)
+	src.SettingPreference = nonZero(src.SettingPreference)
+	src.UseXy = orZero(src.UseXy)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *RadioAi) UnmarshalJSON(b []byte) error {
@@ -101,9 +115,19 @@ func (dst *RadioAi) UnmarshalJSON(b []byte) error {
 }
 
 type SettingRadioAiChannelsBlacklist struct {
-	Channel      *int64 `json:"channel,omitempty"`       // [1-9]|[1-9][0-9]|1[0-9][0-9]|2[0-9]|2[0-1][0-9]|22[0-1]|22[5-9]|233
-	ChannelWidth *int64 `json:"channel_width,omitempty"` // 20|40|80|160|240|320
-	Radio        string `json:"radio,omitempty"`         // na|ng|6e
+	Channel      *int64  `json:"channel,omitempty"`       // [1-9]|[1-9][0-9]|1[0-9][0-9]|2[0-9]|2[0-1][0-9]|22[0-1]|22[5-9]|233
+	ChannelWidth *int64  `json:"channel_width,omitempty"` // 20|40|80|160|240|320
+	Radio        *string `json:"radio,omitempty"`         // na|ng|6e
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingRadioAiChannelsBlacklist) MarshalJSON() ([]byte, error) {
+	type Alias SettingRadioAiChannelsBlacklist
+	src.Radio = nonZero(src.Radio)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingRadioAiChannelsBlacklist) UnmarshalJSON(b []byte) error {
@@ -125,16 +149,14 @@ func (dst *SettingRadioAiChannelsBlacklist) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Channel.Int64(); err == nil {
 			dst.Channel = &val
 		} else if string(*aux.Channel) == "" {
-			var zero int64
-			dst.Channel = &zero
+			dst.Channel = new(int64)
 		}
 	}
 	if aux.ChannelWidth != nil {
 		if val, err := aux.ChannelWidth.Int64(); err == nil {
 			dst.ChannelWidth = &val
 		} else if string(*aux.ChannelWidth) == "" {
-			var zero int64
-			dst.ChannelWidth = &zero
+			dst.ChannelWidth = new(int64)
 		}
 	}
 
@@ -142,9 +164,20 @@ func (dst *SettingRadioAiChannelsBlacklist) UnmarshalJSON(b []byte) error {
 }
 
 type SettingRadioAiRadiosConfiguration struct {
-	ChannelWidth *int64 `json:"channel_width,omitempty"` // 20|40|80|160|320
-	Dfs          bool   `json:"dfs"`
-	Radio        string `json:"radio,omitempty"` // na|ng|6e
+	ChannelWidth *int64  `json:"channel_width,omitempty"` // 20|40|80|160|320
+	Dfs          *bool   `json:"dfs"`
+	Radio        *string `json:"radio,omitempty"` // na|ng|6e
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingRadioAiRadiosConfiguration) MarshalJSON() ([]byte, error) {
+	type Alias SettingRadioAiRadiosConfiguration
+	src.Dfs = orZero(src.Dfs)
+	src.Radio = nonZero(src.Radio)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingRadioAiRadiosConfiguration) UnmarshalJSON(b []byte) error {
@@ -165,8 +198,7 @@ func (dst *SettingRadioAiRadiosConfiguration) UnmarshalJSON(b []byte) error {
 		if val, err := aux.ChannelWidth.Int64(); err == nil {
 			dst.ChannelWidth = &val
 		} else if string(*aux.ChannelWidth) == "" {
-			var zero int64
-			dst.ChannelWidth = &zero
+			dst.ChannelWidth = new(int64)
 		}
 	}
 

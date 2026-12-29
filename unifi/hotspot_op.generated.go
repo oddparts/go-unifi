@@ -19,9 +19,21 @@ type HotspotOp struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Name     string `json:"name,omitempty"` // .{1,256}
-	Note     string `json:"note,omitempty"`
-	Password string `json:"x_password,omitempty"` // .{1,256}
+	Name     *string `json:"name,omitempty"` // .{1,256}
+	Note     *string `json:"note,omitempty"`
+	Password *string `json:"x_password,omitempty"` // .{1,256}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src HotspotOp) MarshalJSON() ([]byte, error) {
+	type Alias HotspotOp
+	src.Name = nonZero(src.Name)
+	src.Note = nonZero(src.Note)
+	src.Password = nonZero(src.Password)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *HotspotOp) UnmarshalJSON(b []byte) error {

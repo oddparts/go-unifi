@@ -50,10 +50,10 @@ func TestIntegrationMaskedWritePreservesUnnamedFields(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read back: %v", err)
 		}
-		if !w.RoamingAssistantNaEnabled {
+		if !valueOf(w.RoamingAssistantNaEnabled) {
 			t.Fatal("seed did not store roaming_assistant_na_enabled")
 		}
-		w.RoamingAssistantNaEnabled = false
+		w.RoamingAssistantNaEnabled = new(false)
 		return w, id
 	}
 
@@ -69,7 +69,7 @@ func TestIntegrationMaskedWritePreservesUnnamedFields(t *testing.T) {
 		w, id := prepare("mask-full")
 		defer s.DeleteJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id) //nolint:errcheck
 
-		w.Name = "mask-full-renamed"
+		w.Name = new("mask-full-renamed")
 		if _, err := api.UpdateWLAN(ctx, c.Site, w); err != nil {
 			t.Fatalf("update: %v", err)
 		}
@@ -84,7 +84,7 @@ func TestIntegrationMaskedWritePreservesUnnamedFields(t *testing.T) {
 		w, id := prepare("mask-named")
 		defer s.DeleteJSON(ctx, "/api/s/"+c.Site+"/rest/wlanconf/"+id) //nolint:errcheck
 
-		w.Name = "mask-named-renamed"
+		w.Name = new("mask-named-renamed")
 		if _, err := api.UpdateWLANFields(ctx, c.Site, w, "name"); err != nil {
 			t.Fatalf("masked update: %v", err)
 		}

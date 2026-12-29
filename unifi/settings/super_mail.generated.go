@@ -13,7 +13,15 @@ import (
 type SuperMail struct {
 	BaseSetting
 
-	Provider string `json:"provider,omitempty"` // smtp|cloud|disabled
+	Provider *string `json:"provider,omitempty"` // smtp|cloud|disabled
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperMail) MarshalJSON() ([]byte, error) {
+	type Alias SuperMail
+	src.Provider = nonZero(src.Provider)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperMail) UnmarshalJSON(b []byte) error {

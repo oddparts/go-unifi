@@ -15,21 +15,38 @@ type GlobalSwitch struct {
 
 	AclDeviceIsolation             []string                            `json:"acl_device_isolation,omitempty"`
 	AclL3Isolation                 []SettingGlobalSwitchAclL3Isolation `json:"acl_l3_isolation,omitempty"`
-	AutoStpEdgeDetectionEnabled    bool                                `json:"auto_stp_edge_detection_enabled"`
-	DHCPSnoop                      bool                                `json:"dhcp_snoop"`
-	Dot1XFallbackNetworkID         string                              `json:"dot1x_fallback_networkconf_id,omitempty"` // [\d\w-]+|
-	Dot1XPortctrlEnabled           bool                                `json:"dot1x_portctrl_enabled"`
-	FloodKnownProtocols            bool                                `json:"flood_known_protocols"`
-	FlowctrlEnabled                bool                                `json:"flowctrl_enabled"`
-	ForwardUnknownMcastRouterPorts bool                                `json:"forward_unknown_mcast_router_ports"`
-	JumboframeEnabled              bool                                `json:"jumboframe_enabled"`
+	AutoStpEdgeDetectionEnabled    *bool                               `json:"auto_stp_edge_detection_enabled"`
+	DHCPSnoop                      *bool                               `json:"dhcp_snoop"`
+	Dot1XFallbackNetworkID         *string                             `json:"dot1x_fallback_networkconf_id,omitempty"` // [\d\w-]+|
+	Dot1XPortctrlEnabled           *bool                               `json:"dot1x_portctrl_enabled"`
+	FloodKnownProtocols            *bool                               `json:"flood_known_protocols"`
+	FlowctrlEnabled                *bool                               `json:"flowctrl_enabled"`
+	ForwardUnknownMcastRouterPorts *bool                               `json:"forward_unknown_mcast_router_ports"`
+	JumboframeEnabled              *bool                               `json:"jumboframe_enabled"`
 	LinkDebounce                   *int64                              `json:"link_debounce,omitempty"`          // 0|[1-9]00|[1-4][0-9]00|5000
 	PoeStagingDelayMsec            *int64                              `json:"poe_staging_delay_msec,omitempty"` // 0|200|400|600|800|1000|1200|1400|1600|1800|2000
 	// Only on UniFi Network 11.1.61 and later.
 	PortAutomationIDentificationWaitMinutes *int64   `json:"port_automation_identification_wait_minutes,omitempty"` // [1-9]|[1-5][0-9]|60
-	RADIUSProfileID                         string   `json:"radiusprofile_id,omitempty"`
-	StpVersion                              string   `json:"stp_version,omitempty"`       // stp|rstp|disabled
+	RADIUSProfileID                         *string  `json:"radiusprofile_id,omitempty"`
+	StpVersion                              *string  `json:"stp_version,omitempty"`       // stp|rstp|disabled
 	SwitchExclusions                        []string `json:"switch_exclusions,omitempty"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src GlobalSwitch) MarshalJSON() ([]byte, error) {
+	type Alias GlobalSwitch
+	src.AutoStpEdgeDetectionEnabled = orZero(src.AutoStpEdgeDetectionEnabled)
+	src.DHCPSnoop = orZero(src.DHCPSnoop)
+	src.Dot1XFallbackNetworkID = nonZero(src.Dot1XFallbackNetworkID)
+	src.Dot1XPortctrlEnabled = orZero(src.Dot1XPortctrlEnabled)
+	src.FloodKnownProtocols = orZero(src.FloodKnownProtocols)
+	src.FlowctrlEnabled = orZero(src.FlowctrlEnabled)
+	src.ForwardUnknownMcastRouterPorts = orZero(src.ForwardUnknownMcastRouterPorts)
+	src.JumboframeEnabled = orZero(src.JumboframeEnabled)
+	src.RADIUSProfileID = nonZero(src.RADIUSProfileID)
+	src.StpVersion = nonZero(src.StpVersion)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *GlobalSwitch) UnmarshalJSON(b []byte) error {
@@ -57,24 +74,21 @@ func (dst *GlobalSwitch) UnmarshalJSON(b []byte) error {
 		if val, err := aux.LinkDebounce.Int64(); err == nil {
 			dst.LinkDebounce = &val
 		} else if string(*aux.LinkDebounce) == "" {
-			var zero int64
-			dst.LinkDebounce = &zero
+			dst.LinkDebounce = new(int64)
 		}
 	}
 	if aux.PoeStagingDelayMsec != nil {
 		if val, err := aux.PoeStagingDelayMsec.Int64(); err == nil {
 			dst.PoeStagingDelayMsec = &val
 		} else if string(*aux.PoeStagingDelayMsec) == "" {
-			var zero int64
-			dst.PoeStagingDelayMsec = &zero
+			dst.PoeStagingDelayMsec = new(int64)
 		}
 	}
 	if aux.PortAutomationIDentificationWaitMinutes != nil {
 		if val, err := aux.PortAutomationIDentificationWaitMinutes.Int64(); err == nil {
 			dst.PortAutomationIDentificationWaitMinutes = &val
 		} else if string(*aux.PortAutomationIDentificationWaitMinutes) == "" {
-			var zero int64
-			dst.PortAutomationIDentificationWaitMinutes = &zero
+			dst.PortAutomationIDentificationWaitMinutes = new(int64)
 		}
 	}
 
@@ -83,7 +97,17 @@ func (dst *GlobalSwitch) UnmarshalJSON(b []byte) error {
 
 type SettingGlobalSwitchAclL3Isolation struct {
 	DestinationNetworks []string `json:"destination_networks,omitempty"`
-	SourceNetwork       string   `json:"source_network,omitempty"`
+	SourceNetwork       *string  `json:"source_network,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingGlobalSwitchAclL3Isolation) MarshalJSON() ([]byte, error) {
+	type Alias SettingGlobalSwitchAclL3Isolation
+	src.SourceNetwork = nonZero(src.SourceNetwork)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingGlobalSwitchAclL3Isolation) UnmarshalJSON(b []byte) error {

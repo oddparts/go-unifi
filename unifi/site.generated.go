@@ -11,8 +11,19 @@ import (
 type Site struct {
 	ID string `json:"_id,omitempty"`
 
-	Description string `json:"desc"`
-	Name        string `json:"name"`
+	Description *string `json:"desc"`
+	Name        *string `json:"name"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Site) MarshalJSON() ([]byte, error) {
+	type Alias Site
+	src.Description = orZero(src.Description)
+	src.Name = orZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Site) UnmarshalJSON(b []byte) error {

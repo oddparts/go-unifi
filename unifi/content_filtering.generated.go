@@ -26,11 +26,22 @@ type ContentFiltering struct {
 	Categories    []string                       `json:"categories"` // ADULT|ADVERTISEMENT|ALCOHOL|ANONYMIZERS|APIS|ART|ARTIFICIAL_INTELLIGENCE|ARTS_AND_CRAFTS|ASTROLOGY|AUCTIONS_AND_MARKETPLACES|AUDIO_STREAMING|BLOGS|BODY_ART|BOTNETS|BUSINESS|CARTOONS_AND_ANIME|CHAT|CHILD_ABUSE|CIPA|CLOTHING|COMIC_BOOKS|COUNTERFEIT_BRANDS|COUPONS|CRYPTOCURRENCY|CRYPTOMINING|DATING_AND_RELATIONSHIPS|DECEPTIVE_ADS|DGA_DOMAINS|DIGITAL_POSTCARDS|DIGITAL_SAFETY|DNS_TUNNELING|DRUGS|ECOMMERCE|ECONOMY_AND_FINANCE|EDUCATION|EDUCATIONAL_INSTITUTIONS|EMPTY_DOMAINS|ENTERTAINMENT|FAMILY|FASHION|FILE_SHARING|FINE_ARTS|FOOD_AND_DRINK|FORUMS|GAMBLING|GAMING|GOVERNMENT|HACKING|HATE_SPEECH_AND_EXTREMISM|HEALTH_AND_FITNESS|HOBBIES_AND_INTERESTS|HOME_AND_GARDEN|HOME_VIDEO|HUMOR|INCLUSION|INSTANT_MESSENGERS|INTERNET_CALLING_AND_VOIP|IT_SERVICES|JOB_SEARCH_AND_CAREERS|LIFESTYLE|LINGERIE_AND_BIKINI|LOGIN_SCREENS|MAGAZINES|MALWARE|MEDIA_AND_FILE_HOSTING|MESSAGING|MISCELLANEOUS|MOVIES|MUSIC|NEWLY_DISCOVERED_DOMAINS|NEWLY_REGISTERED_DOMAINS|NEWS_AND_MEDIA|NUDITY|PARANORMAL|PARENTING|PARKED_DOMAINS|PEER_TO_PEER|PETS|PHISHING|PHOTOGRAPHY|PHOTO_SHARING|POLITICS|PORNOGRAPHY|PORTALS|PRIVATE_IP_ADDRESSES|PROFANITY|PROFESSIONAL_NETWORKING|QUESTIONABLE_ACTIVITIES|RADIO|REAL_ESTATE|REDIRECTORS|RELIGION|SAFE_FOR_KIDS|SCIENCE|SEARCH_ENGINES|SEXUALITY|SEX_EDUCATION|SHOPPING|SOCIAL_NETWORKS|SPACE_AND_ASTRONOMY|SPAM|SPORTS|SPYWARE|SWIMSUITS|TECHNOLOGY|TELEVISION|TOBACCO|TRANSLATORS|TRAVEL|UNREACHABLE_DOMAINS|UNRELIABLE_INFORMATION|VEHICLES|VIDEO_STREAMING|VIOLENCE|WEAPONS|WEATHER|WEBMAIL
 	ClientMACs    []string                       `json:"client_macs"`
 	CloudTemplate *ContentFilteringCloudTemplate `json:"cloud_template,omitempty"`
-	Enabled       bool                           `json:"enabled"`
-	Name          string                         `json:"name"`
+	Enabled       *bool                          `json:"enabled"`
+	Name          *string                        `json:"name"`
 	NetworkIDs    []string                       `json:"network_ids"`
 	SafeSearch    []string                       `json:"safe_search"` // BING|GOOGLE|YOUTUBE
 	Schedule      *ContentFilteringSchedule      `json:"schedule,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ContentFiltering) MarshalJSON() ([]byte, error) {
+	type Alias ContentFiltering
+	src.Enabled = orZero(src.Enabled)
+	src.Name = orZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ContentFiltering) UnmarshalJSON(b []byte) error {
@@ -50,14 +61,30 @@ func (dst *ContentFiltering) UnmarshalJSON(b []byte) error {
 }
 
 type ContentFilteringCloudTemplate struct {
-	AllowOverrides  bool   `json:"allow_overrides"`
-	ConfigID        string `json:"config_id,omitempty"`
-	Detached        bool   `json:"detached"`
-	OrchestrationID string `json:"orchestration_id,omitempty"`
-	Order           *int64 `json:"order,omitempty"`
-	OrganizationID  string `json:"organization_id,omitempty"`
-	RevisionID      string `json:"revision_id,omitempty"`
-	TemplateID      string `json:"template_id,omitempty"`
+	AllowOverrides  *bool   `json:"allow_overrides"`
+	ConfigID        *string `json:"config_id,omitempty"`
+	Detached        *bool   `json:"detached"`
+	OrchestrationID *string `json:"orchestration_id,omitempty"`
+	Order           *int64  `json:"order,omitempty"`
+	OrganizationID  *string `json:"organization_id,omitempty"`
+	RevisionID      *string `json:"revision_id,omitempty"`
+	TemplateID      *string `json:"template_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ContentFilteringCloudTemplate) MarshalJSON() ([]byte, error) {
+	type Alias ContentFilteringCloudTemplate
+	src.AllowOverrides = orZero(src.AllowOverrides)
+	src.ConfigID = nonZero(src.ConfigID)
+	src.Detached = orZero(src.Detached)
+	src.OrchestrationID = nonZero(src.OrchestrationID)
+	src.OrganizationID = nonZero(src.OrganizationID)
+	src.RevisionID = nonZero(src.RevisionID)
+	src.TemplateID = nonZero(src.TemplateID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ContentFilteringCloudTemplate) UnmarshalJSON(b []byte) error {
@@ -78,8 +105,7 @@ func (dst *ContentFilteringCloudTemplate) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Order.Int64(); err == nil {
 			dst.Order = &val
 		} else if string(*aux.Order) == "" {
-			var zero int64
-			dst.Order = &zero
+			dst.Order = new(int64)
 		}
 	}
 
@@ -87,14 +113,30 @@ func (dst *ContentFilteringCloudTemplate) UnmarshalJSON(b []byte) error {
 }
 
 type ContentFilteringSchedule struct {
-	Date           string   `json:"date,omitempty"`
-	DateEnd        string   `json:"date_end,omitempty"`
-	DateStart      string   `json:"date_start,omitempty"`
-	Mode           string   `json:"mode,omitempty"`           // ALWAYS|CUSTOM|EVERY_DAY|EVERY_WEEK|ONE_TIME_ONLY
+	Date           *string  `json:"date,omitempty"`
+	DateEnd        *string  `json:"date_end,omitempty"`
+	DateStart      *string  `json:"date_start,omitempty"`
+	Mode           *string  `json:"mode,omitempty"`           // ALWAYS|CUSTOM|EVERY_DAY|EVERY_WEEK|ONE_TIME_ONLY
 	RepeatOnDays   []string `json:"repeat_on_days,omitempty"` // fri|mon|sat|sun|thu|tue|wed
-	TimeAllDay     bool     `json:"time_all_day"`
-	TimeRangeEnd   string   `json:"time_range_end,omitempty"`
-	TimeRangeStart string   `json:"time_range_start,omitempty"`
+	TimeAllDay     *bool    `json:"time_all_day"`
+	TimeRangeEnd   *string  `json:"time_range_end,omitempty"`
+	TimeRangeStart *string  `json:"time_range_start,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ContentFilteringSchedule) MarshalJSON() ([]byte, error) {
+	type Alias ContentFilteringSchedule
+	src.Date = nonZero(src.Date)
+	src.DateEnd = nonZero(src.DateEnd)
+	src.DateStart = nonZero(src.DateStart)
+	src.Mode = nonZero(src.Mode)
+	src.TimeAllDay = orZero(src.TimeAllDay)
+	src.TimeRangeEnd = nonZero(src.TimeRangeEnd)
+	src.TimeRangeStart = nonZero(src.TimeRangeStart)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ContentFilteringSchedule) UnmarshalJSON(b []byte) error {

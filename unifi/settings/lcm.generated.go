@@ -14,10 +14,20 @@ type Lcm struct {
 	BaseSetting
 
 	Brightness  *int64 `json:"brightness,omitempty"` // [1-9]|[1-9][0-9]|100
-	Enabled     bool   `json:"enabled"`
+	Enabled     *bool  `json:"enabled"`
 	IDleTimeout *int64 `json:"idle_timeout,omitempty"` // [1-9][0-9]|[1-9][0-9][0-9]|[1-2][0-9][0-9][0-9]|3[0-5][0-9][0-9]|3600
-	Sync        bool   `json:"sync"`
-	TouchEvent  bool   `json:"touch_event"`
+	Sync        *bool  `json:"sync"`
+	TouchEvent  *bool  `json:"touch_event"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Lcm) MarshalJSON() ([]byte, error) {
+	type Alias Lcm
+	src.Enabled = orZero(src.Enabled)
+	src.Sync = orZero(src.Sync)
+	src.TouchEvent = orZero(src.TouchEvent)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Lcm) UnmarshalJSON(b []byte) error {
@@ -44,16 +54,14 @@ func (dst *Lcm) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Brightness.Int64(); err == nil {
 			dst.Brightness = &val
 		} else if string(*aux.Brightness) == "" {
-			var zero int64
-			dst.Brightness = &zero
+			dst.Brightness = new(int64)
 		}
 	}
 	if aux.IDleTimeout != nil {
 		if val, err := aux.IDleTimeout.Int64(); err == nil {
 			dst.IDleTimeout = &val
 		} else if string(*aux.IDleTimeout) == "" {
-			var zero int64
-			dst.IDleTimeout = &zero
+			dst.IDleTimeout = new(int64)
 		}
 	}
 

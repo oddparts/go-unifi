@@ -54,11 +54,11 @@ func TestDeviceRadioTableUnmarshalChannelTxPower(t *testing.T) {
 			if err := json.Unmarshal([]byte(tc.raw), &rt); err != nil {
 				t.Fatalf("unmarshal failed: %v", err)
 			}
-			if rt.Channel != tc.wantChannel {
-				t.Errorf("Channel = %q, want %q", rt.Channel, tc.wantChannel)
+			if *rt.Channel != tc.wantChannel {
+				t.Errorf("Channel = %q, want %q", *rt.Channel, tc.wantChannel)
 			}
-			if rt.TxPower != tc.wantTxPower {
-				t.Errorf("TxPower = %q, want %q", rt.TxPower, tc.wantTxPower)
+			if value(rt.TxPower) != tc.wantTxPower {
+				t.Errorf("TxPower = %q, want %q", value(rt.TxPower), tc.wantTxPower)
 			}
 		})
 	}
@@ -101,12 +101,12 @@ func TestUpdateDeviceRadioTableSendsOnlyWhatWasNamed(t *testing.T) {
 	}
 
 	got, err := c.UpdateDeviceRadioTable(context.Background(), "default",
-		&Device{ID: "dev1", MAC: "00:00:00:00:00:01"},
+		&Device{ID: "dev1", MAC: new("00:00:00:00:00:01")},
 		// Radio and Channel are set the way a caller who read the device
 		// first holds them, and neither is named, so neither may travel: the
 		// controller refuses a radio member that disagrees with the name, so
 		// sending one nobody asked for turns a good write into an HTTP 400.
-		[]DeviceRadioTable{{Name: "wifi-na", Radio: "na", Channel: "auto", TxPowerMode: "custom", TxPower: "17"}},
+		[]DeviceRadioTable{{Name: new("wifi-na"), Radio: new("na"), Channel: new("auto"), TxPowerMode: new("custom"), TxPower: new("17")}},
 		"tx_power_mode", "tx_power")
 	if err != nil {
 		t.Fatalf("UpdateDeviceRadioTable: %v", err)
@@ -141,7 +141,7 @@ func TestUpdateDeviceRadioTableRejectsAWriteItCannotAddress(t *testing.T) {
 	}
 
 	if _, err := c.UpdateDeviceRadioTable(context.Background(), "default",
-		&Device{ID: "dev1"}, []DeviceRadioTable{{Name: "wifi-na"}}); err == nil ||
+		&Device{ID: "dev1"}, []DeviceRadioTable{{Name: new("wifi-na")}}); err == nil ||
 		!strings.Contains(err.Error(), "at least one member") {
 		t.Fatalf("an empty mask was accepted: %v", err)
 	}
@@ -153,7 +153,7 @@ func TestUpdateDeviceRadioTableRejectsAWriteItCannotAddress(t *testing.T) {
 	// Name is omitempty like every other member, so a nameless entry would
 	// otherwise reach the controller as a body it answers with MissingValue.
 	if _, err := c.UpdateDeviceRadioTable(context.Background(), "default",
-		&Device{ID: "dev1"}, []DeviceRadioTable{{Channel: "36"}}, "channel"); err == nil ||
+		&Device{ID: "dev1"}, []DeviceRadioTable{{Channel: new("36")}}, "channel"); err == nil ||
 		!strings.Contains(err.Error(), "carries no name") {
 		t.Fatalf("a radio with no name was accepted: %v", err)
 	}

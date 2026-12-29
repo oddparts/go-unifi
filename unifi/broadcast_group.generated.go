@@ -20,7 +20,17 @@ type BroadcastGroup struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	MemberTable []string `json:"member_table,omitempty"`
-	Name        string   `json:"name,omitempty"`
+	Name        *string  `json:"name,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src BroadcastGroup) MarshalJSON() ([]byte, error) {
+	type Alias BroadcastGroup
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *BroadcastGroup) UnmarshalJSON(b []byte) error {

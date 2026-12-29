@@ -19,11 +19,24 @@ type ScheduleTask struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Action          string                       `json:"action"` // upgrade
-	CronExpr        string                       `json:"cron_expr"`
-	ExecuteOnlyOnce bool                         `json:"execute_only_once"`
-	Name            string                       `json:"name,omitempty"`
+	Action          *string                      `json:"action"` // upgrade
+	CronExpr        *string                      `json:"cron_expr"`
+	ExecuteOnlyOnce *bool                        `json:"execute_only_once"`
+	Name            *string                      `json:"name,omitempty"`
 	UpgradeTargets  []ScheduleTaskUpgradeTargets `json:"upgrade_targets,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ScheduleTask) MarshalJSON() ([]byte, error) {
+	type Alias ScheduleTask
+	src.Action = orZero(src.Action)
+	src.CronExpr = orZero(src.CronExpr)
+	src.ExecuteOnlyOnce = orZero(src.ExecuteOnlyOnce)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ScheduleTask) UnmarshalJSON(b []byte) error {
@@ -43,7 +56,17 @@ func (dst *ScheduleTask) UnmarshalJSON(b []byte) error {
 }
 
 type ScheduleTaskUpgradeTargets struct {
-	MAC string `json:"mac,omitempty"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	MAC *string `json:"mac,omitempty"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ScheduleTaskUpgradeTargets) MarshalJSON() ([]byte, error) {
+	type Alias ScheduleTaskUpgradeTargets
+	src.MAC = nonZero(src.MAC)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ScheduleTaskUpgradeTargets) UnmarshalJSON(b []byte) error {

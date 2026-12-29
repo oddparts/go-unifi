@@ -60,7 +60,7 @@ func (err *DeviceWaitError) Error() string {
 		return fmt.Sprintf("device %s never %s: the controller never listed it: %v", err.MAC, err.Want, err.Err)
 	}
 	return fmt.Sprintf("device %s never %s: last record has state %s, adopted=%t: %v",
-		err.MAC, err.Want, err.Device.State, err.Device.Adopted, err.Err)
+		err.MAC, err.Want, value(err.Device.State), value(err.Device.Adopted), err.Err)
 }
 
 func (err *DeviceWaitError) Unwrap() error { return err.Err }
@@ -75,7 +75,7 @@ type DeviceAlreadyAdoptedError struct {
 
 func (err *DeviceAlreadyAdoptedError) Error() string {
 	return fmt.Sprintf("device %s is already adopted (state %s): its MAC collides with a device the controller already has",
-		err.MAC, err.Device.State)
+		err.MAC, value(err.Device.State))
 }
 
 // AdoptRejectedError reports an adopt the controller refused with a code
@@ -131,7 +131,7 @@ func (c *ApiClient) WaitForDeviceSeen(ctx context.Context, site, mac string) (*D
 // Missing devices are treated as in WaitForDeviceSeen.
 func (c *ApiClient) WaitForDevicePending(ctx context.Context, site, mac string) (*Device, error) {
 	return c.waitForDevice(ctx, site, mac, "pending", DefaultDeviceSeenTimeout, func(d *Device) (bool, error) {
-		if d.Adopted {
+		if value(d.Adopted) {
 			return false, &DeviceAlreadyAdoptedError{MAC: mac, Device: d}
 		}
 		return true, nil
@@ -143,7 +143,7 @@ func (c *ApiClient) WaitForDevicePending(ctx context.Context, site, mac string) 
 // carries the last record read.
 func (c *ApiClient) WaitForDeviceConnected(ctx context.Context, site, mac string) (*Device, error) {
 	return c.waitForDevice(ctx, site, mac, "connected", DefaultDeviceConnectTimeout, func(d *Device) (bool, error) {
-		return d.State == DeviceStateConnected && d.Adopted, nil
+		return value(d.State) == DeviceStateConnected && value(d.Adopted), nil
 	})
 }
 
@@ -191,7 +191,7 @@ func (c *ApiClient) AdoptDeviceWithRetry(ctx context.Context, site, mac string) 
 		if !adoptNotReady(apiErr) {
 			return &AdoptRejectedError{MAC: mac, Device: last, Err: err}
 		}
-		if last != nil && last.Adopted {
+		if last != nil && value(last.Adopted) {
 			return nil
 		}
 		rejection = err

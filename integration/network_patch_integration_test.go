@@ -39,7 +39,7 @@ func TestIntegrationPatchGuardedNetwork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after.Name == nil || *after.Name != "patch-guarded-renamed" || !after.DHCPguardEnabled || after.DHCPDIP1 != trusted {
-		t.Errorf("after the patch: name %v, guard %v, dhcpd_ip_1 %q", after.Name, after.DHCPguardEnabled, after.DHCPDIP1)
+	if after.Name == nil || *after.Name != "patch-guarded-renamed" || !valueOf(after.DHCPguardEnabled) || valueOf(after.DHCPDIP1) != trusted {
+		t.Errorf("after the patch: name %v, guard %v, dhcpd_ip_1 %q", after.Name, valueOf(after.DHCPguardEnabled), valueOf(after.DHCPDIP1))
 	}
 }

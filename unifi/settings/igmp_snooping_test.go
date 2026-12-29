@@ -23,10 +23,10 @@ func TestIgmpSnoopingLegacyQuerierAddresses(t *testing.T) {
 	if len(s.QuerierAddresses) != 2 {
 		t.Fatalf("QuerierAddresses = %v, want 2 entries", s.QuerierAddresses)
 	}
-	if s.QuerierAddresses[0].QuerierAddress != "10.0.0.1" || s.QuerierAddresses[1].QuerierAddress != "10.0.0.2" {
+	if *s.QuerierAddresses[0].QuerierAddress != "10.0.0.1" || *s.QuerierAddresses[1].QuerierAddress != "10.0.0.2" {
 		t.Errorf("addresses = %v", s.QuerierAddresses)
 	}
-	if s.QuerierAddresses[0].MAC != "" {
+	if s.QuerierAddresses[0].MAC != nil {
 		t.Errorf("legacy entries should carry only the address, got %+v", s.QuerierAddresses[0])
 	}
 
@@ -36,7 +36,7 @@ func TestIgmpSnoopingLegacyQuerierAddresses(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"key":"igmp_snooping","querier_addresses":[null,"10.0.0.3"]}`), &nulls); err != nil {
 		t.Fatalf("unmarshal with null: %v", err)
 	}
-	if len(nulls.QuerierAddresses) != 1 || nulls.QuerierAddresses[0].QuerierAddress != "10.0.0.3" {
+	if len(nulls.QuerierAddresses) != 1 || *nulls.QuerierAddresses[0].QuerierAddress != "10.0.0.3" {
 		t.Errorf("null handling: %v", nulls.QuerierAddresses)
 	}
 }
@@ -80,14 +80,14 @@ func TestIgmpSnoopingRoundTrip(t *testing.T) {
 	if s.GetKey() != "igmp_snooping" {
 		t.Errorf("GetKey() = %q, want igmp_snooping", s.GetKey())
 	}
-	if !s.Enabled {
+	if !*s.Enabled {
 		t.Error("Enabled = false, want true")
 	}
 	if len(s.NetworkIDs) != 2 || s.NetworkIDs[0] != "000000000000000000000c01" {
 		t.Errorf("NetworkIDs = %v", s.NetworkIDs)
 	}
-	if s.SubscriptionMode != "ALL" || s.QuerierMode != "CUSTOM" {
-		t.Errorf("subscription_mode=%q querier_mode=%q", s.SubscriptionMode, s.QuerierMode)
+	if *s.SubscriptionMode != "ALL" || *s.QuerierMode != "CUSTOM" {
+		t.Errorf("subscription_mode=%q querier_mode=%q", *s.SubscriptionMode, *s.QuerierMode)
 	}
 
 	// querier_addresses is a list of objects since controller 10.x. The shape
@@ -100,7 +100,7 @@ func TestIgmpSnoopingRoundTrip(t *testing.T) {
 		t.Fatalf("QuerierAddresses = %v, want 2 entries", s.QuerierAddresses)
 	}
 	qa := s.QuerierAddresses[0]
-	if qa.MAC != "02:00:00:00:00:01" || qa.NetworkID != "000000000000000000000c01" || qa.QuerierAddress != "192.168.1.2" {
+	if *qa.MAC != "02:00:00:00:00:01" || *qa.NetworkID != "000000000000000000000c01" || *qa.QuerierAddress != "192.168.1.2" {
 		t.Errorf("QuerierAddresses[0] = %+v", qa)
 	}
 	if qa.QueryInterval == nil || *qa.QueryInterval != 125 {

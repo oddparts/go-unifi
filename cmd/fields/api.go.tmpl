@@ -3,10 +3,10 @@
 {{ define "field" }}
 	{{- if .Doc }}
 	// {{ .Doc }}{{ end }}
-	{{ .FieldName }} {{ if .IsArray }}[]{{end}}{{ if and (.OmitEmpty) (.IsPointer) }}*{{ end }}{{ .FieldType }} `json:"{{ .JSONName }}{{ if .OmitEmpty }},omitempty{{ end }}"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }} {{- end }}
+	{{ .FieldName }} {{ if .IsArray }}[]{{end}}{{ if or .SendZero (and .OmitEmpty .IsPointer) }}*{{ end }}{{ .FieldType }} `json:"{{ .JSONName }}{{ if .OmitEmpty }},omitempty{{ end }}"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }} {{- end }}
 {{ define "field-customUnmarshalType" }}
 	{{- if eq .CustomUnmarshalType "" }}{{else}}
-			{{ .FieldName }} {{ if and .IsArray (not .UnmarshalWhole) }}[]{{ else if not .IsArray }}{{ if and .IsPointer (eq .CustomUnmarshalType "types.Number") }}*{{ end }}{{ end }}{{ .CustomUnmarshalType }} `json:"{{ .JSONName }}"`{{ end }} {{- end }}
+			{{ .FieldName }} {{ if and .IsArray (not .UnmarshalWhole) }}[]{{ else if not .IsArray }}{{ if eq .CustomUnmarshalType "types.Number" }}*{{ end }}{{ end }}{{ .CustomUnmarshalType }} `json:"{{ .JSONName }}"`{{ end }} {{- end }}
 {{ define "field-readonly-shadow" }}
 	{{- if .ReadOnly }}
 		{{ .FieldName }} *struct{} `json:"{{ .JSONName }},omitempty"`{{ end }}{{- end }}
@@ -16,6 +16,14 @@
 {{ define "field-nilasempty-assign" }}
 	{{- if .NilAsEmpty }}
 		{{ .FieldName }}: emptyIfNil(src.{{ .FieldName }}),{{ end }}{{- end }}
+{{ define "zero-rules" }}
+	{{- range $fk, $fv := .Fields }}{{ if $fv }}
+		{{- if $fv.OmitZero }}
+	src.{{ $fv.FieldName }} = nonZero(src.{{ $fv.FieldName }})
+		{{- else if $fv.SendZero }}
+	src.{{ $fv.FieldName }} = orZero(src.{{ $fv.FieldName }})
+		{{- end }}
+	{{- end }}{{ end }}{{- end }}
 {{ define "typecast" }}
 	{{- if ne .CustomUnmarshalFunc "" }}
 		dst.{{ .FieldName }}= {{ .CustomUnmarshalFunc }}(aux.{{ .FieldName }})
@@ -35,28 +43,17 @@
 		}
 	}
 			{{- else }}
-				{{- if .IsPointer }}
 	if aux.{{ .FieldName }} != nil {
-		if val, err := aux.{{ .FieldName }}.Int64(); err == nil {
+		{{- if eq .FieldType "string" }}
+		dst.{{ .FieldName }} = new(aux.{{ .FieldName }}.String())
+		{{- else }}
+		if val, err := aux.{{ .FieldName }}.{{ if eq .FieldType "float64" }}Float64{{ else }}Int64{{ end }}(); err == nil {
 			dst.{{ .FieldName }} = &val
 		} else if string(*aux.{{ .FieldName }}) == "" {
-			var zero int64
-			dst.{{ .FieldName }} = &zero
+			dst.{{ .FieldName }} = new({{ .FieldType }})
 		}
-	}
-				{{- else }}
-		{{- if eq .FieldType "string" }}
-	dst.{{ .FieldName }} = aux.{{ .FieldName }}.String()
-		{{- else if eq .FieldType "float64" }}
-	if val, err := aux.{{ .FieldName }}.Float64(); err == nil {
-		dst.{{ .FieldName }} = val
-	}
-		{{- else }}
-	if val, err := aux.{{ .FieldName }}.Int64(); err == nil {
-		dst.{{ .FieldName }} = val
-	}
 		{{- end }}
-				{{- end }}
+	}
 			{{- end }}
 		{{- else }}
 			{{- if .IsArray }}
@@ -104,6 +101,15 @@ type {{ $.CleanStructName }} struct {
 	{{ else }}{{- if not (or (eq $fv.FieldName "ID") (eq $fv.FieldName "SiteID") (eq $fv.FieldName "Hidden") (eq $fv.FieldName "HiddenID") (eq $fv.FieldName "NoDelete") (eq $fv.FieldName "NoEdit") (eq $fv.FieldName "Key")) }}{{- template "field" $fv }}{{ end }}{{ end }}{{ end }}
 }
 
+{{ if $v.HasZeroRules }}
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src {{ $.CleanStructName }}) MarshalJSON() ([]byte, error) {
+	type Alias {{ $.CleanStructName }}
+	{{- template "zero-rules" $v }}
+	return json.Marshal((*Alias)(&src))
+}
+{{ end }}
 func (dst *{{ $.CleanStructName }}) UnmarshalJSON(b []byte) error {
 	type Alias {{ $.CleanStructName }}
 	aux := &struct {
@@ -136,19 +142,30 @@ type {{ $k }} struct {
 	{{ else }}{{- template "field" $fv }}{{ end }}{{ end }}
 }
 
-{{ if or $v.HasReadOnly $v.HasNilAsEmpty }}
+{{ if or $v.HasReadOnly $v.HasNilAsEmpty $v.HasZeroRules }}
 // MarshalJSON fixes up the write shape of this type.
+{{- if $v.HasReadOnly }}
 //
 // Read-only fields are dropped: the controller reports them and rejects them
 // on a write, so without this an update after a read fails on the
 // server-assigned fields the read filled in.
+{{- end }}
+{{- if $v.HasNilAsEmpty }}
 //
 // Slices marked nil-as-empty are sent as [] rather than null. They serialize
 // unconditionally by design -- an empty list has to reach the wire to clear
 // the value -- but a caller that never touched the field holds nil, and the
 // controller rejects null where it expects an array.
+{{- end }}
+{{- if $v.HasZeroRules }}
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+{{- end }}
 func (src {{ $k }}) MarshalJSON() ([]byte, error) {
 	type Alias {{ $k }}
+	{{- template "zero-rules" $v }}
+	{{- if or $v.HasReadOnly $v.HasNilAsEmpty }}
 	return json.Marshal(&struct {
 		{{- range $fk, $fv := $v.Fields }}{{ if not $fv }}{{ else }}{{- template "field-readonly-shadow" $fv }}{{ end }}{{ end }}
 		{{- range $fk, $fv := $v.Fields }}{{ if not $fv }}{{ else }}{{- template "field-nilasempty-shadow" $fv }}{{ end }}{{ end }}
@@ -157,6 +174,9 @@ func (src {{ $k }}) MarshalJSON() ([]byte, error) {
 		{{- range $fk, $fv := $v.Fields }}{{ if not $fv }}{{ else }}{{- template "field-nilasempty-assign" $fv }}{{ end }}{{ end }}
 		Alias: (*Alias)(&src),
 	})
+	{{- else }}
+	return json.Marshal((*Alias)(&src))
+	{{- end }}
 }
 {{ end }}
 {{- if $v.HasReadOnly }}

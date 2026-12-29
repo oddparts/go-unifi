@@ -58,7 +58,7 @@ var networkEncoderJustifiedNonZero = map[string]map[string]string{
 func TestNetworkEncoderInventsNothing(t *testing.T) {
 	for _, purpose := range NetworkPurposes {
 		t.Run(purpose, func(t *testing.T) {
-			data, err := json.Marshal(&Network{Purpose: purpose})
+			data, err := json.Marshal(&Network{Purpose: new(purpose)})
 			if err != nil {
 				t.Fatalf("marshal %s: %v", purpose, err)
 			}

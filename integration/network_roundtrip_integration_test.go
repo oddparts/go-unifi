@@ -331,7 +331,7 @@ func roundTripSeeds() []roundTripSeed {
 				"igmp_fastleave": true, "igmp_flood_unknown_multicast": true,
 				"igmp_supression": true, "igmp_groupmembership": 260,
 				"igmp_maxresponse": 10, "igmp_mcrtrexpiretime": 300,
-				"igmp_querier_switches": []NetworkIGMPQuerierSwitches{{QuerierAddress: "10.0.0.254"}},
+				"igmp_querier_switches": []NetworkIGMPQuerierSwitches{{QuerierAddress: new("10.0.0.254")}},
 				// firewall_zone_id is deliberately absent: it converts the
 				// network. See rt-guest-zoned below.
 			},

@@ -18,7 +18,7 @@ import (
 func TestMarshalNetworkUnknownPurpose(t *testing.T) {
 	network := &Network{
 		ID:      "507f1f77bcf86cd799439016",
-		Purpose: "unknown-purpose",
+		Purpose: new("unknown-purpose"),
 		Enabled: true,
 	}
 
@@ -39,7 +39,7 @@ func TestMarshalNetworkDHCPRangeDerivedOnlyOnCreate(t *testing.T) {
 		t.Run(purpose, func(t *testing.T) {
 			// Create: no _id, no range set. The derived defaults go out.
 			got := marshalKeys(t, &Network{
-				Purpose:  purpose,
+				Purpose:  new(purpose),
 				Enabled:  true,
 				IPSubnet: strPtr("192.168.1.0/24"),
 			})
@@ -51,7 +51,7 @@ func TestMarshalNetworkDHCPRangeDerivedOnlyOnCreate(t *testing.T) {
 			// Update: _id set, no range set. No range may be invented.
 			got = marshalKeys(t, &Network{
 				ID:       "507f1f77bcf86cd799439011",
-				Purpose:  purpose,
+				Purpose:  new(purpose),
 				Enabled:  true,
 				IPSubnet: strPtr("192.168.1.0/24"),
 			})
@@ -64,7 +64,7 @@ func TestMarshalNetworkDHCPRangeDerivedOnlyOnCreate(t *testing.T) {
 			// Update with an explicit range: the caller's values go out.
 			got = marshalKeys(t, &Network{
 				ID:         "507f1f77bcf86cd799439011",
-				Purpose:    purpose,
+				Purpose:    new(purpose),
 				Enabled:    true,
 				IPSubnet:   strPtr("192.168.1.0/24"),
 				DHCPDStart: strPtr("192.168.1.100"),
@@ -93,16 +93,36 @@ func TestMarshalNetworkVLANEnabledInference(t *testing.T) {
 		n    *Network
 		want bool
 	}{
-		{"vlan-only id without flag", &Network{Purpose: PurposeVLANOnly, VLAN: &vlan}, true},
-		{"vlan-only id with flag", &Network{Purpose: PurposeVLANOnly, VLAN: &vlan, VLANEnabled: true}, true},
-		{"vlan-only no id", &Network{Purpose: PurposeVLANOnly}, false},
-		{"vlan-only id zero", &Network{Purpose: PurposeVLANOnly, VLAN: &zero}, false},
-		{"corporate id without flag", &Network{Purpose: PurposeCorporate, VLAN: &vlan}, false},
+		{"vlan-only id without flag", &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan}, true},
+		{"vlan-only id with flag", &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan, VLANEnabled: new(true)}, true},
+		{"vlan-only no id", &Network{Purpose: new(PurposeVLANOnly)}, false},
+		{"vlan-only id zero", &Network{Purpose: new(PurposeVLANOnly), VLAN: &zero}, false},
+		{"corporate id without flag", &Network{Purpose: new(PurposeCorporate), VLAN: &vlan}, false},
 	}
 	for _, tc := range cases {
 		if got := marshalKeys(t, tc.n)["vlan_enabled"]; got != tc.want {
 			t.Errorf("%s: vlan_enabled = %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+// A network stored without internet_access_enabled has access. Writing it back
+// must not send false for the missing value.
+func TestNetworkUpdateLeavesUnreportedInternetAccessAlone(t *testing.T) {
+	var n Network
+	if err := json.Unmarshal([]byte(`{"_id":"n1","purpose":"corporate"}`), &n); err != nil {
+		t.Fatal(err)
+	}
+	if got, present := marshalKeys(t, &n)["internet_access_enabled"]; present {
+		t.Errorf("an update sends internet_access_enabled = %v", got)
+	}
+	n.InternetAccessEnabled = new(false)
+	if got := marshalKeys(t, &n)["internet_access_enabled"]; got != false {
+		t.Errorf("an update that turns access off sends %v", got)
+	}
+	n = Network{Purpose: new(PurposeCorporate)}
+	if got := marshalKeys(t, &n)["internet_access_enabled"]; got != false {
+		t.Errorf("a create sends %v for an unset flag, want false", got)
 	}
 }
 
@@ -123,7 +143,7 @@ func TestMarshalNetworkWANIPv6Enabled(t *testing.T) {
 		{"dhcpv6", strPtr("dhcpv6"), true},
 	}
 	for _, tc := range cases {
-		got := marshalKeys(t, &Network{Purpose: PurposeWAN, WANTypeV6: tc.v6})["ipv6_enabled"]
+		got := marshalKeys(t, &Network{Purpose: new(PurposeWAN), WANTypeV6: tc.v6})["ipv6_enabled"]
 		if got != tc.want {
 			t.Errorf("wan_type_v6 %s: ipv6_enabled = %v, want %v", tc.name, got, tc.want)
 		}
@@ -139,7 +159,7 @@ func TestMarshalNetworkWANIPv6Enabled(t *testing.T) {
 func TestNetworkAlwaysArraysReachTheWire(t *testing.T) {
 	covered := map[string]bool{}
 	for _, purpose := range NetworkPurposes {
-		emitted := marshalKeys(t, &Network{Purpose: purpose})
+		emitted := marshalKeys(t, &Network{Purpose: new(purpose)})
 		for wire := range networkAlwaysArrays {
 			if !slices.Contains(networkPurposeFields[purpose], wire) {
 				continue

@@ -15,7 +15,6 @@ func TestNetworkDHCPDEnabledTolerantUnmarshal(t *testing.T) {
 		`{"dhcpd_enabled": "true"}`:  true,
 		`{"dhcpd_enabled": "false"}`: false,
 		`{"dhcpd_enabled": ""}`:      false,
-		`{}`:                         false,
 	}
 	for body, want := range cases {
 		var n Network
@@ -23,7 +22,7 @@ func TestNetworkDHCPDEnabledTolerantUnmarshal(t *testing.T) {
 			t.Errorf("Unmarshal(%s) error: %v", body, err)
 			continue
 		}
-		if n.DHCPDEnabled != want {
+		if n.DHCPDEnabled == nil || *n.DHCPDEnabled != want {
 			t.Errorf("Unmarshal(%s): DHCPDEnabled = %v, want %v", body, n.DHCPDEnabled, want)
 		}
 	}

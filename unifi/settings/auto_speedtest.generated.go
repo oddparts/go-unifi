@@ -13,10 +13,20 @@ import (
 type AutoSpeedtest struct {
 	BaseSetting
 
-	CronExpr      string   `json:"cron_expr,omitempty"`
-	Enabled       bool     `json:"enabled"`
-	SpeedTestMode string   `json:"speed_test_mode,omitempty"` // ALL|CUSTOM
+	CronExpr      *string  `json:"cron_expr,omitempty"`
+	Enabled       *bool    `json:"enabled"`
+	SpeedTestMode *string  `json:"speed_test_mode,omitempty"` // ALL|CUSTOM
 	WANList       []string `json:"wan_list,omitempty"`        // WAN[2-9]?
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src AutoSpeedtest) MarshalJSON() ([]byte, error) {
+	type Alias AutoSpeedtest
+	src.CronExpr = nonZero(src.CronExpr)
+	src.Enabled = orZero(src.Enabled)
+	src.SpeedTestMode = nonZero(src.SpeedTestMode)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *AutoSpeedtest) UnmarshalJSON(b []byte) error {

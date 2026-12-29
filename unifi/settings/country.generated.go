@@ -39,8 +39,7 @@ func (dst *Country) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Code.Int64(); err == nil {
 			dst.Code = &val
 		} else if string(*aux.Code) == "" {
-			var zero int64
-			dst.Code = &zero
+			dst.Code = new(int64)
 		}
 	}
 

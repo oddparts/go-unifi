@@ -13,15 +13,30 @@ import (
 type SuperSmtp struct {
 	BaseSetting
 
-	Enabled   bool   `json:"enabled"`
-	Host      string `json:"host,omitempty"`
-	Password  string `json:"x_password,omitempty"`
-	Port      *int64 `json:"port,omitempty"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]|^$
-	Sender    string `json:"sender,omitempty"`
-	UseAuth   bool   `json:"use_auth"`
-	UseSender bool   `json:"use_sender"`
-	UseSsl    bool   `json:"use_ssl"`
-	Username  string `json:"username,omitempty"`
+	Enabled   *bool   `json:"enabled"`
+	Host      *string `json:"host,omitempty"`
+	Password  *string `json:"x_password,omitempty"`
+	Port      *int64  `json:"port,omitempty"` // [1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]|^$
+	Sender    *string `json:"sender,omitempty"`
+	UseAuth   *bool   `json:"use_auth"`
+	UseSender *bool   `json:"use_sender"`
+	UseSsl    *bool   `json:"use_ssl"`
+	Username  *string `json:"username,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperSmtp) MarshalJSON() ([]byte, error) {
+	type Alias SuperSmtp
+	src.Enabled = orZero(src.Enabled)
+	src.Host = nonZero(src.Host)
+	src.Password = nonZero(src.Password)
+	src.Sender = nonZero(src.Sender)
+	src.UseAuth = orZero(src.UseAuth)
+	src.UseSender = orZero(src.UseSender)
+	src.UseSsl = orZero(src.UseSsl)
+	src.Username = nonZero(src.Username)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperSmtp) UnmarshalJSON(b []byte) error {
@@ -47,8 +62,7 @@ func (dst *SuperSmtp) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Port.Int64(); err == nil {
 			dst.Port = &val
 		} else if string(*aux.Port) == "" {
-			var zero int64
-			dst.Port = &zero
+			dst.Port = new(int64)
 		}
 	}
 

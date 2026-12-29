@@ -19,11 +19,24 @@ type Dashboard struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	ControllerVersion string             `json:"controller_version,omitempty"`
-	Desc              string             `json:"desc,omitempty"`
-	IsPublic          bool               `json:"is_public"`
+	ControllerVersion *string            `json:"controller_version,omitempty"`
+	Desc              *string            `json:"desc,omitempty"`
+	IsPublic          *bool              `json:"is_public"`
 	Modules           []DashboardModules `json:"modules,omitempty"`
-	Name              string             `json:"name,omitempty"`
+	Name              *string            `json:"name,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Dashboard) MarshalJSON() ([]byte, error) {
+	type Alias Dashboard
+	src.ControllerVersion = nonZero(src.ControllerVersion)
+	src.Desc = nonZero(src.Desc)
+	src.IsPublic = orZero(src.IsPublic)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Dashboard) UnmarshalJSON(b []byte) error {
@@ -43,10 +56,23 @@ func (dst *Dashboard) UnmarshalJSON(b []byte) error {
 }
 
 type DashboardModules struct {
-	Config       string `json:"config,omitempty"`
-	ID           string `json:"id,omitempty"`
-	ModuleID     string `json:"module_id,omitempty"`
-	Restrictions string `json:"restrictions,omitempty"`
+	Config       *string `json:"config,omitempty"`
+	ID           *string `json:"id,omitempty"`
+	ModuleID     *string `json:"module_id,omitempty"`
+	Restrictions *string `json:"restrictions,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DashboardModules) MarshalJSON() ([]byte, error) {
+	type Alias DashboardModules
+	src.Config = nonZero(src.Config)
+	src.ID = nonZero(src.ID)
+	src.ModuleID = nonZero(src.ModuleID)
+	src.Restrictions = nonZero(src.Restrictions)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DashboardModules) UnmarshalJSON(b []byte) error {

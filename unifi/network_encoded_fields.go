@@ -68,7 +68,7 @@ func encodedFieldsFor(purpose string) []string {
 	// leave here. Which keys are emitted is unaffected.
 	subnet := "10.0.0.0/24"
 	n.IPSubnet = &subnet
-	n.Purpose = purpose
+	n.Purpose = &purpose
 
 	raw, err := json.Marshal(&n)
 	if err != nil {

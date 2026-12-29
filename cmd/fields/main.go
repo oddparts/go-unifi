@@ -177,6 +177,13 @@ type FieldInfo struct {
 	// How a Network field is sent; see fieldOverride.
 	Clearable, DropEmpty, AlwaysArray bool
 	CreateDefault                     bool
+	// KeepValue leaves a scalar a plain value, which cannot say that the
+	// controller did not report it.
+	KeepValue bool
+	// OmitZero leaves an explicit zero out of a whole-object write.
+	OmitZero bool
+	// SendZero sends the zero value for an unset pointer.
+	SendZero bool
 }
 
 // HasReadOnly reports whether any of the type's fields is read-only, i.e.
@@ -195,6 +202,20 @@ func (f *FieldInfo) HasReadOnly() bool {
 func (f *FieldInfo) HasNilAsEmpty() bool {
 	for _, child := range f.Fields {
 		if child != nil && child.NilAsEmpty {
+			return true
+		}
+	}
+	return false
+}
+
+// HasZeroRules reports whether the generated type needs a MarshalJSON that
+// leaves out or fills in zeros. Network's is hand-written.
+func (f *FieldInfo) HasZeroRules() bool {
+	if f.FieldName == "Network" {
+		return false
+	}
+	for _, child := range f.Fields {
+		if child != nil && (child.OmitZero || child.SendZero) {
 			return true
 		}
 	}
@@ -906,18 +927,13 @@ func main() {
 		case "Network":
 			resource.FieldProcessor = func(name string, f *FieldInfo) error {
 				switch name {
-				case "InternetAccessEnabled":
-					if f.FieldType == fields.Bool {
-						f.CustomUnmarshalType = "*bool"
-						f.CustomUnmarshalFunc = "emptyBoolToTrue"
-					}
 				case "Enabled":
 					// Stored rest/networkconf documents carry no enabled key
 					// at all (measured on live 10.6.101), so decoding absence
 					// as false made every network read back as disabled --
 					// and writing that back onto a default network draws
 					// api.err.DisablingDefaultNetworkNotAllowed. An absent
-					// key means enabled, like the two fields above.
+					// key means enabled.
 					if f.FieldType == fields.Bool {
 						f.CustomUnmarshalType = "*bool"
 						f.CustomUnmarshalFunc = "emptyBoolToTrue"
@@ -929,7 +945,7 @@ func main() {
 					// terraform-provider-unifi #65.
 					if f.FieldType == fields.Bool {
 						f.CustomUnmarshalType = "*types.Bool"
-						f.CustomUnmarshalFunc = "boolValue"
+						f.CustomUnmarshalFunc = "boolPtrValue"
 					}
 				case "IPSecEspLifetime", "IPSecIkeLifetime":
 					f.FieldType = fields.Int
@@ -950,9 +966,6 @@ func main() {
 					// nil is "leave it alone" and a pointer to "" is "clear it".
 					f.OmitEmpty = true
 					f.IsPointer = true
-				case "Purpose":
-					f.OmitEmpty = false
-					f.IsPointer = false
 				}
 				if f.OmitEmpty && !f.IsArray {
 					switch f.FieldType {
@@ -1047,6 +1060,7 @@ func main() {
 		if err := resource.applyOverrides(); err != nil {
 			panic(err)
 		}
+		resource.pointToScalars()
 		if sensitive == nil {
 			sensitive = sensitiveIndex{}
 		}

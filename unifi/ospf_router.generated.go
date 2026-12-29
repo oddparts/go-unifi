@@ -21,18 +21,37 @@ type OSPFRouter struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	AnnounceDefaultRoute                  bool                   `json:"announce_default_route"`
+	AnnounceDefaultRoute                  *bool                  `json:"announce_default_route"`
 	Areas                                 []OSPFRouterAreas      `json:"areas,omitempty"`
-	DeviceMAC                             string                 `json:"device_mac,omitempty"`
-	Enabled                               bool                   `json:"enabled"`
+	DeviceMAC                             *string                `json:"device_mac,omitempty"`
+	Enabled                               *bool                  `json:"enabled"`
 	Interfaces                            []OSPFRouterInterfaces `json:"interfaces,omitempty"`
-	RedistributeBgpRoutes                 bool                   `json:"redistribute_bgp_routes"`
-	RedistributeBgpRoutesMetricType       string                 `json:"redistribute_bgp_routes_metric_type,omitempty"` // e1|e2
-	RedistributeConnectedRoutes           bool                   `json:"redistribute_connected_routes"`
-	RedistributeConnectedRoutesMetricType string                 `json:"redistribute_connected_routes_metric_type,omitempty"` // e1|e2
-	RedistributeStaticRoutes              bool                   `json:"redistribute_static_routes"`
-	RedistributeStaticRoutesMetricType    string                 `json:"redistribute_static_routes_metric_type,omitempty"` // e1|e2
-	RouterID                              string                 `json:"router_id"`
+	RedistributeBgpRoutes                 *bool                  `json:"redistribute_bgp_routes"`
+	RedistributeBgpRoutesMetricType       *string                `json:"redistribute_bgp_routes_metric_type,omitempty"` // e1|e2
+	RedistributeConnectedRoutes           *bool                  `json:"redistribute_connected_routes"`
+	RedistributeConnectedRoutesMetricType *string                `json:"redistribute_connected_routes_metric_type,omitempty"` // e1|e2
+	RedistributeStaticRoutes              *bool                  `json:"redistribute_static_routes"`
+	RedistributeStaticRoutesMetricType    *string                `json:"redistribute_static_routes_metric_type,omitempty"` // e1|e2
+	RouterID                              *string                `json:"router_id"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src OSPFRouter) MarshalJSON() ([]byte, error) {
+	type Alias OSPFRouter
+	src.AnnounceDefaultRoute = orZero(src.AnnounceDefaultRoute)
+	src.DeviceMAC = nonZero(src.DeviceMAC)
+	src.Enabled = orZero(src.Enabled)
+	src.RedistributeBgpRoutes = orZero(src.RedistributeBgpRoutes)
+	src.RedistributeBgpRoutesMetricType = nonZero(src.RedistributeBgpRoutesMetricType)
+	src.RedistributeConnectedRoutes = orZero(src.RedistributeConnectedRoutes)
+	src.RedistributeConnectedRoutesMetricType = nonZero(src.RedistributeConnectedRoutesMetricType)
+	src.RedistributeStaticRoutes = orZero(src.RedistributeStaticRoutes)
+	src.RedistributeStaticRoutesMetricType = nonZero(src.RedistributeStaticRoutesMetricType)
+	src.RouterID = orZero(src.RouterID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *OSPFRouter) UnmarshalJSON(b []byte) error {
@@ -52,10 +71,22 @@ func (dst *OSPFRouter) UnmarshalJSON(b []byte) error {
 }
 
 type OSPFRouterAreas struct {
-	AreaID     string   `json:"area_id,omitempty"`
-	AreaType   string   `json:"area_type,omitempty"` // normal|nssa|stub
-	Name       string   `json:"name,omitempty"`
+	AreaID     *string  `json:"area_id,omitempty"`
+	AreaType   *string  `json:"area_type,omitempty"` // normal|nssa|stub
+	Name       *string  `json:"name,omitempty"`
 	NetworkIDs []string `json:"network_ids,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src OSPFRouterAreas) MarshalJSON() ([]byte, error) {
+	type Alias OSPFRouterAreas
+	src.AreaID = nonZero(src.AreaID)
+	src.AreaType = nonZero(src.AreaType)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *OSPFRouterAreas) UnmarshalJSON(b []byte) error {
@@ -75,15 +106,28 @@ func (dst *OSPFRouterAreas) UnmarshalJSON(b []byte) error {
 }
 
 type OSPFRouterInterfaces struct {
-	AuthenticationType         string                            `json:"authentication_type,omitempty"`
+	AuthenticationType         *string                           `json:"authentication_type,omitempty"`
 	Cost                       *int64                            `json:"cost,omitempty"`
 	DeadInterval               *int64                            `json:"dead_interval,omitempty"`
 	HelloInterval              *int64                            `json:"hello_interval,omitempty"`
 	Md5AuthenticationKeys      []OSPFRouterMd5AuthenticationKeys `json:"md5_authentication_keys,omitempty"`
-	NetworkID                  string                            `json:"network_id,omitempty"`
-	PassiveInterface           bool                              `json:"passive_interface"`
-	PlainTextAuthenticationKey string                            `json:"plain_text_authentication_key,omitempty"`
+	NetworkID                  *string                           `json:"network_id,omitempty"`
+	PassiveInterface           *bool                             `json:"passive_interface"`
+	PlainTextAuthenticationKey *string                           `json:"plain_text_authentication_key,omitempty"`
 	Priority                   *int64                            `json:"priority,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src OSPFRouterInterfaces) MarshalJSON() ([]byte, error) {
+	type Alias OSPFRouterInterfaces
+	src.AuthenticationType = nonZero(src.AuthenticationType)
+	src.NetworkID = nonZero(src.NetworkID)
+	src.PassiveInterface = orZero(src.PassiveInterface)
+	src.PlainTextAuthenticationKey = nonZero(src.PlainTextAuthenticationKey)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *OSPFRouterInterfaces) UnmarshalJSON(b []byte) error {
@@ -107,32 +151,28 @@ func (dst *OSPFRouterInterfaces) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Cost.Int64(); err == nil {
 			dst.Cost = &val
 		} else if string(*aux.Cost) == "" {
-			var zero int64
-			dst.Cost = &zero
+			dst.Cost = new(int64)
 		}
 	}
 	if aux.DeadInterval != nil {
 		if val, err := aux.DeadInterval.Int64(); err == nil {
 			dst.DeadInterval = &val
 		} else if string(*aux.DeadInterval) == "" {
-			var zero int64
-			dst.DeadInterval = &zero
+			dst.DeadInterval = new(int64)
 		}
 	}
 	if aux.HelloInterval != nil {
 		if val, err := aux.HelloInterval.Int64(); err == nil {
 			dst.HelloInterval = &val
 		} else if string(*aux.HelloInterval) == "" {
-			var zero int64
-			dst.HelloInterval = &zero
+			dst.HelloInterval = new(int64)
 		}
 	}
 	if aux.Priority != nil {
 		if val, err := aux.Priority.Int64(); err == nil {
 			dst.Priority = &val
 		} else if string(*aux.Priority) == "" {
-			var zero int64
-			dst.Priority = &zero
+			dst.Priority = new(int64)
 		}
 	}
 
@@ -140,8 +180,18 @@ func (dst *OSPFRouterInterfaces) UnmarshalJSON(b []byte) error {
 }
 
 type OSPFRouterMd5AuthenticationKeys struct {
-	ID  *int64 `json:"id,omitempty"`
-	Key string `json:"key,omitempty"`
+	ID  *int64  `json:"id,omitempty"`
+	Key *string `json:"key,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src OSPFRouterMd5AuthenticationKeys) MarshalJSON() ([]byte, error) {
+	type Alias OSPFRouterMd5AuthenticationKeys
+	src.Key = nonZero(src.Key)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *OSPFRouterMd5AuthenticationKeys) UnmarshalJSON(b []byte) error {
@@ -162,8 +212,7 @@ func (dst *OSPFRouterMd5AuthenticationKeys) UnmarshalJSON(b []byte) error {
 		if val, err := aux.ID.Int64(); err == nil {
 			dst.ID = &val
 		} else if string(*aux.ID) == "" {
-			var zero int64
-			dst.ID = &zero
+			dst.ID = new(int64)
 		}
 	}
 

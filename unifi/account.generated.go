@@ -22,15 +22,30 @@ type Account struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	FilterIDs        []string `json:"filter_ids,omitempty"`
-	IP               string   `json:"ip,omitempty"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
-	Name             string   `json:"name,omitempty"` // ^[^"' ]+$
-	NetworkID        string   `json:"networkconf_id,omitempty"`
-	Password         string   `json:"x_password,omitempty"`
-	TunnelConfigType string   `json:"tunnel_config_type,omitempty"` // vpn|802.1x|custom
+	IP               *string  `json:"ip,omitempty"`   // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^$
+	Name             *string  `json:"name,omitempty"` // ^[^"' ]+$
+	NetworkID        *string  `json:"networkconf_id,omitempty"`
+	Password         *string  `json:"x_password,omitempty"`
+	TunnelConfigType *string  `json:"tunnel_config_type,omitempty"` // vpn|802.1x|custom
 	TunnelMediumType *int64   `json:"tunnel_medium_type,omitempty"` // [1-9]|1[0-5]|^$
 	TunnelType       *int64   `json:"tunnel_type,omitempty"`        // [1-9]|1[0-3]|^$
-	UlpUserID        string   `json:"ulp_user_id,omitempty"`
+	UlpUserID        *string  `json:"ulp_user_id,omitempty"`
 	VLAN             *int64   `json:"vlan,omitempty"` // [2-9]|[1-9][0-9]{1,2}|[1-3][0-9]{3}|400[0-9]|^$
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Account) MarshalJSON() ([]byte, error) {
+	type Alias Account
+	src.IP = nonZero(src.IP)
+	src.Name = nonZero(src.Name)
+	src.NetworkID = nonZero(src.NetworkID)
+	src.Password = nonZero(src.Password)
+	src.TunnelConfigType = nonZero(src.TunnelConfigType)
+	src.UlpUserID = nonZero(src.UlpUserID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Account) UnmarshalJSON(b []byte) error {
@@ -53,24 +68,21 @@ func (dst *Account) UnmarshalJSON(b []byte) error {
 		if val, err := aux.TunnelMediumType.Int64(); err == nil {
 			dst.TunnelMediumType = &val
 		} else if string(*aux.TunnelMediumType) == "" {
-			var zero int64
-			dst.TunnelMediumType = &zero
+			dst.TunnelMediumType = new(int64)
 		}
 	}
 	if aux.TunnelType != nil {
 		if val, err := aux.TunnelType.Int64(); err == nil {
 			dst.TunnelType = &val
 		} else if string(*aux.TunnelType) == "" {
-			var zero int64
-			dst.TunnelType = &zero
+			dst.TunnelType = new(int64)
 		}
 	}
 	if aux.VLAN != nil {
 		if val, err := aux.VLAN.Int64(); err == nil {
 			dst.VLAN = &val
 		} else if string(*aux.VLAN) == "" {
-			var zero int64
-			dst.VLAN = &zero
+			dst.VLAN = new(int64)
 		}
 	}
 

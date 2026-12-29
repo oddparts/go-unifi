@@ -23,12 +23,12 @@ func TestIntegrationQOSRuleRoundTrip(t *testing.T) {
 	create := func(name string) *QOSRule {
 		t.Helper()
 		rule, err := api.CreateQOSRule(ctx, c.Site, &QOSRule{
-			Name: name, Enabled: true, Objective: "LIMIT", WANOrVPNNetwork: wan,
+			Name: new(name), Enabled: new(true), Objective: new("LIMIT"), WANOrVPNNetwork: new(wan),
 			DownloadLimitKbps: new(int64(10000)), UploadLimitKbps: new(int64(5000)),
-			DownloadBurst: "OFF", UploadBurst: "OFF",
-			Schedule:    &QOSRuleSchedule{Mode: "ALWAYS"},
-			Source:      &QOSRuleSource{MatchingTarget: "ANY"},
-			Destination: &QOSRuleDestination{MatchingTarget: "ANY", PortMatchingType: "ANY"},
+			DownloadBurst: new("OFF"), UploadBurst: new("OFF"),
+			Schedule:    &QOSRuleSchedule{Mode: new("ALWAYS")},
+			Source:      &QOSRuleSource{MatchingTarget: new("ANY")},
+			Destination: &QOSRuleDestination{MatchingTarget: new("ANY"), PortMatchingType: new("ANY")},
 		})
 		if err != nil {
 			t.Fatalf("create %s: %v", name, err)
@@ -45,8 +45,8 @@ func TestIntegrationQOSRuleRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.DownloadLimitKbps == nil || *got.DownloadLimitKbps != 20000 || got.Name != "probe-qos-1" ||
-		got.Objective != "LIMIT" || got.Destination == nil || got.Destination.PortMatchingType != "ANY" {
+	if got.DownloadLimitKbps == nil || *got.DownloadLimitKbps != 20000 || valueOf(got.Name) != "probe-qos-1" ||
+		valueOf(got.Objective) != "LIMIT" || got.Destination == nil || valueOf(got.Destination.PortMatchingType) != "ANY" {
 		t.Errorf("after the patch: %+v", got)
 	}
 

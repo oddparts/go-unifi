@@ -48,8 +48,8 @@ func TestGetClientByMACIgnoresFormatting(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetClientByMAC(%q): %v", arg, err)
 			}
-			if got.MAC != stored {
-				t.Errorf("MAC = %q, want %q", got.MAC, stored)
+			if *got.MAC != stored {
+				t.Errorf("MAC = %q, want %q", *got.MAC, stored)
 			}
 		})
 	}

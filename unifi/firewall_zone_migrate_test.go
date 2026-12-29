@@ -91,7 +91,7 @@ func TestMigrateZoneBasedFirewall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateZoneBasedFirewall: %v", err)
 	}
-	if len(zones) != 2 || zones[0].ZoneKey != "internal" {
+	if len(zones) != 2 || *zones[0].ZoneKey != "internal" {
 		t.Errorf("zones = %+v, want the two the controller listed", zones)
 	}
 	// The controller has been measured accepting a JSON null, not an empty

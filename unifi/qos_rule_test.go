@@ -13,14 +13,14 @@ func TestQOSRule(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 	ctx := t.Context()
 
-	if _, err := c.CreateQOSRule(ctx, "default", &QOSRule{Name: "new", Objective: "LIMIT"}); err != nil {
+	if _, err := c.CreateQOSRule(ctx, "default", &QOSRule{Name: new("new"), Objective: new("LIMIT")}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	got, err := c.GetQOSRule(ctx, "default", "q1")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.Name != "voip" || got.Destination.AppIDs[0] != 5 {
+	if *got.Name != "voip" || got.Destination.AppIDs[0] != 5 {
 		t.Errorf("read %+v", got)
 	}
 	patch := &QOSRulePatch{Destination: Set(QOSRuleDestinationPatch{AppIDs: SetSlice([]int64{7})})}

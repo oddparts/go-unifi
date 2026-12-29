@@ -9,14 +9,30 @@ func emptyBoolToTrue(b *bool) bool {
 	return *b
 }
 
-// boolValue resolves a tolerant *types.Bool (which accepts both native and
-// string-encoded JSON booleans) into a plain bool, defaulting to false when the
-// field is absent.
-func boolValue(b *types.Bool) bool {
-	if b == nil {
-		return false
+// value reads an optional field, the zero value when it is unset.
+func value[T any](v *T) T {
+	if v == nil {
+		var zero T
+		return zero
 	}
-	return b.Bool()
+	return *v
+}
+
+// nonZero drops a pointer to a zero value, so omitempty leaves it out.
+func nonZero[T comparable](v *T) *T {
+	var zero T
+	if v != nil && *v == zero {
+		return nil
+	}
+	return v
+}
+
+// orZero is a pointer to the zero value for an unset field.
+func orZero[T any](v *T) *T {
+	if v == nil {
+		return new(T)
+	}
+	return v
 }
 
 // boolPtrValue resolves a tolerant *types.Bool into a *bool, preserving the

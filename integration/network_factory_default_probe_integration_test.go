@@ -133,9 +133,9 @@ func TestIntegrationNetworkZeroValueReachesTheFactoryDefault(t *testing.T) {
 	vlan := int64(150)
 	created, err := client.CreateNetwork(ctx, site, &Network{
 		Name:        &name,
-		Purpose:     PurposeCorporate,
+		Purpose:     new(PurposeCorporate),
 		Enabled:     true,
-		VLANEnabled: true,
+		VLANEnabled: new(true),
 		VLAN:        &vlan,
 		// Every DHCP field, NetworkGroup, DomainName, etc. is left at its Go
 		// zero value on purpose -- this is the whole point of the probe.

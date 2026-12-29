@@ -13,12 +13,25 @@ import (
 type SuperSdn struct {
 	BaseSetting
 
-	AuthToken       string `json:"auth_token,omitempty"`
-	DeviceID        string `json:"device_id,omitempty"`
-	Enabled         bool   `json:"enabled"`
-	Migrated        bool   `json:"migrated"`
-	SsoLoginEnabled string `json:"sso_login_enabled,omitempty"`
-	UbicUuid        string `json:"ubic_uuid,omitempty"`
+	AuthToken       *string `json:"auth_token,omitempty"`
+	DeviceID        *string `json:"device_id,omitempty"`
+	Enabled         *bool   `json:"enabled"`
+	Migrated        *bool   `json:"migrated"`
+	SsoLoginEnabled *string `json:"sso_login_enabled,omitempty"`
+	UbicUuid        *string `json:"ubic_uuid,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperSdn) MarshalJSON() ([]byte, error) {
+	type Alias SuperSdn
+	src.AuthToken = nonZero(src.AuthToken)
+	src.DeviceID = nonZero(src.DeviceID)
+	src.Enabled = orZero(src.Enabled)
+	src.Migrated = orZero(src.Migrated)
+	src.SsoLoginEnabled = nonZero(src.SsoLoginEnabled)
+	src.UbicUuid = nonZero(src.UbicUuid)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperSdn) UnmarshalJSON(b []byte) error {

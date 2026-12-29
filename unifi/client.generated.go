@@ -21,27 +21,51 @@ type Client struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	DisplayName string `json:"display_name,omitempty"`
+	DisplayName *string `json:"display_name,omitempty"`
 
-	Blocked        *bool  `json:"blocked,omitempty"`
-	FixedApEnabled bool   `json:"fixed_ap_enabled"`
-	FixedApMAC     string `json:"fixed_ap_mac,omitempty"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
-	FixedIP        string `json:"fixed_ip,omitempty"`
-	Hostname       string `json:"hostname,omitempty"`
+	Blocked        *bool   `json:"blocked,omitempty"`
+	FixedApEnabled *bool   `json:"fixed_ap_enabled"`
+	FixedApMAC     *string `json:"fixed_ap_mac,omitempty"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	FixedIP        *string `json:"fixed_ip,omitempty"`
+	Hostname       *string `json:"hostname,omitempty"`
 	// The client's most recent IP, reported by the controller on /rest/user. Read-only: the controller publishes no schema for it, so it carries no validation.
-	LastIP                        string   `json:"last_ip,omitempty"`
+	LastIP                        *string  `json:"last_ip,omitempty"`
 	LastSeen                      *int64   `json:"last_seen,omitempty"`
-	LocalDNSRecord                string   `json:"local_dns_record,omitempty"`
-	LocalDNSRecordEnabled         bool     `json:"local_dns_record_enabled"`
-	MAC                           string   `json:"mac"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
-	Name                          string   `json:"name,omitempty"`
-	NetworkID                     string   `json:"network_id,omitempty"`
+	LocalDNSRecord                *string  `json:"local_dns_record,omitempty"`
+	LocalDNSRecordEnabled         *bool    `json:"local_dns_record_enabled"`
+	MAC                           *string  `json:"mac"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$
+	Name                          *string  `json:"name,omitempty"`
+	NetworkID                     *string  `json:"network_id,omitempty"`
 	NetworkMembersGroupIDs        []string `json:"network_members_group_ids,omitempty"`
-	Note                          string   `json:"note,omitempty"`
-	UseFixedIP                    bool     `json:"use_fixedip"`
-	UserGroupID                   string   `json:"usergroup_id,omitempty"`
+	Note                          *string  `json:"note,omitempty"`
+	UseFixedIP                    *bool    `json:"use_fixedip"`
+	UserGroupID                   *string  `json:"usergroup_id,omitempty"`
 	VirtualNetworkOverrideEnabled *bool    `json:"virtual_network_override_enabled,omitempty"`
-	VirtualNetworkOverrideID      string   `json:"virtual_network_override_id,omitempty"`
+	VirtualNetworkOverrideID      *string  `json:"virtual_network_override_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Client) MarshalJSON() ([]byte, error) {
+	type Alias Client
+	src.DisplayName = nonZero(src.DisplayName)
+	src.FixedApEnabled = orZero(src.FixedApEnabled)
+	src.FixedApMAC = nonZero(src.FixedApMAC)
+	src.FixedIP = nonZero(src.FixedIP)
+	src.Hostname = nonZero(src.Hostname)
+	src.LastIP = nonZero(src.LastIP)
+	src.LocalDNSRecord = nonZero(src.LocalDNSRecord)
+	src.LocalDNSRecordEnabled = orZero(src.LocalDNSRecordEnabled)
+	src.MAC = orZero(src.MAC)
+	src.Name = nonZero(src.Name)
+	src.NetworkID = nonZero(src.NetworkID)
+	src.Note = nonZero(src.Note)
+	src.UseFixedIP = orZero(src.UseFixedIP)
+	src.UserGroupID = nonZero(src.UserGroupID)
+	src.VirtualNetworkOverrideID = nonZero(src.VirtualNetworkOverrideID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Client) UnmarshalJSON(b []byte) error {

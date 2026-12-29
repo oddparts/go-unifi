@@ -129,8 +129,8 @@ func TestPatchDeviceRadios(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = c.UpdateDeviceRadioTable(t.Context(), "default", &Device{ID: "dev1"}, []DeviceRadioTable{
-		{Name: "wifi-na", Channel: "36"},
-		{Name: "wifi-ng", Channel: "6", MinRssiEnabled: true},
+		{Name: new("wifi-na"), Channel: new("36")},
+		{Name: new("wifi-ng"), Channel: new("6"), MinRssiEnabled: new(true)},
 	}, "channel", "min_rssi_enabled")
 	if err != nil || len(*seen) != 2 {
 		t.Fatalf("err=%v writes=%d", err, len(*seen))
@@ -180,7 +180,7 @@ func TestPatchDevice(t *testing.T) {
 	srv, seen := maskedUpdateServer(t, map[string]string{statDevice: storedPatchDevice}, `{"meta":{"rc":"ok"},"data":[{"_id":"dev1"}]}`)
 	c := maskedUpdateClient(t, srv)
 
-	if got, err := c.PatchDevice(t.Context(), "default", "dev1", &DevicePatch{}); err != nil || got.Name != "switch" || len(*seen) != 0 {
+	if got, err := c.PatchDevice(t.Context(), "default", "dev1", &DevicePatch{}); err != nil || *got.Name != "switch" || len(*seen) != 0 {
 		t.Fatalf("empty patch: %+v err=%v writes=%d", got, err, len(*seen))
 	}
 	var missing *NotFoundError
@@ -194,7 +194,7 @@ func TestPatchDevice(t *testing.T) {
 	if _, err := c.PatchDevice(t.Context(), "default", "dev1", &DevicePatch{Name: Set("x")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.UpdateDeviceFields(t.Context(), "default", &Device{ID: "dev1", Name: "x"}, "name"); err != nil {
+	if _, err := c.UpdateDeviceFields(t.Context(), "default", &Device{ID: "dev1", Name: new("x")}, "name"); err != nil {
 		t.Fatal(err)
 	}
 	if len(*seen) != 2 {

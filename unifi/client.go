@@ -27,7 +27,7 @@ func (c *ApiClient) GetClientByMAC(ctx context.Context, site, mac string) (*Clie
 	}
 	mac = types.NormalizeMAC(mac)
 	if i := slices.IndexFunc(resp, func(d Client) bool {
-		return types.NormalizeMAC(d.MAC) == mac
+		return types.NormalizeMAC(value(d.MAC)) == mac
 	}); i >= 0 {
 		d := resp[i]
 		return &d, nil

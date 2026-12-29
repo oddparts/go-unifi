@@ -18,8 +18,8 @@ import "testing"
 func TestDeviceDiffKeepsUntouchedPortOverrides(t *testing.T) {
 	stored := &Device{
 		ID:   "dev1",
-		MAC:  "00:11:22:33:44:55",
-		Name: "switch",
+		MAC:  new("00:11:22:33:44:55"),
+		Name: new("switch"),
 		PortOverrides: []DevicePortOverrides{
 			{PortIDX: intPtr(1)},
 			{PortIDX: intPtr(2)},
@@ -28,7 +28,7 @@ func TestDeviceDiffKeepsUntouchedPortOverrides(t *testing.T) {
 
 	// A caller renaming the device: everything else is left at its zero
 	// value, port_overrides included.
-	target := &Device{ID: "dev1", MAC: "00:11:22:33:44:55", Name: "renamed"}
+	target := &Device{ID: "dev1", MAC: new("00:11:22:33:44:55"), Name: new("renamed")}
 
 	patch, err := getDeviceDiff(stored, target)
 	if err != nil {
@@ -48,12 +48,12 @@ func TestDeviceDiffKeepsUntouchedPortOverrides(t *testing.T) {
 func TestDeviceDiffClearsExplicitlyEmptyPortOverrides(t *testing.T) {
 	stored := &Device{
 		ID:            "dev1",
-		MAC:           "00:11:22:33:44:55",
+		MAC:           new("00:11:22:33:44:55"),
 		PortOverrides: []DevicePortOverrides{{PortIDX: intPtr(1)}},
 	}
 	target := &Device{
 		ID:            "dev1",
-		MAC:           "00:11:22:33:44:55",
+		MAC:           new("00:11:22:33:44:55"),
 		PortOverrides: []DevicePortOverrides{},
 	}
 

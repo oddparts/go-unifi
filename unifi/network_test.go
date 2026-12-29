@@ -81,10 +81,8 @@ func TestNetworkUnmarshalJSON(t *testing.T) {
 		},
 	} {
 		t.Run(n, func(t *testing.T) {
-			// set some non-zero value defaults
 			expected := unifi.Network{
-				Enabled:               true,
-				InternetAccessEnabled: true,
+				Enabled: true,
 			}
 			c.expected(&expected)
 			var actual unifi.Network

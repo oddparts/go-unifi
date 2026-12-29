@@ -233,8 +233,8 @@ func (c *ApiClient) rawDevicePortOverrides(ctx context.Context, site string, d *
 	}
 
 	path := fmt.Sprintf("api/s/%s/stat/device", site)
-	if d.MAC != "" {
-		path = fmt.Sprintf("api/s/%s/stat/device/%s", site, d.MAC)
+	if mac := value(d.MAC); mac != "" {
+		path = fmt.Sprintf("api/s/%s/stat/device/%s", site, mac)
 	}
 	if err := c.do(ctx, http.MethodGet, path, nil, &respBody); err != nil {
 		return nil, err

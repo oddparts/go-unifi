@@ -26,7 +26,7 @@ func querierAddressesFromRaw(raw []json.RawMessage) []SettingIgmpSnoopingQuerier
 
 		var legacy string
 		if err := json.Unmarshal(elem, &legacy); err == nil {
-			out = append(out, SettingIgmpSnoopingQuerierAddresses{QuerierAddress: legacy})
+			out = append(out, SettingIgmpSnoopingQuerierAddresses{QuerierAddress: &legacy})
 			continue
 		}
 

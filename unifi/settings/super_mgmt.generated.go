@@ -13,47 +13,85 @@ import (
 type SuperMgmt struct {
 	BaseSetting
 
-	AnalyticsDisapprovedFor                  string   `json:"analytics_disapproved_for,omitempty"`
-	AutoUpgrade                              bool     `json:"auto_upgrade"`
-	AutobackupCronExpr                       string   `json:"autobackup_cron_expr,omitempty"`
+	AnalyticsDisapprovedFor                  *string  `json:"analytics_disapproved_for,omitempty"`
+	AutoUpgrade                              *bool    `json:"auto_upgrade"`
+	AutobackupCronExpr                       *string  `json:"autobackup_cron_expr,omitempty"`
 	AutobackupDays                           *int64   `json:"autobackup_days,omitempty"`
-	AutobackupEnabled                        bool     `json:"autobackup_enabled"`
-	AutobackupLocalPath                      string   `json:"autobackup_local_path,omitempty"`
+	AutobackupEnabled                        *bool    `json:"autobackup_enabled"`
+	AutobackupLocalPath                      *string  `json:"autobackup_local_path,omitempty"`
 	AutobackupMaxFiles                       *int64   `json:"autobackup_max_files,omitempty"`
 	AutobackupPostActions                    []string `json:"autobackup_post_actions,omitempty"` // copy_local|copy_cloud
-	AutobackupTimezone                       string   `json:"autobackup_timezone,omitempty"`
-	BackupToCloudEnabled                     bool     `json:"backup_to_cloud_enabled"`
-	ContactInfoCity                          string   `json:"contact_info_city,omitempty"`
-	ContactInfoCompanyName                   string   `json:"contact_info_company_name,omitempty"`
-	ContactInfoCountry                       string   `json:"contact_info_country,omitempty"`
-	ContactInfoFullName                      string   `json:"contact_info_full_name,omitempty"`
-	ContactInfoPhoneNumber                   string   `json:"contact_info_phone_number,omitempty"`
-	ContactInfoShippingAddress1              string   `json:"contact_info_shipping_address_1,omitempty"`
-	ContactInfoShippingAddress2              string   `json:"contact_info_shipping_address_2,omitempty"`
-	ContactInfoState                         string   `json:"contact_info_state,omitempty"`
-	ContactInfoZip                           string   `json:"contact_info_zip,omitempty"`
-	DataRetentionSettingPreference           string   `json:"data_retention_setting_preference,omitempty"` // auto|manual
+	AutobackupTimezone                       *string  `json:"autobackup_timezone,omitempty"`
+	BackupToCloudEnabled                     *bool    `json:"backup_to_cloud_enabled"`
+	ContactInfoCity                          *string  `json:"contact_info_city,omitempty"`
+	ContactInfoCompanyName                   *string  `json:"contact_info_company_name,omitempty"`
+	ContactInfoCountry                       *string  `json:"contact_info_country,omitempty"`
+	ContactInfoFullName                      *string  `json:"contact_info_full_name,omitempty"`
+	ContactInfoPhoneNumber                   *string  `json:"contact_info_phone_number,omitempty"`
+	ContactInfoShippingAddress1              *string  `json:"contact_info_shipping_address_1,omitempty"`
+	ContactInfoShippingAddress2              *string  `json:"contact_info_shipping_address_2,omitempty"`
+	ContactInfoState                         *string  `json:"contact_info_state,omitempty"`
+	ContactInfoZip                           *string  `json:"contact_info_zip,omitempty"`
+	DataRetentionSettingPreference           *string  `json:"data_retention_setting_preference,omitempty"` // auto|manual
 	DataRetentionTimeInHoursFor5MinutesScale *int64   `json:"data_retention_time_in_hours_for_5minutes_scale,omitempty"`
 	DataRetentionTimeInHoursForDailyScale    *int64   `json:"data_retention_time_in_hours_for_daily_scale,omitempty"`
 	DataRetentionTimeInHoursForHourlyScale   *int64   `json:"data_retention_time_in_hours_for_hourly_scale,omitempty"`
 	DataRetentionTimeInHoursForMonthlyScale  *int64   `json:"data_retention_time_in_hours_for_monthly_scale,omitempty"`
 	DataRetentionTimeInHoursForOthers        *int64   `json:"data_retention_time_in_hours_for_others,omitempty"`
-	DefaultSiteDeviceAuthPasswordAlert       string   `json:"default_site_device_auth_password_alert,omitempty"` // false
-	Discoverable                             bool     `json:"discoverable"`
-	EnableAnalytics                          bool     `json:"enable_analytics"`
-	GoogleMapsApiKey                         string   `json:"google_maps_api_key,omitempty"`
-	ImageMapsUseGoogleEngine                 bool     `json:"image_maps_use_google_engine"`
-	LedEnabled                               bool     `json:"led_enabled"`
-	LiveChat                                 string   `json:"live_chat,omitempty"` // disabled|super-only|everyone
+	DefaultSiteDeviceAuthPasswordAlert       *string  `json:"default_site_device_auth_password_alert,omitempty"` // false
+	Discoverable                             *bool    `json:"discoverable"`
+	EnableAnalytics                          *bool    `json:"enable_analytics"`
+	GoogleMapsApiKey                         *string  `json:"google_maps_api_key,omitempty"`
+	ImageMapsUseGoogleEngine                 *bool    `json:"image_maps_use_google_engine"`
+	LedEnabled                               *bool    `json:"led_enabled"`
+	LiveChat                                 *string  `json:"live_chat,omitempty"` // disabled|super-only|everyone
 	MinimumUsableHdSpace                     *int64   `json:"minimum_usable_hd_space,omitempty"`
 	MinimumUsableSdSpace                     *int64   `json:"minimum_usable_sd_space,omitempty"`
-	MultipleSitesEnabled                     bool     `json:"multiple_sites_enabled"`
-	OverrideInformHost                       bool     `json:"override_inform_host"`
-	OverrideInformHostLocation               string   `json:"override_inform_host_location,omitempty"`
-	SSHPassword                              string   `json:"x_ssh_password,omitempty"`
-	SSHUsername                              string   `json:"x_ssh_username,omitempty"`
-	StoreEnabled                             string   `json:"store_enabled,omitempty"` // disabled|super-only|everyone
-	TimeSeriesPerClientStatsEnabled          bool     `json:"time_series_per_client_stats_enabled"`
+	MultipleSitesEnabled                     *bool    `json:"multiple_sites_enabled"`
+	OverrideInformHost                       *bool    `json:"override_inform_host"`
+	OverrideInformHostLocation               *string  `json:"override_inform_host_location,omitempty"`
+	SSHPassword                              *string  `json:"x_ssh_password,omitempty"`
+	SSHUsername                              *string  `json:"x_ssh_username,omitempty"`
+	StoreEnabled                             *string  `json:"store_enabled,omitempty"` // disabled|super-only|everyone
+	TimeSeriesPerClientStatsEnabled          *bool    `json:"time_series_per_client_stats_enabled"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperMgmt) MarshalJSON() ([]byte, error) {
+	type Alias SuperMgmt
+	src.AnalyticsDisapprovedFor = nonZero(src.AnalyticsDisapprovedFor)
+	src.AutoUpgrade = orZero(src.AutoUpgrade)
+	src.AutobackupCronExpr = nonZero(src.AutobackupCronExpr)
+	src.AutobackupEnabled = orZero(src.AutobackupEnabled)
+	src.AutobackupLocalPath = nonZero(src.AutobackupLocalPath)
+	src.AutobackupTimezone = nonZero(src.AutobackupTimezone)
+	src.BackupToCloudEnabled = orZero(src.BackupToCloudEnabled)
+	src.ContactInfoCity = nonZero(src.ContactInfoCity)
+	src.ContactInfoCompanyName = nonZero(src.ContactInfoCompanyName)
+	src.ContactInfoCountry = nonZero(src.ContactInfoCountry)
+	src.ContactInfoFullName = nonZero(src.ContactInfoFullName)
+	src.ContactInfoPhoneNumber = nonZero(src.ContactInfoPhoneNumber)
+	src.ContactInfoShippingAddress1 = nonZero(src.ContactInfoShippingAddress1)
+	src.ContactInfoShippingAddress2 = nonZero(src.ContactInfoShippingAddress2)
+	src.ContactInfoState = nonZero(src.ContactInfoState)
+	src.ContactInfoZip = nonZero(src.ContactInfoZip)
+	src.DataRetentionSettingPreference = nonZero(src.DataRetentionSettingPreference)
+	src.DefaultSiteDeviceAuthPasswordAlert = nonZero(src.DefaultSiteDeviceAuthPasswordAlert)
+	src.Discoverable = orZero(src.Discoverable)
+	src.EnableAnalytics = orZero(src.EnableAnalytics)
+	src.GoogleMapsApiKey = nonZero(src.GoogleMapsApiKey)
+	src.ImageMapsUseGoogleEngine = orZero(src.ImageMapsUseGoogleEngine)
+	src.LedEnabled = orZero(src.LedEnabled)
+	src.LiveChat = nonZero(src.LiveChat)
+	src.MultipleSitesEnabled = orZero(src.MultipleSitesEnabled)
+	src.OverrideInformHost = orZero(src.OverrideInformHost)
+	src.OverrideInformHostLocation = nonZero(src.OverrideInformHostLocation)
+	src.SSHPassword = nonZero(src.SSHPassword)
+	src.SSHUsername = nonZero(src.SSHUsername)
+	src.StoreEnabled = nonZero(src.StoreEnabled)
+	src.TimeSeriesPerClientStatsEnabled = orZero(src.TimeSeriesPerClientStatsEnabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperMgmt) UnmarshalJSON(b []byte) error {
@@ -87,72 +125,63 @@ func (dst *SuperMgmt) UnmarshalJSON(b []byte) error {
 		if val, err := aux.AutobackupDays.Int64(); err == nil {
 			dst.AutobackupDays = &val
 		} else if string(*aux.AutobackupDays) == "" {
-			var zero int64
-			dst.AutobackupDays = &zero
+			dst.AutobackupDays = new(int64)
 		}
 	}
 	if aux.AutobackupMaxFiles != nil {
 		if val, err := aux.AutobackupMaxFiles.Int64(); err == nil {
 			dst.AutobackupMaxFiles = &val
 		} else if string(*aux.AutobackupMaxFiles) == "" {
-			var zero int64
-			dst.AutobackupMaxFiles = &zero
+			dst.AutobackupMaxFiles = new(int64)
 		}
 	}
 	if aux.DataRetentionTimeInHoursFor5MinutesScale != nil {
 		if val, err := aux.DataRetentionTimeInHoursFor5MinutesScale.Int64(); err == nil {
 			dst.DataRetentionTimeInHoursFor5MinutesScale = &val
 		} else if string(*aux.DataRetentionTimeInHoursFor5MinutesScale) == "" {
-			var zero int64
-			dst.DataRetentionTimeInHoursFor5MinutesScale = &zero
+			dst.DataRetentionTimeInHoursFor5MinutesScale = new(int64)
 		}
 	}
 	if aux.DataRetentionTimeInHoursForDailyScale != nil {
 		if val, err := aux.DataRetentionTimeInHoursForDailyScale.Int64(); err == nil {
 			dst.DataRetentionTimeInHoursForDailyScale = &val
 		} else if string(*aux.DataRetentionTimeInHoursForDailyScale) == "" {
-			var zero int64
-			dst.DataRetentionTimeInHoursForDailyScale = &zero
+			dst.DataRetentionTimeInHoursForDailyScale = new(int64)
 		}
 	}
 	if aux.DataRetentionTimeInHoursForHourlyScale != nil {
 		if val, err := aux.DataRetentionTimeInHoursForHourlyScale.Int64(); err == nil {
 			dst.DataRetentionTimeInHoursForHourlyScale = &val
 		} else if string(*aux.DataRetentionTimeInHoursForHourlyScale) == "" {
-			var zero int64
-			dst.DataRetentionTimeInHoursForHourlyScale = &zero
+			dst.DataRetentionTimeInHoursForHourlyScale = new(int64)
 		}
 	}
 	if aux.DataRetentionTimeInHoursForMonthlyScale != nil {
 		if val, err := aux.DataRetentionTimeInHoursForMonthlyScale.Int64(); err == nil {
 			dst.DataRetentionTimeInHoursForMonthlyScale = &val
 		} else if string(*aux.DataRetentionTimeInHoursForMonthlyScale) == "" {
-			var zero int64
-			dst.DataRetentionTimeInHoursForMonthlyScale = &zero
+			dst.DataRetentionTimeInHoursForMonthlyScale = new(int64)
 		}
 	}
 	if aux.DataRetentionTimeInHoursForOthers != nil {
 		if val, err := aux.DataRetentionTimeInHoursForOthers.Int64(); err == nil {
 			dst.DataRetentionTimeInHoursForOthers = &val
 		} else if string(*aux.DataRetentionTimeInHoursForOthers) == "" {
-			var zero int64
-			dst.DataRetentionTimeInHoursForOthers = &zero
+			dst.DataRetentionTimeInHoursForOthers = new(int64)
 		}
 	}
 	if aux.MinimumUsableHdSpace != nil {
 		if val, err := aux.MinimumUsableHdSpace.Int64(); err == nil {
 			dst.MinimumUsableHdSpace = &val
 		} else if string(*aux.MinimumUsableHdSpace) == "" {
-			var zero int64
-			dst.MinimumUsableHdSpace = &zero
+			dst.MinimumUsableHdSpace = new(int64)
 		}
 	}
 	if aux.MinimumUsableSdSpace != nil {
 		if val, err := aux.MinimumUsableSdSpace.Int64(); err == nil {
 			dst.MinimumUsableSdSpace = &val
 		} else if string(*aux.MinimumUsableSdSpace) == "" {
-			var zero int64
-			dst.MinimumUsableSdSpace = &zero
+			dst.MinimumUsableSdSpace = new(int64)
 		}
 	}
 

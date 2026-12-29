@@ -224,6 +224,7 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 			}
 			if fo.Pointer != nil {
 				f.IsPointer = *fo.Pointer
+				f.KeepValue = !*fo.Pointer
 			}
 			if fo.Array != nil {
 				f.IsArray = *fo.Array

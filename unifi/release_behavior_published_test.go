@@ -107,14 +107,14 @@ func TestFirewallRuleKeepsTheFloorContractOnTheWire(t *testing.T) {
 // name fails either way. Sending "" would break 10.6 and fix nothing on 11.
 func TestEmptyNameStaysOffTheWire(t *testing.T) {
 	for name, v := range map[string]any{
-		"Account":                         Account{},
-		"DHCPOption":                      DHCPOption{},
-		"Hotspot2Conf":                    Hotspot2Conf{},
-		"Hotspot2ConfCellularNetworkList": Hotspot2ConfCellularNetworkList{},
-		"HotspotOp":                       HotspotOp{},
-		"HotspotPackage":                  HotspotPackage{},
-		"PortProfile":                     PortProfile{},
-		"RADIUSProfile":                   RADIUSProfile{},
+		"Account":                         Account{Name: new("")},
+		"DHCPOption":                      DHCPOption{Name: new("")},
+		"Hotspot2Conf":                    Hotspot2Conf{Name: new("")},
+		"Hotspot2ConfCellularNetworkList": Hotspot2ConfCellularNetworkList{Name: new("")},
+		"HotspotOp":                       HotspotOp{Name: new("")},
+		"HotspotPackage":                  HotspotPackage{Name: new("")},
+		"PortProfile":                     PortProfile{Name: new("")},
+		"RADIUSProfile":                   RADIUSProfile{Name: new("")},
 	} {
 		raw, err := json.Marshal(v)
 		if err != nil {

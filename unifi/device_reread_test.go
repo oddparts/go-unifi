@@ -73,7 +73,7 @@ func TestRereadDeviceByMAC(t *testing.T) {
 		t.Fatalf("client init: %v", err)
 	}
 
-	got, err := c.rereadDevice(context.Background(), site, &Device{ID: "dev1", MAC: "00:11:22:33:44:55"})
+	got, err := c.rereadDevice(context.Background(), site, &Device{ID: "dev1", MAC: new("00:11:22:33:44:55")})
 	if err != nil {
 		t.Fatalf("re-read by MAC: %v", err)
 	}

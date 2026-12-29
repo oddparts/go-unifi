@@ -22,14 +22,27 @@ type DNSRecord struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	CloudTemplate *DNSRecordCloudTemplate `json:"cloud_template,omitempty"`
-	Enabled       bool                    `json:"enabled"`
-	Key           string                  `json:"key"`
+	Enabled       *bool                   `json:"enabled"`
+	Key           *string                 `json:"key"`
 	Port          *int64                  `json:"port,omitempty"`
 	Priority      *int64                  `json:"priority,omitempty"`
-	RecordType    string                  `json:"record_type"` // A|AAAA|CNAME|MX|NS|SRV|TXT
+	RecordType    *string                 `json:"record_type"` // A|AAAA|CNAME|MX|NS|SRV|TXT
 	Ttl           *int64                  `json:"ttl,omitempty"`
-	Value         string                  `json:"value"`
+	Value         *string                 `json:"value"`
 	Weight        *int64                  `json:"weight,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DNSRecord) MarshalJSON() ([]byte, error) {
+	type Alias DNSRecord
+	src.Enabled = orZero(src.Enabled)
+	src.Key = orZero(src.Key)
+	src.RecordType = orZero(src.RecordType)
+	src.Value = orZero(src.Value)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DNSRecord) UnmarshalJSON(b []byte) error {
@@ -53,32 +66,28 @@ func (dst *DNSRecord) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Port.Int64(); err == nil {
 			dst.Port = &val
 		} else if string(*aux.Port) == "" {
-			var zero int64
-			dst.Port = &zero
+			dst.Port = new(int64)
 		}
 	}
 	if aux.Priority != nil {
 		if val, err := aux.Priority.Int64(); err == nil {
 			dst.Priority = &val
 		} else if string(*aux.Priority) == "" {
-			var zero int64
-			dst.Priority = &zero
+			dst.Priority = new(int64)
 		}
 	}
 	if aux.Ttl != nil {
 		if val, err := aux.Ttl.Int64(); err == nil {
 			dst.Ttl = &val
 		} else if string(*aux.Ttl) == "" {
-			var zero int64
-			dst.Ttl = &zero
+			dst.Ttl = new(int64)
 		}
 	}
 	if aux.Weight != nil {
 		if val, err := aux.Weight.Int64(); err == nil {
 			dst.Weight = &val
 		} else if string(*aux.Weight) == "" {
-			var zero int64
-			dst.Weight = &zero
+			dst.Weight = new(int64)
 		}
 	}
 
@@ -86,14 +95,30 @@ func (dst *DNSRecord) UnmarshalJSON(b []byte) error {
 }
 
 type DNSRecordCloudTemplate struct {
-	AllowOverrides  bool   `json:"allow_overrides"`
-	ConfigID        string `json:"config_id,omitempty"`
-	Detached        bool   `json:"detached"`
-	OrchestrationID string `json:"orchestration_id,omitempty"`
-	Order           *int64 `json:"order,omitempty"`
-	OrganizationID  string `json:"organization_id,omitempty"`
-	RevisionID      string `json:"revision_id,omitempty"`
-	TemplateID      string `json:"template_id,omitempty"`
+	AllowOverrides  *bool   `json:"allow_overrides"`
+	ConfigID        *string `json:"config_id,omitempty"`
+	Detached        *bool   `json:"detached"`
+	OrchestrationID *string `json:"orchestration_id,omitempty"`
+	Order           *int64  `json:"order,omitempty"`
+	OrganizationID  *string `json:"organization_id,omitempty"`
+	RevisionID      *string `json:"revision_id,omitempty"`
+	TemplateID      *string `json:"template_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DNSRecordCloudTemplate) MarshalJSON() ([]byte, error) {
+	type Alias DNSRecordCloudTemplate
+	src.AllowOverrides = orZero(src.AllowOverrides)
+	src.ConfigID = nonZero(src.ConfigID)
+	src.Detached = orZero(src.Detached)
+	src.OrchestrationID = nonZero(src.OrchestrationID)
+	src.OrganizationID = nonZero(src.OrganizationID)
+	src.RevisionID = nonZero(src.RevisionID)
+	src.TemplateID = nonZero(src.TemplateID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DNSRecordCloudTemplate) UnmarshalJSON(b []byte) error {
@@ -114,8 +139,7 @@ func (dst *DNSRecordCloudTemplate) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Order.Int64(); err == nil {
 			dst.Order = &val
 		} else if string(*aux.Order) == "" {
-			var zero int64
-			dst.Order = &zero
+			dst.Order = new(int64)
 		}
 	}
 

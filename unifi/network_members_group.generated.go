@@ -12,22 +12,23 @@ import (
 type NetworkMembersGroup struct {
 	ID      string   `json:"id,omitempty"`
 	Members []string `json:"members"` // .{1,100}
-	Name    string   `json:"name"`    // .{1,100}
-	Type    string   `json:"type"`    // CLIENTS|USERS
+	Name    *string  `json:"name"`    // .{1,100}
+	Type    *string  `json:"type"`    // CLIENTS|USERS
 }
 
 // MarshalJSON fixes up the write shape of this type.
-//
-// Read-only fields are dropped: the controller reports them and rejects them
-// on a write, so without this an update after a read fails on the
-// server-assigned fields the read filled in.
 //
 // Slices marked nil-as-empty are sent as [] rather than null. They serialize
 // unconditionally by design -- an empty list has to reach the wire to clear
 // the value -- but a caller that never touched the field holds nil, and the
 // controller rejects null where it expects an array.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
 func (src NetworkMembersGroup) MarshalJSON() ([]byte, error) {
 	type Alias NetworkMembersGroup
+	src.Name = orZero(src.Name)
+	src.Type = orZero(src.Type)
 	return json.Marshal(&struct {
 		Members []string `json:"members"`
 		*Alias

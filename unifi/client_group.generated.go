@@ -21,9 +21,19 @@ type ClientGroup struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Name           string `json:"name,omitempty"`              // .{1,128}
-	QOSRateMaxDown *int64 `json:"qos_rate_max_down,omitempty"` // -1|[2-9]|[1-9][0-9]{1,4}|100000
-	QOSRateMaxUp   *int64 `json:"qos_rate_max_up,omitempty"`   // -1|[2-9]|[1-9][0-9]{1,4}|100000
+	Name           *string `json:"name,omitempty"`              // .{1,128}
+	QOSRateMaxDown *int64  `json:"qos_rate_max_down,omitempty"` // -1|[2-9]|[1-9][0-9]{1,4}|100000
+	QOSRateMaxUp   *int64  `json:"qos_rate_max_up,omitempty"`   // -1|[2-9]|[1-9][0-9]{1,4}|100000
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src ClientGroup) MarshalJSON() ([]byte, error) {
+	type Alias ClientGroup
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *ClientGroup) UnmarshalJSON(b []byte) error {
@@ -45,16 +55,14 @@ func (dst *ClientGroup) UnmarshalJSON(b []byte) error {
 		if val, err := aux.QOSRateMaxDown.Int64(); err == nil {
 			dst.QOSRateMaxDown = &val
 		} else if string(*aux.QOSRateMaxDown) == "" {
-			var zero int64
-			dst.QOSRateMaxDown = &zero
+			dst.QOSRateMaxDown = new(int64)
 		}
 	}
 	if aux.QOSRateMaxUp != nil {
 		if val, err := aux.QOSRateMaxUp.Int64(); err == nil {
 			dst.QOSRateMaxUp = &val
 		} else if string(*aux.QOSRateMaxUp) == "" {
-			var zero int64
-			dst.QOSRateMaxUp = &zero
+			dst.QOSRateMaxUp = new(int64)
 		}
 	}
 

@@ -39,8 +39,19 @@ func (dst *EtherLighting) UnmarshalJSON(b []byte) error {
 }
 
 type SettingEtherLightingNetworkOverrides struct {
-	Key         string `json:"key,omitempty"`
-	RawColorHex string `json:"raw_color_hex,omitempty"` // [0-9A-Fa-f]{6}
+	Key         *string `json:"key,omitempty"`
+	RawColorHex *string `json:"raw_color_hex,omitempty"` // [0-9A-Fa-f]{6}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingEtherLightingNetworkOverrides) MarshalJSON() ([]byte, error) {
+	type Alias SettingEtherLightingNetworkOverrides
+	src.Key = nonZero(src.Key)
+	src.RawColorHex = nonZero(src.RawColorHex)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingEtherLightingNetworkOverrides) UnmarshalJSON(b []byte) error {
@@ -60,8 +71,19 @@ func (dst *SettingEtherLightingNetworkOverrides) UnmarshalJSON(b []byte) error {
 }
 
 type SettingEtherLightingSpeedOverrides struct {
-	Key         string `json:"key,omitempty"`           // FE|GbE|2.5GbE|5GbE|10GbE|25GbE|40GbE|100GbE
-	RawColorHex string `json:"raw_color_hex,omitempty"` // [0-9A-Fa-f]{6}
+	Key         *string `json:"key,omitempty"`           // FE|GbE|2.5GbE|5GbE|10GbE|25GbE|40GbE|100GbE
+	RawColorHex *string `json:"raw_color_hex,omitempty"` // [0-9A-Fa-f]{6}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingEtherLightingSpeedOverrides) MarshalJSON() ([]byte, error) {
+	type Alias SettingEtherLightingSpeedOverrides
+	src.Key = nonZero(src.Key)
+	src.RawColorHex = nonZero(src.RawColorHex)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingEtherLightingSpeedOverrides) UnmarshalJSON(b []byte) error {

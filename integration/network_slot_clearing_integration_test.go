@@ -104,7 +104,7 @@ func TestIntegrationDHCPSlotsClearWithAnEmptyString(t *testing.T) {
 	ntp := read()
 	ntpValue := "10.95.1.9"
 	ntp.DHCPDNtp1 = &ntpValue
-	ntp.DHCPDNtpEnabled = true
+	ntp.DHCPDNtpEnabled = new(true)
 	if _, err := client.UpdateNetwork(ctx, c.Site, ntp); err != nil {
 		t.Fatalf("seeding dhcpd_ntp_1: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestIntegrationDHCPSlotsClearWithAnEmptyString(t *testing.T) {
 	}
 	ntp = read()
 	ntp.DHCPDNtp1 = &empty
-	ntp.DHCPDNtpEnabled = false
+	ntp.DHCPDNtpEnabled = new(false)
 	if _, err := client.UpdateNetwork(ctx, c.Site, ntp); err != nil {
 		t.Errorf("clearing dhcpd_ntp_1 alongside dhcpd_ntp_enabled=false was refused: %v", err)
 	}

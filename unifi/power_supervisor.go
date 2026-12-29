@@ -19,31 +19,60 @@ type PowerSupervisor struct {
 	ID     string `json:"id,omitempty"`
 	SiteID string `json:"site_id,omitempty"`
 
-	ClientMAC string                  `json:"client_mac"`
-	Enabled   bool                    `json:"enabled"`
+	ClientMAC *string                 `json:"client_mac"`
+	Enabled   *bool                   `json:"enabled"`
 	Settings  PowerSupervisorSettings `json:"settings"`
 	// PowerSources may be sent empty on create — the controller resolves the
 	// upstream PoE port automatically and populates them on read.
 	PowerSources []PowerSupervisorSource `json:"power_sources"`
 
 	// Computed/read-only.
-	ConsecutiveFailures int `json:"consecutive_failures,omitempty"`
+	ConsecutiveFailures *int `json:"consecutive_failures,omitempty"`
 }
 
 // PowerSupervisorSettings are the heartbeat/power-cycle timings, all in seconds.
 type PowerSupervisorSettings struct {
-	HeartbeatInterval int `json:"heartbeat_interval"`
-	SilenceThreshold  int `json:"silence_threshold"`
-	PowerOffDuration  int `json:"power_off_duration"`
+	HeartbeatInterval *int `json:"heartbeat_interval"`
+	SilenceThreshold  *int `json:"silence_threshold"`
+	PowerOffDuration  *int `json:"power_off_duration"`
 }
 
 // PowerSupervisorSource references the upstream power source used to recover the
 // supervised device. The controller resolves and fills these on read.
 type PowerSupervisorSource struct {
-	ClientPsuIndex   int    `json:"client_psu_index,omitempty"`
-	PowerSourceIndex int    `json:"power_source_index,omitempty"`
-	PowerSourceMAC   string `json:"power_source_mac,omitempty"`
-	PowerSourceType  string `json:"power_source_type,omitempty"`
+	ClientPsuIndex   *int    `json:"client_psu_index,omitempty"`
+	PowerSourceIndex *int    `json:"power_source_index,omitempty"`
+	PowerSourceMAC   *string `json:"power_source_mac,omitempty"`
+	PowerSourceType  *string `json:"power_source_type,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as the generated types
+// do.
+func (src PowerSupervisor) MarshalJSON() ([]byte, error) {
+	type Alias PowerSupervisor
+	src.ClientMAC = orZero(src.ClientMAC)
+	src.Enabled = orZero(src.Enabled)
+	src.ConsecutiveFailures = nonZero(src.ConsecutiveFailures)
+	return json.Marshal((*Alias)(&src))
+}
+
+// MarshalJSON follows PowerSupervisor.
+func (src PowerSupervisorSettings) MarshalJSON() ([]byte, error) {
+	type Alias PowerSupervisorSettings
+	src.HeartbeatInterval = orZero(src.HeartbeatInterval)
+	src.SilenceThreshold = orZero(src.SilenceThreshold)
+	src.PowerOffDuration = orZero(src.PowerOffDuration)
+	return json.Marshal((*Alias)(&src))
+}
+
+// MarshalJSON follows PowerSupervisor.
+func (src PowerSupervisorSource) MarshalJSON() ([]byte, error) {
+	type Alias PowerSupervisorSource
+	src.ClientPsuIndex = nonZero(src.ClientPsuIndex)
+	src.PowerSourceIndex = nonZero(src.PowerSourceIndex)
+	src.PowerSourceMAC = nonZero(src.PowerSourceMAC)
+	src.PowerSourceType = nonZero(src.PowerSourceType)
+	return json.Marshal((*Alias)(&src))
 }
 
 // PowerSupervisorPatch is a partial write of PowerSupervisor: unset fields are
@@ -111,7 +140,7 @@ func (c *ApiClient) GetPowerSupervisorByMAC(
 	}
 
 	for i := range supervisors {
-		if supervisors[i].ClientMAC == mac {
+		if value(supervisors[i].ClientMAC) == mac {
 			return &supervisors[i], nil
 		}
 	}
@@ -139,7 +168,7 @@ func (c *ApiClient) CreatePowerSupervisor(
 	// Fall back to listing and matching on the device MAC so callers always get
 	// the server-assigned id back.
 	if respBody.ID == "" {
-		return c.GetPowerSupervisorByMAC(ctx, site, d.ClientMAC)
+		return c.GetPowerSupervisorByMAC(ctx, site, value(d.ClientMAC))
 	}
 
 	return &respBody, nil

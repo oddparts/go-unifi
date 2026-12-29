@@ -43,7 +43,7 @@ func TestIntegrationSiteVPNRemoteSubnets(t *testing.T) {
 		enc, hash := "aes256", "sha256"
 		dh := int64(14)
 		return &Network{
-			Name: &name, Purpose: PurposeSiteVPN, Enabled: true,
+			Name: &name, Purpose: new(PurposeSiteVPN), Enabled: true,
 			VPNType: &vpnType, IPSecInterface: &iface, IPSecPeerIP: &peer,
 			IPSecKeyExchange: &exchange, IPSecPreSharedKey: &psk, IPSecProfile: &profile,
 			IPSecEncryption: &enc, IPSecHash: &hash, IPSecDhGroup: &dh,
@@ -54,7 +54,7 @@ func TestIntegrationSiteVPNRemoteSubnets(t *testing.T) {
 	// The case that could not be expressed: no remote subnets at all.
 	t.Run("created with no remote subnets", func(t *testing.T) {
 		n := base("subnets-empty", "203.0.113.51")
-		n.IPSecDynamicRouting = true
+		n.IPSecDynamicRouting = new(true)
 		// From 11.0.104 dynamic routing needs a real local address
 		// (api.err.IpsecDynamicRoutingRequiresLocalIPAddress), and the
 		// controller accepts only one the site owns: a static WAN's wan_ip.

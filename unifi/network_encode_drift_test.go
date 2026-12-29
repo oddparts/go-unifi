@@ -27,31 +27,31 @@ import (
 // reintroduce the bug; this test would catch it doing so.
 func TestPurposeEncodersDoNotDropFalseBools(t *testing.T) {
 	byWire := networkFieldByWire()
-	typ := reflect.TypeFor[Network]()
 
 	for purpose, fields := range networkPurposeFields {
 		t.Run(purpose, func(t *testing.T) {
-			emitted := marshalKeys(t, &Network{Purpose: purpose})
-
-			checked := 0
+			n := &Network{Purpose: new(purpose)}
+			v := reflect.ValueOf(n).Elem()
+			var bools []string
 			for _, wire := range fields {
 				field, ok := byWire[wire]
-				if !ok || field.omitEmpty {
+				if !ok {
 					continue
 				}
-				if typ.FieldByIndex(field.index).Type.Kind() != reflect.Bool {
-					continue
-				}
-				checked++
-				if value, present := emitted[wire]; !present {
-					t.Errorf("%s is not emitted for a zero Network, so a false is dropped "+
-						"and the setting can be turned on and never off", wire)
-				} else if value != false {
-					t.Errorf("%s is emitted as %v for a zero Network, want false", wire, value)
+				if b, ok := v.FieldByIndex(field.index).Addr().Interface().(**bool); ok {
+					*b = new(false)
+					bools = append(bools, wire)
 				}
 			}
-			if checked == 0 {
-				t.Fatalf("purpose %q lists no unconditional bools; the check has stopped covering anything", purpose)
+			if len(bools) == 0 {
+				t.Fatalf("purpose %q lists no bools; the check has stopped covering anything", purpose)
+			}
+
+			emitted := marshalKeys(t, n)
+			for _, wire := range bools {
+				if value, present := emitted[wire]; !present || value != false {
+					t.Errorf("%s set to false is emitted as %v (present %v)", wire, value, present)
+				}
 			}
 		})
 	}
@@ -81,12 +81,9 @@ func TestPurposeEncodersDoNotDropFalseBools(t *testing.T) {
 //
 // The two that remain are measured too, and stay for reasons the
 // measurement gave rather than for want of one. dhcpd_boot_server rejects
-// ""; dropping it is correct. mac_override accepts "" and clears on it, and
-// the generated field is a plain string, so sending "" unconditionally would
-// clear it on every write -- a caller who wants it cleared says so with
-// UpdateNetworkFields instead. Letting the unmasked write express it means
-// making the field a *string, which is a breaking change to an exported
-// field and belongs with the next major bump.
+// ""; dropping it is correct. mac_override accepts "" and clears on it, and a
+// full write has never sent that -- a caller who wants it cleared says so with
+// UpdateNetworkFields or a patch.
 func TestKnownStringOmitemptyDriftIsUnchanged(t *testing.T) {
 	droppedEmptyByMeasurement := map[string]bool{
 		"dhcpd_boot_server": true,
@@ -100,7 +97,7 @@ func TestKnownStringOmitemptyDriftIsUnchanged(t *testing.T) {
 	}
 
 	// An entry is only meaningful for a field the generated struct would
-	// otherwise send unconditionally: a plain string without omitempty.
+	// otherwise send unconditionally: a string without omitempty.
 	byWire := networkFieldByWire()
 	typ := reflect.TypeFor[Network]()
 	for wire := range networkEmptyStringOmitted {
@@ -109,7 +106,7 @@ func TestKnownStringOmitemptyDriftIsUnchanged(t *testing.T) {
 			t.Errorf("%s is listed in networkEmptyStringOmitted but is not on the generated struct; take it off the list", wire)
 			continue
 		}
-		if field.omitEmpty || typ.FieldByIndex(field.index).Type.Kind() != reflect.String {
+		if field.omitEmpty || typ.FieldByIndex(field.index).Type != reflect.TypeFor[*string]() {
 			t.Errorf("%s is listed in networkEmptyStringOmitted but the generated declaration "+
 				"already omits its empty value; the entry is dead, take it off the list", wire)
 		}
@@ -125,7 +122,7 @@ func TestNetworkPurposeFieldListsResolve(t *testing.T) {
 	byWire := networkFieldByWire()
 
 	for purpose, fields := range networkPurposeFields {
-		overrides := (&Network{Purpose: purpose}).networkPurposeOverrides()
+		overrides := (&Network{Purpose: new(purpose)}).networkPurposeOverrides()
 		seen := map[string]bool{}
 		for _, wire := range fields {
 			if seen[wire] {
@@ -186,6 +183,6 @@ func TestNetworkEncoderExceptionTablesAreLive(t *testing.T) {
 		return ft.Kind() == reflect.Slice
 	}, "a slice")
 	check(networkEmptyStringOmitted, "networkEmptyStringOmitted", func(ft reflect.Type) bool {
-		return ft.Kind() == reflect.String
-	}, "a string")
+		return ft == reflect.TypeFor[*string]()
+	}, "a *string")
 }

@@ -16,6 +16,9 @@
 #                             fields. Do not add new ones. See
 #                             docs/development/where-facts-come-from.md.
 #
+# Every scalar outside the envelope is generated as a pointer, nil when the
+# controller did not report the field. pointer = false keeps one a value.
+#
 # patch = false on a field keeps a read-only one out of the patch type without
 # changing how the read struct encodes it. patch = "keyed" keeps an array out
 # too and emits a patch type for its element, for a write by element.
@@ -88,6 +91,7 @@ v2_route = "/api/site/{site}/network-members-group"
 
 [NetworkMembersGroup.field.id]
 patch = false
+pointer = false
 
 # The DTO declares its own id, so the envelope's _id goes rather than being
 # retagged onto the same wire name.
@@ -518,8 +522,7 @@ create = "ipv6Enabled"
 #
 # Membership is safe precisely because the field is a *string: nil still
 # sends nothing, so only a caller who went out of their way to point at ""
-# clears anything. A plain string could not draw that line -- see
-# drop_empty.
+# clears anything.
 [Network.field.dhcpd_dns_1]
 clearable = true
 
@@ -547,22 +550,13 @@ clearable = true
 [Network.field.domain_name]
 clearable = true
 
-# drop_empty marks plain-string fields the generated struct
+# drop_empty marks string fields the generated struct
 # sends unconditionally but the encoder drops when empty. Both are measured
 # on 10.6.101 and both stay, for opposite reasons: dhcpd_boot_server rejects
 # "", so dropping it is what keeps the write from being refused;
-# mac_override accepts "" and clears on it, and the generated field is a
-# plain string, which cannot tell "the caller wants it empty" from "the
-# caller never set it" -- so sending "" unconditionally would clear
-# mac_override on every write, which is worse than not offering the clear.
-#
-# Not offering it here is not the same as not offering it at all.
-# UpdateNetworkFields(ctx, site, n, "mac_override") writes "" whatever the
-# encoder does, because a masked write force-sends the zero value of a field
-# it names; TestIntegrationClearingThroughTheClient measures that clearing
-# mac_override. Turning the field into a *string would let the unmasked
-# write express it too, at the price of a breaking change to an exported
-# struct field.
+# mac_override accepts "" and clears on it, but a full write has never sent
+# that. UpdateNetworkFields(ctx, site, n, "mac_override") and a patch do;
+# TestIntegrationClearingThroughTheClient measures that clearing it.
 # (TestKnownStringOmitemptyDriftIsUnchanged in network_encode_drift_test.go
 # keeps this list honest.)
 [Network.field.dhcpd_boot_server]
@@ -950,6 +944,7 @@ remove = true
 
 [ClientInfo.field.id]
 name = "Id"
+pointer = false
 
 [ClientInfo.field.site_id]
 name = "SiteId"
@@ -1125,78 +1120,45 @@ omitempty = false
 
 # Every numeric field below is measured decoding both a JSON number and a
 # quoted string across controller builds (TestGetHealth_MixedNumberRepresentations),
-# which is exactly what types.Number exists for. A bare numeric validation
-# infers *int64 with a types.Number-typed shadow field for that tolerant
-# decode, which is right everywhere else but throws the tolerance away right
-# after using it. Pin type + pointer=false to hold the field at types.Number
-# itself, and pass the shadow straight through with a no-op decode func:
-# unmarshal_func always wins over the inferred shadow type, so this is the
-# one way to keep a field decoding through types.Number's own UnmarshalJSON
-# without a live-shape-derived struct ending up *int64.
+# so each keeps the text it carried instead of being narrowed to an int64.
 [SiteHealth.field.num_user]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_guest]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_iot]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.tx_bytes-r]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.rx_bytes-r]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_ap]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_adopted]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_disabled]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_disconnected]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_pending]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_gw]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_sw]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.num_sta]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.wan_ip]
 name = "WanIP"
@@ -1212,38 +1174,24 @@ omitempty = false
 
 [SiteHealth.field.latency]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.uptime]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.drops]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.xput_up]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.xput_down]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.speedtest_lastrun]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.speedtest_ping]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 # remote_user_enabled and site_to_site_enabled always serialize on the
 # hand-written type; a bare true|false validation defaults to no omitempty.
@@ -1252,87 +1200,53 @@ omitempty = true
 
 [SiteHealth.field.remote_user_num_active]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.remote_user_num_inactive]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.remote_user_rx_bytes]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.remote_user_tx_bytes]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.remote_user_rx_packets]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.remote_user_tx_packets]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.site_to_site_enabled]
 omitempty = true
 
 [SiteHealth.field.site_to_site_num_active]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.site_to_site_num_inactive]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.site_to_site_rx_bytes]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.site_to_site_tx_bytes]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.site_to_site_rx_packets]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealth.field.site_to_site_tx_packets]
 type = "types.Number"
-pointer = false
-unmarshal_func = "identityTypesNumber"
 
-# SiteHealthGwSystemStats: same types.Number preservation, plus cpu/mem/
-# uptime always serialize on the hand-written type (no omitempty).
+# SiteHealthGwSystemStats: same types.Number preservation.
 [SiteHealthGwSystemStats.field.cpu]
 name = "CPU"
 type = "types.Number"
-pointer = false
-omitempty = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealthGwSystemStats.field.mem]
 type = "types.Number"
-pointer = false
-omitempty = false
-unmarshal_func = "identityTypesNumber"
 
 [SiteHealthGwSystemStats.field.uptime]
 type = "types.Number"
-pointer = false
-omitempty = false
-unmarshal_func = "identityTypesNumber"
 
 # options is a list in the definitions and on 10.6, but Network 11.0.104
 # stores a written list as the string Java's List.toString renders,
@@ -1344,6 +1258,11 @@ unmarshal_func = "identityTypesNumber"
 unmarshal_type = "json.RawMessage"
 unmarshal_func = "dynamicDNSOptionsFromRaw"
 unmarshal_whole = true
+
+# Stored networks carry no enabled key, and one without it is enabled, so
+# decoding absence as "not reported" would say less than is known.
+[Network.field.enabled]
+pointer = false
 
 # What a create computes when unset (unifi/network_create.go), for meta.
 [Network.field.purpose]

@@ -64,10 +64,10 @@ func TestIntegrationUpdateSite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSiteByName after the write: %v", err)
 	}
-	if after.Description != "renamed-by-update-site" {
-		t.Errorf("desc did not land: %q", after.Description)
+	if valueOf(after.Description) != "renamed-by-update-site" {
+		t.Errorf("desc did not land: %q", valueOf(after.Description))
 	}
-	if after.ID != before.ID || after.Name != before.Name {
+	if after.ID != before.ID || valueOf(after.Name) != valueOf(before.Name) {
 		t.Errorf("update-site changed the site's identity: before %+v, after %+v", before, after)
 	}
 }

@@ -129,7 +129,7 @@ func TestUpdateSettingFieldsSendsOnlyTheNamedFields(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 
 	// Stale values the caller does not mean to write.
-	ntp := &settings.Ntp{NtpServer1: "5.5.5.5", NtpServer2: "stale", SettingPreference: "auto"}
+	ntp := &settings.Ntp{NtpServer1: new("5.5.5.5"), NtpServer2: new("stale"), SettingPreference: new("auto")}
 	ntp.ID = "s1"
 
 	if err := c.UpdateSettingFields(context.Background(), "default", ntp, "ntp_server_1"); err != nil {
@@ -144,8 +144,40 @@ func TestUpdateSettingFieldsSendsOnlyTheNamedFields(t *testing.T) {
 	})
 
 	// The section is refreshed from the controller's answer, as UpdateSetting does.
-	if ntp.NtpServer2 != "2.2.2.2" || ntp.SettingPreference != "manual" {
+	if *ntp.NtpServer2 != "2.2.2.2" || *ntp.SettingPreference != "manual" {
 		t.Errorf("section not refreshed from the response: %+v", ntp)
+	}
+}
+
+// The reply replaces the section: a field it leaves out is nil afterwards, and
+// a value the caller still points at is not overwritten through that pointer.
+func TestSettingWritesReplaceTheSectionWithTheReply(t *testing.T) {
+	reply := `{"meta":{"rc":"ok"},"data":[{"_id":"s1","key":"ntp","ntp_server_1":"stored"}]}`
+	for name, write := range map[string]func(*ApiClient, *settings.Ntp) error{
+		"UpdateSetting": func(c *ApiClient, s *settings.Ntp) error {
+			return c.UpdateSetting(t.Context(), "default", s)
+		},
+		"UpdateSettingFields": func(c *ApiClient, s *settings.Ntp) error {
+			return c.UpdateSettingFields(t.Context(), "default", s, "ntp_server_1")
+		},
+		"PatchSetting": func(c *ApiClient, s *settings.Ntp) error {
+			return c.PatchSetting(t.Context(), "default", &settings.NtpPatch{NtpServer1: Set("sent")}, s)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv, _ := maskedUpdateServer(t, nil, reply)
+			sent := "sent"
+			ntp := &settings.Ntp{NtpServer1: &sent, NtpServer2: new("unreported")}
+			if err := write(maskedUpdateClient(t, srv), ntp); err != nil {
+				t.Fatal(err)
+			}
+			if sent != "sent" {
+				t.Errorf("the caller's own string became %q", sent)
+			}
+			if value(ntp.NtpServer1) != "stored" || ntp.NtpServer2 != nil {
+				t.Errorf("section = %+v, want the reply alone", ntp)
+			}
+		})
 	}
 }
 
@@ -175,12 +207,12 @@ func TestUpdateWireGuardPeerFieldsWritesTheStoredPeerBack(t *testing.T) {
 	// Every unnamed field is zero here. A full write would have asserted
 	// those zeros; the batch PUT would have refused the partial body.
 	got, err := c.UpdateWireGuardPeerFields(context.Background(), "default", "net1",
-		&WireGuardPeer{ID: "p1", Name: "renamed"}, "name")
+		&WireGuardPeer{ID: "p1", Name: new("renamed")}, "name")
 	if err != nil {
 		t.Fatalf("UpdateWireGuardPeerFields: %v", err)
 	}
-	if got.Name != "renamed" {
-		t.Errorf("returned peer name = %q, want renamed", got.Name)
+	if *got.Name != "renamed" {
+		t.Errorf("returned peer name = %q, want renamed", *got.Name)
 	}
 
 	w := expectOneWrite(t, *seen, http.MethodPut, list+"/batch")
@@ -206,7 +238,7 @@ func TestUpdateWireGuardPeerFieldsUnknownPeer(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 
 	_, err := c.UpdateWireGuardPeerFields(context.Background(), "default", "net1",
-		&WireGuardPeer{ID: "nope", Name: "x"}, "name")
+		&WireGuardPeer{ID: "nope", Name: new("x")}, "name")
 	var nf *NotFoundError
 	if !errors.As(err, &nf) {
 		t.Fatalf("missing peer did not surface as NotFoundError: %v", err)
@@ -223,11 +255,11 @@ func TestUpdateBGPConfigFieldsPostsTheStoredConfigBack(t *testing.T) {
 	}, `{"_id":"b1","site_id":"x","enabled":false,"frr_bgpd_config":"router bgp 65000","description":"prod"}`)
 	c := maskedUpdateClient(t, srv)
 
-	got, err := c.UpdateBGPConfigFields(context.Background(), "default", &BGPConfig{Enabled: false}, "enabled")
+	got, err := c.UpdateBGPConfigFields(context.Background(), "default", &BGPConfig{Enabled: new(false)}, "enabled")
 	if err != nil {
 		t.Fatalf("UpdateBGPConfigFields: %v", err)
 	}
-	if got.Enabled {
+	if *got.Enabled {
 		t.Error("returned config still enabled")
 	}
 
@@ -253,11 +285,11 @@ func TestUpdatePowerSupervisorFieldsWritesTheStoredObjectBack(t *testing.T) {
 	}, `{"id":"ps1","site_id":"x","client_mac":"00:00:00:00:00:02","enabled":false,"settings":{"heartbeat_interval":30,"silence_threshold":60,"power_off_duration":10},"power_sources":[{"power_source_mac":"00:00:00:00:00:99","power_source_index":1}]}`)
 	c := maskedUpdateClient(t, srv)
 
-	got, err := c.UpdatePowerSupervisorFields(context.Background(), "default", &PowerSupervisor{ID: "ps1", Enabled: false}, "enabled")
+	got, err := c.UpdatePowerSupervisorFields(context.Background(), "default", &PowerSupervisor{ID: "ps1", Enabled: new(false)}, "enabled")
 	if err != nil {
 		t.Fatalf("UpdatePowerSupervisorFields: %v", err)
 	}
-	if got.Enabled {
+	if *got.Enabled {
 		t.Error("returned supervisor still enabled")
 	}
 
@@ -279,22 +311,22 @@ func TestUpdateSiteFieldsAcceptsDescAlone(t *testing.T) {
 		`{"meta":{"rc":"ok"},"data":[{"_id":"s1","name":"default","desc":"Renamed"},{"_id":"s2","name":"other","desc":"Other"}]}`)
 	c := maskedUpdateClient(t, srv)
 
-	_, err := c.UpdateSiteFields(context.Background(), &Site{Name: "default", Description: "x"}, "desc", "name")
+	_, err := c.UpdateSiteFields(context.Background(), &Site{Name: new("default"), Description: new("x")}, "desc", "name")
 	if err == nil || !strings.Contains(err.Error(), "name") || !strings.Contains(err.Error(), "desc") {
 		t.Fatalf("a mask naming the slug was accepted: %v", err)
 	}
-	if _, err := c.UpdateSiteFields(context.Background(), &Site{Name: "default"}); err == nil {
+	if _, err := c.UpdateSiteFields(context.Background(), &Site{Name: new("default")}); err == nil {
 		t.Fatal("empty mask accepted")
 	}
 	if len(*seen) != 0 {
 		t.Fatalf("a rejected mask still wrote: %+v", *seen)
 	}
 
-	got, err := c.UpdateSiteFields(context.Background(), &Site{Name: "default", Description: "Renamed"}, "desc")
+	got, err := c.UpdateSiteFields(context.Background(), &Site{Name: new("default"), Description: new("Renamed")}, "desc")
 	if err != nil {
 		t.Fatalf("UpdateSiteFields: %v", err)
 	}
-	if got.ID != "s1" || got.Description != "Renamed" {
+	if got.ID != "s1" || *got.Description != "Renamed" {
 		t.Errorf("returned site = %+v, want s1/Renamed", got)
 	}
 
@@ -312,7 +344,7 @@ func TestPatchSite(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 
 	got, err := c.PatchSite(t.Context(), "default", &SitePatch{})
-	if err != nil || got.ID != "s1" || got.Description != "Old" {
+	if err != nil || got.ID != "s1" || *got.Description != "Old" {
 		t.Errorf("empty patch: %+v, %v", got, err)
 	}
 	for _, desc := range []Opt[string]{Null[string](), Delete[string]()} {
@@ -348,11 +380,11 @@ func TestUpdateFirewallPolicyFieldsWritesTheStoredPolicyBack(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 
 	got, err := c.UpdateFirewallPolicyFields(context.Background(), "default",
-		&FirewallPolicy{ID: "p1", Enabled: false}, "enabled")
+		&FirewallPolicy{ID: "p1", Enabled: new(false)}, "enabled")
 	if err != nil {
 		t.Fatalf("UpdateFirewallPolicyFields: %v", err)
 	}
-	if got.Enabled {
+	if *got.Enabled {
 		t.Error("returned policy still enabled")
 	}
 
@@ -382,7 +414,7 @@ func TestUpdateFirewallZoneFieldsDropsReadOnlyStoredKeys(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 
 	if _, err := c.UpdateFirewallZoneFields(context.Background(), "default",
-		&FirewallZone{ID: "z1", Name: "renamed"}, "name"); err != nil {
+		&FirewallZone{ID: "z1", Name: new("renamed")}, "name"); err != nil {
 		t.Fatalf("UpdateFirewallZoneFields: %v", err)
 	}
 
@@ -404,7 +436,7 @@ func TestUpdateNetworkMembersGroupFieldsReadsThePluralList(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 
 	if _, err := c.UpdateNetworkMembersGroupFields(context.Background(), "default",
-		&NetworkMembersGroup{ID: "g1", Name: "renamed"}, "name"); err != nil {
+		&NetworkMembersGroup{ID: "g1", Name: new("renamed")}, "name"); err != nil {
 		t.Fatalf("UpdateNetworkMembersGroupFields: %v", err)
 	}
 
@@ -423,7 +455,7 @@ func TestUpdateDNSRecordFieldsUnknownRecord(t *testing.T) {
 	}, `{}`)
 	c := maskedUpdateClient(t, srv)
 
-	_, err := c.UpdateDNSRecordFields(context.Background(), "default", &DNSRecord{ID: "nope", Value: "x"}, "value")
+	_, err := c.UpdateDNSRecordFields(context.Background(), "default", &DNSRecord{ID: "nope", Value: new("x")}, "value")
 	var nf *NotFoundError
 	if !errors.As(err, &nf) {
 		t.Fatalf("missing record did not surface as NotFoundError: %v", err)

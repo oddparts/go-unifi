@@ -13,10 +13,21 @@ import (
 type Baresip struct {
 	BaseSetting
 
-	Enabled       bool   `json:"enabled"`
-	OutboundProxy string `json:"outbound_proxy,omitempty"`
-	PackageUrl    string `json:"package_url,omitempty"`
-	Server        string `json:"server,omitempty"`
+	Enabled       *bool   `json:"enabled"`
+	OutboundProxy *string `json:"outbound_proxy,omitempty"`
+	PackageUrl    *string `json:"package_url,omitempty"`
+	Server        *string `json:"server,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Baresip) MarshalJSON() ([]byte, error) {
+	type Alias Baresip
+	src.Enabled = orZero(src.Enabled)
+	src.OutboundProxy = nonZero(src.OutboundProxy)
+	src.PackageUrl = nonZero(src.PackageUrl)
+	src.Server = nonZero(src.Server)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Baresip) UnmarshalJSON(b []byte) error {

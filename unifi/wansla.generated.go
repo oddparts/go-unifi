@@ -22,9 +22,20 @@ type WANSLA struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	MonitorDownThreshold *int64           `json:"monitor_down_threshold,omitempty"`
-	MonitorHealthType    string           `json:"monitor_health_type,omitempty"`
+	MonitorHealthType    *string          `json:"monitor_health_type,omitempty"`
 	Monitors             []WANSLAMonitors `json:"monitors,omitempty"`
-	Name                 string           `json:"name,omitempty"`
+	Name                 *string          `json:"name,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src WANSLA) MarshalJSON() ([]byte, error) {
+	type Alias WANSLA
+	src.MonitorHealthType = nonZero(src.MonitorHealthType)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *WANSLA) UnmarshalJSON(b []byte) error {
@@ -45,8 +56,7 @@ func (dst *WANSLA) UnmarshalJSON(b []byte) error {
 		if val, err := aux.MonitorDownThreshold.Int64(); err == nil {
 			dst.MonitorDownThreshold = &val
 		} else if string(*aux.MonitorDownThreshold) == "" {
-			var zero int64
-			dst.MonitorDownThreshold = &zero
+			dst.MonitorDownThreshold = new(int64)
 		}
 	}
 
@@ -54,10 +64,20 @@ func (dst *WANSLA) UnmarshalJSON(b []byte) error {
 }
 
 type WANSLAAlert struct {
-	JitterThreshold  *int64 `json:"jitter_threshold,omitempty"`
-	LatencyThreshold *int64 `json:"latency_threshold,omitempty"`
-	LossThreshold    *int64 `json:"loss_threshold,omitempty"`
-	ThresholdPolicy  string `json:"threshold_policy,omitempty"`
+	JitterThreshold  *int64  `json:"jitter_threshold,omitempty"`
+	LatencyThreshold *int64  `json:"latency_threshold,omitempty"`
+	LossThreshold    *int64  `json:"loss_threshold,omitempty"`
+	ThresholdPolicy  *string `json:"threshold_policy,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src WANSLAAlert) MarshalJSON() ([]byte, error) {
+	type Alias WANSLAAlert
+	src.ThresholdPolicy = nonZero(src.ThresholdPolicy)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *WANSLAAlert) UnmarshalJSON(b []byte) error {
@@ -80,24 +100,21 @@ func (dst *WANSLAAlert) UnmarshalJSON(b []byte) error {
 		if val, err := aux.JitterThreshold.Int64(); err == nil {
 			dst.JitterThreshold = &val
 		} else if string(*aux.JitterThreshold) == "" {
-			var zero int64
-			dst.JitterThreshold = &zero
+			dst.JitterThreshold = new(int64)
 		}
 	}
 	if aux.LatencyThreshold != nil {
 		if val, err := aux.LatencyThreshold.Int64(); err == nil {
 			dst.LatencyThreshold = &val
 		} else if string(*aux.LatencyThreshold) == "" {
-			var zero int64
-			dst.LatencyThreshold = &zero
+			dst.LatencyThreshold = new(int64)
 		}
 	}
 	if aux.LossThreshold != nil {
 		if val, err := aux.LossThreshold.Int64(); err == nil {
 			dst.LossThreshold = &val
 		} else if string(*aux.LossThreshold) == "" {
-			var zero int64
-			dst.LossThreshold = &zero
+			dst.LossThreshold = new(int64)
 		}
 	}
 
@@ -106,12 +123,24 @@ func (dst *WANSLAAlert) UnmarshalJSON(b []byte) error {
 
 type WANSLAMonitors struct {
 	Alert      *WANSLAAlert `json:"alert,omitempty"`
-	Domain     string       `json:"domain,omitempty"`
+	Domain     *string      `json:"domain,omitempty"`
 	Interval   *int64       `json:"interval,omitempty"`
 	MonitorID  *int64       `json:"monitor_id,omitempty"`
-	Target     string       `json:"target,omitempty"`
+	Target     *string      `json:"target,omitempty"`
 	TimePeriod *int64       `json:"time_period,omitempty"`
-	Type       string       `json:"type,omitempty"`
+	Type       *string      `json:"type,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src WANSLAMonitors) MarshalJSON() ([]byte, error) {
+	type Alias WANSLAMonitors
+	src.Domain = nonZero(src.Domain)
+	src.Target = nonZero(src.Target)
+	src.Type = nonZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *WANSLAMonitors) UnmarshalJSON(b []byte) error {
@@ -134,24 +163,21 @@ func (dst *WANSLAMonitors) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Interval.Int64(); err == nil {
 			dst.Interval = &val
 		} else if string(*aux.Interval) == "" {
-			var zero int64
-			dst.Interval = &zero
+			dst.Interval = new(int64)
 		}
 	}
 	if aux.MonitorID != nil {
 		if val, err := aux.MonitorID.Int64(); err == nil {
 			dst.MonitorID = &val
 		} else if string(*aux.MonitorID) == "" {
-			var zero int64
-			dst.MonitorID = &zero
+			dst.MonitorID = new(int64)
 		}
 	}
 	if aux.TimePeriod != nil {
 		if val, err := aux.TimePeriod.Int64(); err == nil {
 			dst.TimePeriod = &val
 		} else if string(*aux.TimePeriod) == "" {
-			var zero int64
-			dst.TimePeriod = &zero
+			dst.TimePeriod = new(int64)
 		}
 	}
 

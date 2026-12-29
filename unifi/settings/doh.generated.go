@@ -15,7 +15,15 @@ type Doh struct {
 
 	CustomServers []SettingDohCustomServers `json:"custom_servers,omitempty"`
 	ServerNames   []string                  `json:"server_names,omitempty"`
-	State         string                    `json:"state,omitempty"` // off|auto|manual|custom
+	State         *string                   `json:"state,omitempty"` // off|auto|manual|custom
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Doh) MarshalJSON() ([]byte, error) {
+	type Alias Doh
+	src.State = nonZero(src.State)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Doh) UnmarshalJSON(b []byte) error {
@@ -40,9 +48,21 @@ func (dst *Doh) UnmarshalJSON(b []byte) error {
 }
 
 type SettingDohCustomServers struct {
-	Enabled    bool   `json:"enabled"`
-	SdnsStamp  string `json:"sdns_stamp,omitempty"`
-	ServerName string `json:"server_name,omitempty"`
+	Enabled    *bool   `json:"enabled"`
+	SdnsStamp  *string `json:"sdns_stamp,omitempty"`
+	ServerName *string `json:"server_name,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingDohCustomServers) MarshalJSON() ([]byte, error) {
+	type Alias SettingDohCustomServers
+	src.Enabled = orZero(src.Enabled)
+	src.SdnsStamp = nonZero(src.SdnsStamp)
+	src.ServerName = nonZero(src.ServerName)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingDohCustomServers) UnmarshalJSON(b []byte) error {

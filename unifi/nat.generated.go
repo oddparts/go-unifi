@@ -21,23 +21,46 @@ type Nat struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Description           string                `json:"description,omitempty"`
+	Description           *string               `json:"description,omitempty"`
 	DestinationFilter     *NatDestinationFilter `json:"destination_filter,omitempty"`
-	Enabled               bool                  `json:"enabled"`
-	Exclude               bool                  `json:"exclude"`
-	IPAddress             string                `json:"ip_address,omitempty"`
-	InInterface           string                `json:"in_interface,omitempty"`
-	IsPredefined          bool                  `json:"is_predefined"`
-	Logging               bool                  `json:"logging"`
-	OutInterface          string                `json:"out_interface,omitempty"`
-	Port                  string                `json:"port,omitempty"`
-	PppoeUseBaseInterface bool                  `json:"pppoe_use_base_interface"`
-	Protocol              string                `json:"protocol"`
+	Enabled               *bool                 `json:"enabled"`
+	Exclude               *bool                 `json:"exclude"`
+	IPAddress             *string               `json:"ip_address,omitempty"`
+	InInterface           *string               `json:"in_interface,omitempty"`
+	IsPredefined          *bool                 `json:"is_predefined"`
+	Logging               *bool                 `json:"logging"`
+	OutInterface          *string               `json:"out_interface,omitempty"`
+	Port                  *string               `json:"port,omitempty"`
+	PppoeUseBaseInterface *bool                 `json:"pppoe_use_base_interface"`
+	Protocol              *string               `json:"protocol"`
 	RuleIndex             *int64                `json:"rule_index,omitempty"`
-	SettingPreference     string                `json:"setting_preference,omitempty"` // auto|manual
+	SettingPreference     *string               `json:"setting_preference,omitempty"` // auto|manual
 	SourceFilter          *NatSourceFilter      `json:"source_filter,omitempty"`
-	Type                  string                `json:"type,omitempty"`       // DNAT|MASQUERADE|SNAT
-	Version               string                `json:"ip_version,omitempty"` // IPV4|IPV6
+	Type                  *string               `json:"type,omitempty"`       // DNAT|MASQUERADE|SNAT
+	Version               *string               `json:"ip_version,omitempty"` // IPV4|IPV6
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Nat) MarshalJSON() ([]byte, error) {
+	type Alias Nat
+	src.Description = nonZero(src.Description)
+	src.Enabled = orZero(src.Enabled)
+	src.Exclude = orZero(src.Exclude)
+	src.IPAddress = nonZero(src.IPAddress)
+	src.InInterface = nonZero(src.InInterface)
+	src.IsPredefined = orZero(src.IsPredefined)
+	src.Logging = orZero(src.Logging)
+	src.OutInterface = nonZero(src.OutInterface)
+	src.Port = nonZero(src.Port)
+	src.PppoeUseBaseInterface = orZero(src.PppoeUseBaseInterface)
+	src.Protocol = orZero(src.Protocol)
+	src.SettingPreference = nonZero(src.SettingPreference)
+	src.Type = nonZero(src.Type)
+	src.Version = nonZero(src.Version)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Nat) UnmarshalJSON(b []byte) error {
@@ -58,8 +81,7 @@ func (dst *Nat) UnmarshalJSON(b []byte) error {
 		if val, err := aux.RuleIndex.Int64(); err == nil {
 			dst.RuleIndex = &val
 		} else if string(*aux.RuleIndex) == "" {
-			var zero int64
-			dst.RuleIndex = &zero
+			dst.RuleIndex = new(int64)
 		}
 	}
 
@@ -67,15 +89,32 @@ func (dst *Nat) UnmarshalJSON(b []byte) error {
 }
 
 type NatDestinationFilter struct {
-	Address             string   `json:"address,omitempty"`
-	AddressMatchingType string   `json:"address_matching_type,omitempty"` // INTERFACE_ADDRESS|INTERFACE_MAIN|SPECIFIC
-	FilterType          string   `json:"filter_type,omitempty"`           // ADDRESS_AND_PORT|FIREWALL_GROUPS|IID_AND_PORT|NETWORK_CONF|NONE
+	Address             *string  `json:"address,omitempty"`
+	AddressMatchingType *string  `json:"address_matching_type,omitempty"` // INTERFACE_ADDRESS|INTERFACE_MAIN|SPECIFIC
+	FilterType          *string  `json:"filter_type,omitempty"`           // ADDRESS_AND_PORT|FIREWALL_GROUPS|IID_AND_PORT|NETWORK_CONF|NONE
 	FirewallGroupIDs    []string `json:"firewall_group_ids,omitempty"`
-	Iid                 string   `json:"iid,omitempty"`
-	InvertAddress       bool     `json:"invert_address"`
-	InvertPort          bool     `json:"invert_port"`
-	NetworkConfID       string   `json:"network_conf_id,omitempty"`
-	Port                string   `json:"port,omitempty"`
+	Iid                 *string  `json:"iid,omitempty"`
+	InvertAddress       *bool    `json:"invert_address"`
+	InvertPort          *bool    `json:"invert_port"`
+	NetworkConfID       *string  `json:"network_conf_id,omitempty"`
+	Port                *string  `json:"port,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src NatDestinationFilter) MarshalJSON() ([]byte, error) {
+	type Alias NatDestinationFilter
+	src.Address = nonZero(src.Address)
+	src.AddressMatchingType = nonZero(src.AddressMatchingType)
+	src.FilterType = nonZero(src.FilterType)
+	src.Iid = nonZero(src.Iid)
+	src.InvertAddress = orZero(src.InvertAddress)
+	src.InvertPort = orZero(src.InvertPort)
+	src.NetworkConfID = nonZero(src.NetworkConfID)
+	src.Port = nonZero(src.Port)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *NatDestinationFilter) UnmarshalJSON(b []byte) error {
@@ -95,15 +134,32 @@ func (dst *NatDestinationFilter) UnmarshalJSON(b []byte) error {
 }
 
 type NatSourceFilter struct {
-	Address             string   `json:"address,omitempty"`
-	AddressMatchingType string   `json:"address_matching_type,omitempty"`
-	FilterType          string   `json:"filter_type,omitempty"` // ADDRESS_AND_PORT|FIREWALL_GROUPS|IID_AND_PORT|NETWORK_CONF|NONE
+	Address             *string  `json:"address,omitempty"`
+	AddressMatchingType *string  `json:"address_matching_type,omitempty"`
+	FilterType          *string  `json:"filter_type,omitempty"` // ADDRESS_AND_PORT|FIREWALL_GROUPS|IID_AND_PORT|NETWORK_CONF|NONE
 	FirewallGroupIDs    []string `json:"firewall_group_ids,omitempty"`
-	Iid                 string   `json:"iid,omitempty"`
-	InvertAddress       bool     `json:"invert_address"`
-	InvertPort          bool     `json:"invert_port"`
-	NetworkConfID       string   `json:"network_conf_id,omitempty"`
-	Port                string   `json:"port,omitempty"`
+	Iid                 *string  `json:"iid,omitempty"`
+	InvertAddress       *bool    `json:"invert_address"`
+	InvertPort          *bool    `json:"invert_port"`
+	NetworkConfID       *string  `json:"network_conf_id,omitempty"`
+	Port                *string  `json:"port,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src NatSourceFilter) MarshalJSON() ([]byte, error) {
+	type Alias NatSourceFilter
+	src.Address = nonZero(src.Address)
+	src.AddressMatchingType = nonZero(src.AddressMatchingType)
+	src.FilterType = nonZero(src.FilterType)
+	src.Iid = nonZero(src.Iid)
+	src.InvertAddress = orZero(src.InvertAddress)
+	src.InvertPort = orZero(src.InvertPort)
+	src.NetworkConfID = nonZero(src.NetworkConfID)
+	src.Port = nonZero(src.Port)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *NatSourceFilter) UnmarshalJSON(b []byte) error {

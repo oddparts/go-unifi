@@ -28,7 +28,7 @@ func TestIntegrationWANEncoderUnset(t *testing.T) {
 	// value and serialized as an empty string.
 	n := &Network{
 		Name:            strPtr("wan-encoder-unset-probe"),
-		Purpose:         PurposeWAN,
+		Purpose:         new(PurposeWAN),
 		Enabled:         true,
 		WANType:         strPtr("dhcp"),
 		WANTypeV6:       strPtr("disabled"),

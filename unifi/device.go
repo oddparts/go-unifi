@@ -28,96 +28,119 @@ const (
 )
 
 type DeviceLastConnection struct {
-	MAC      string `json:"mac,omitempty"`
-	LastSeen int64  `json:"last_seen,omitempty"`
+	MAC      *string `json:"mac,omitempty"`
+	LastSeen *int64  `json:"last_seen,omitempty"`
 }
 type DevicePortTable struct {
-	PortIdx             int64                `json:"port_idx,omitempty"`
-	Media               string               `json:"media,omitempty"`
-	PortPoe             bool                 `json:"port_poe,omitempty"`
-	PoeCaps             int64                `json:"poe_caps,omitempty"`
-	SpeedCaps           int64                `json:"speed_caps,omitempty"`
+	PortIdx             *int64               `json:"port_idx,omitempty"`
+	Media               *string              `json:"media,omitempty"`
+	PortPoe             *bool                `json:"port_poe,omitempty"`
+	PoeCaps             *int64               `json:"poe_caps,omitempty"`
+	SpeedCaps           *int64               `json:"speed_caps,omitempty"`
 	LastConnection      DeviceLastConnection `json:"last_connection,omitempty"`
-	OpMode              string               `json:"op_mode,omitempty"`
-	Forward             string               `json:"forward,omitempty"`
-	PoeMode             string               `json:"poe_mode,omitempty"`
-	Anomalies           int64                `json:"anomalies,omitempty"`
-	Autoneg             bool                 `json:"autoneg,omitempty"`
-	Dot1XMode           string               `json:"dot1x_mode,omitempty"`
-	Dot1XStatus         string               `json:"dot1x_status,omitempty"`
-	Enable              bool                 `json:"enable,omitempty"`
-	FlowctrlRx          bool                 `json:"flowctrl_rx,omitempty"`
-	FlowctrlTx          bool                 `json:"flowctrl_tx,omitempty"`
-	FullDuplex          bool                 `json:"full_duplex,omitempty"`
-	IsUplink            bool                 `json:"is_uplink,omitempty"`
-	Jumbo               bool                 `json:"jumbo,omitempty"`
-	MacTableCount       int64                `json:"mac_table_count,omitempty"`
-	PoeClass            string               `json:"poe_class,omitempty"`
-	PoeCurrent          string               `json:"poe_current,omitempty"`
-	PoeEnable           bool                 `json:"poe_enable,omitempty"`
-	PoeGood             bool                 `json:"poe_good,omitempty"`
-	PoePower            string               `json:"poe_power,omitempty"`
-	PoeVoltage          string               `json:"poe_voltage,omitempty"`
-	RxBroadcast         int64                `json:"rx_broadcast,omitempty"`
-	RxBytes             int64                `json:"rx_bytes,omitempty"`
-	RxDropped           int64                `json:"rx_dropped,omitempty"`
-	RxErrors            int64                `json:"rx_errors,omitempty"`
-	RxMulticast         int64                `json:"rx_multicast,omitempty"`
-	RxPackets           int64                `json:"rx_packets,omitempty"`
-	Satisfaction        int64                `json:"satisfaction,omitempty"`
-	SatisfactionReason  int64                `json:"satisfaction_reason,omitempty"`
-	Speed               int64                `json:"speed,omitempty"`
-	StpPathcost         int64                `json:"stp_pathcost,omitempty"`
-	StpState            string               `json:"stp_state,omitempty"`
-	TxBroadcast         int64                `json:"tx_broadcast,omitempty"`
-	TxBytes             int64                `json:"tx_bytes,omitempty"`
-	TxDropped           int64                `json:"tx_dropped,omitempty"`
-	TxErrors            int64                `json:"tx_errors,omitempty"`
-	TxMulticast         int64                `json:"tx_multicast,omitempty"`
-	TxPackets           int64                `json:"tx_packets,omitempty"`
-	Up                  bool                 `json:"up,omitempty"`
-	TxBytesR            float64              `json:"tx_bytes-r,omitempty"`
-	RxBytesR            float64              `json:"rx_bytes-r,omitempty"`
-	BytesR              float64              `json:"bytes-r,omitempty"`
-	FlowControlEnabled  bool                 `json:"flow_control_enabled,omitempty"`
-	NativeNetworkconfID string               `json:"native_networkconf_id,omitempty"`
-	Name                string               `json:"name,omitempty"`
-	SettingPreference   string               `json:"setting_preference,omitempty"`
-	StormctrlBcastRate  int64                `json:"stormctrl_bcast_rate,omitempty"`
-	StormctrlMcastRate  int64                `json:"stormctrl_mcast_rate,omitempty"`
-	StormctrlUcastRate  int64                `json:"stormctrl_ucast_rate,omitempty"`
-	TaggedVlanMgmt      string               `json:"tagged_vlan_mgmt,omitempty"`
-	Masked              bool                 `json:"masked,omitempty"`
-	AggregatedBy        types.NumberOrFalse  `json:"aggregated_by,omitempty"`
+	OpMode              *string              `json:"op_mode,omitempty"`
+	Forward             *string              `json:"forward,omitempty"`
+	PoeMode             *string              `json:"poe_mode,omitempty"`
+	Anomalies           *int64               `json:"anomalies,omitempty"`
+	Autoneg             *bool                `json:"autoneg,omitempty"`
+	Dot1XMode           *string              `json:"dot1x_mode,omitempty"`
+	Dot1XStatus         *string              `json:"dot1x_status,omitempty"`
+	Enable              *bool                `json:"enable,omitempty"`
+	FlowctrlRx          *bool                `json:"flowctrl_rx,omitempty"`
+	FlowctrlTx          *bool                `json:"flowctrl_tx,omitempty"`
+	FullDuplex          *bool                `json:"full_duplex,omitempty"`
+	IsUplink            *bool                `json:"is_uplink,omitempty"`
+	Jumbo               *bool                `json:"jumbo,omitempty"`
+	MacTableCount       *int64               `json:"mac_table_count,omitempty"`
+	PoeClass            *string              `json:"poe_class,omitempty"`
+	PoeCurrent          *string              `json:"poe_current,omitempty"`
+	PoeEnable           *bool                `json:"poe_enable,omitempty"`
+	PoeGood             *bool                `json:"poe_good,omitempty"`
+	PoePower            *string              `json:"poe_power,omitempty"`
+	PoeVoltage          *string              `json:"poe_voltage,omitempty"`
+	RxBroadcast         *int64               `json:"rx_broadcast,omitempty"`
+	RxBytes             *int64               `json:"rx_bytes,omitempty"`
+	RxDropped           *int64               `json:"rx_dropped,omitempty"`
+	RxErrors            *int64               `json:"rx_errors,omitempty"`
+	RxMulticast         *int64               `json:"rx_multicast,omitempty"`
+	RxPackets           *int64               `json:"rx_packets,omitempty"`
+	Satisfaction        *int64               `json:"satisfaction,omitempty"`
+	SatisfactionReason  *int64               `json:"satisfaction_reason,omitempty"`
+	Speed               *int64               `json:"speed,omitempty"`
+	StpPathcost         *int64               `json:"stp_pathcost,omitempty"`
+	StpState            *string              `json:"stp_state,omitempty"`
+	TxBroadcast         *int64               `json:"tx_broadcast,omitempty"`
+	TxBytes             *int64               `json:"tx_bytes,omitempty"`
+	TxDropped           *int64               `json:"tx_dropped,omitempty"`
+	TxErrors            *int64               `json:"tx_errors,omitempty"`
+	TxMulticast         *int64               `json:"tx_multicast,omitempty"`
+	TxPackets           *int64               `json:"tx_packets,omitempty"`
+	Up                  *bool                `json:"up,omitempty"`
+	TxBytesR            *float64             `json:"tx_bytes-r,omitempty"`
+	RxBytesR            *float64             `json:"rx_bytes-r,omitempty"`
+	BytesR              *float64             `json:"bytes-r,omitempty"`
+	FlowControlEnabled  *bool                `json:"flow_control_enabled,omitempty"`
+	NativeNetworkconfID *string              `json:"native_networkconf_id,omitempty"`
+	Name                *string              `json:"name,omitempty"`
+	SettingPreference   *string              `json:"setting_preference,omitempty"`
+	StormctrlBcastRate  *int64               `json:"stormctrl_bcast_rate,omitempty"`
+	StormctrlMcastRate  *int64               `json:"stormctrl_mcast_rate,omitempty"`
+	StormctrlUcastRate  *int64               `json:"stormctrl_ucast_rate,omitempty"`
+	TaggedVlanMgmt      *string              `json:"tagged_vlan_mgmt,omitempty"`
+	Masked              *bool                `json:"masked,omitempty"`
+	AggregatedBy        *types.NumberOrFalse `json:"aggregated_by,omitempty"`
+}
+
+// MarshalJSON leaves explicit zeros out, as the generated Device does.
+func (src DeviceLastConnection) MarshalJSON() ([]byte, error) {
+	type Alias DeviceLastConnection
+	dropZeros(&src)
+	return json.Marshal((*Alias)(&src))
+}
+
+// MarshalJSON leaves explicit zeros out, as the generated Device does.
+func (src DevicePortTable) MarshalJSON() ([]byte, error) {
+	type Alias DevicePortTable
+	dropZeros(&src)
+	return json.Marshal((*Alias)(&src))
+}
+
+// dropZeros unsets every pointer field of *v that points at a zero value.
+func dropZeros(v any) {
+	for _, f := range reflect.ValueOf(v).Elem().Fields() {
+		if f.Kind() == reflect.Pointer && !f.IsNil() && f.Elem().IsZero() {
+			f.SetZero()
+		}
+	}
 }
 
 func (dst *DevicePortTable) UnmarshalJSON(b []byte) error {
 	type Alias DevicePortTable
 	aux := &struct {
-		PortIdx            types.Number `json:"port_idx,omitempty"`
-		PoeCaps            types.Number `json:"poe_caps,omitempty"`
-		SpeedCaps          types.Number `json:"speed_caps,omitempty"`
-		Anomalies          types.Number `json:"anomalies,omitempty"`
-		MacTableCount      types.Number `json:"mac_table_count,omitempty"`
-		RxBroadcast        types.Number `json:"rx_broadcast,omitempty"`
-		RxBytes            types.Number `json:"rx_bytes,omitempty"`
-		RxDropped          types.Number `json:"rx_dropped,omitempty"`
-		RxErrors           types.Number `json:"rx_errors,omitempty"`
-		RxMulticast        types.Number `json:"rx_multicast,omitempty"`
-		RxPackets          types.Number `json:"rx_packets,omitempty"`
-		Satisfaction       types.Number `json:"satisfaction,omitempty"`
-		SatisfactionReason types.Number `json:"satisfaction_reason,omitempty"`
-		Speed              types.Number `json:"speed,omitempty"`
-		StpPathcost        types.Number `json:"stp_pathcost,omitempty"`
-		TxBroadcast        types.Number `json:"tx_broadcast,omitempty"`
-		TxBytes            types.Number `json:"tx_bytes,omitempty"`
-		TxDropped          types.Number `json:"tx_dropped,omitempty"`
-		TxErrors           types.Number `json:"tx_errors,omitempty"`
-		TxMulticast        types.Number `json:"tx_multicast,omitempty"`
-		TxPackets          types.Number `json:"tx_packets,omitempty"`
-		StormctrlBcastRate types.Number `json:"stormctrl_bcast_rate,omitempty"`
-		StormctrlMcastRate types.Number `json:"stormctrl_mcast_rate,omitempty"`
-		StormctrlUcastRate types.Number `json:"stormctrl_ucast_rate,omitempty"`
+		PortIdx            *types.Number `json:"port_idx,omitempty"`
+		PoeCaps            *types.Number `json:"poe_caps,omitempty"`
+		SpeedCaps          *types.Number `json:"speed_caps,omitempty"`
+		Anomalies          *types.Number `json:"anomalies,omitempty"`
+		MacTableCount      *types.Number `json:"mac_table_count,omitempty"`
+		RxBroadcast        *types.Number `json:"rx_broadcast,omitempty"`
+		RxBytes            *types.Number `json:"rx_bytes,omitempty"`
+		RxDropped          *types.Number `json:"rx_dropped,omitempty"`
+		RxErrors           *types.Number `json:"rx_errors,omitempty"`
+		RxMulticast        *types.Number `json:"rx_multicast,omitempty"`
+		RxPackets          *types.Number `json:"rx_packets,omitempty"`
+		Satisfaction       *types.Number `json:"satisfaction,omitempty"`
+		SatisfactionReason *types.Number `json:"satisfaction_reason,omitempty"`
+		Speed              *types.Number `json:"speed,omitempty"`
+		StpPathcost        *types.Number `json:"stp_pathcost,omitempty"`
+		TxBroadcast        *types.Number `json:"tx_broadcast,omitempty"`
+		TxBytes            *types.Number `json:"tx_bytes,omitempty"`
+		TxDropped          *types.Number `json:"tx_dropped,omitempty"`
+		TxErrors           *types.Number `json:"tx_errors,omitempty"`
+		TxMulticast        *types.Number `json:"tx_multicast,omitempty"`
+		TxPackets          *types.Number `json:"tx_packets,omitempty"`
+		StormctrlBcastRate *types.Number `json:"stormctrl_bcast_rate,omitempty"`
+		StormctrlMcastRate *types.Number `json:"stormctrl_mcast_rate,omitempty"`
+		StormctrlUcastRate *types.Number `json:"stormctrl_ucast_rate,omitempty"`
 
 		*Alias
 	}{
@@ -129,46 +152,46 @@ func (dst *DevicePortTable) UnmarshalJSON(b []byte) error {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
 
-	// The shadow fields exist to tolerate the placeholder strings the
-	// controller mixes into these numeric stats ("", "auto"): whatever
-	// parses lands in the struct, and a placeholder leaves the zero value
-	// instead of failing the whole device decode.
-	for field, n := range map[*int64]types.Number{
-		&dst.PortIdx:            aux.PortIdx,
-		&dst.PoeCaps:            aux.PoeCaps,
-		&dst.SpeedCaps:          aux.SpeedCaps,
-		&dst.Anomalies:          aux.Anomalies,
-		&dst.MacTableCount:      aux.MacTableCount,
-		&dst.RxBroadcast:        aux.RxBroadcast,
-		&dst.RxBytes:            aux.RxBytes,
-		&dst.RxDropped:          aux.RxDropped,
-		&dst.RxErrors:           aux.RxErrors,
-		&dst.RxMulticast:        aux.RxMulticast,
-		&dst.RxPackets:          aux.RxPackets,
-		&dst.Satisfaction:       aux.Satisfaction,
-		&dst.SatisfactionReason: aux.SatisfactionReason,
-		&dst.Speed:              aux.Speed,
-		&dst.StpPathcost:        aux.StpPathcost,
-		&dst.TxBroadcast:        aux.TxBroadcast,
-		&dst.TxBytes:            aux.TxBytes,
-		&dst.TxDropped:          aux.TxDropped,
-		&dst.TxErrors:           aux.TxErrors,
-		&dst.TxMulticast:        aux.TxMulticast,
-		&dst.TxPackets:          aux.TxPackets,
-		&dst.StormctrlBcastRate: aux.StormctrlBcastRate,
-		&dst.StormctrlMcastRate: aux.StormctrlMcastRate,
-		&dst.StormctrlUcastRate: aux.StormctrlUcastRate,
-	} {
-		if v, err := n.Int64(); err == nil {
-			*field = v
-		}
-	}
+	// The controller mixes placeholder strings into these stats.
+	dst.PortIdx = placeholderInt(aux.PortIdx)
+	dst.PoeCaps = placeholderInt(aux.PoeCaps)
+	dst.SpeedCaps = placeholderInt(aux.SpeedCaps)
+	dst.Anomalies = placeholderInt(aux.Anomalies)
+	dst.MacTableCount = placeholderInt(aux.MacTableCount)
+	dst.RxBroadcast = placeholderInt(aux.RxBroadcast)
+	dst.RxBytes = placeholderInt(aux.RxBytes)
+	dst.RxDropped = placeholderInt(aux.RxDropped)
+	dst.RxErrors = placeholderInt(aux.RxErrors)
+	dst.RxMulticast = placeholderInt(aux.RxMulticast)
+	dst.RxPackets = placeholderInt(aux.RxPackets)
+	dst.Satisfaction = placeholderInt(aux.Satisfaction)
+	dst.SatisfactionReason = placeholderInt(aux.SatisfactionReason)
+	dst.Speed = placeholderInt(aux.Speed)
+	dst.StpPathcost = placeholderInt(aux.StpPathcost)
+	dst.TxBroadcast = placeholderInt(aux.TxBroadcast)
+	dst.TxBytes = placeholderInt(aux.TxBytes)
+	dst.TxDropped = placeholderInt(aux.TxDropped)
+	dst.TxErrors = placeholderInt(aux.TxErrors)
+	dst.TxMulticast = placeholderInt(aux.TxMulticast)
+	dst.TxPackets = placeholderInt(aux.TxPackets)
+	dst.StormctrlBcastRate = placeholderInt(aux.StormctrlBcastRate)
+	dst.StormctrlMcastRate = placeholderInt(aux.StormctrlMcastRate)
+	dst.StormctrlUcastRate = placeholderInt(aux.StormctrlUcastRate)
 
 	return nil
 }
 
 func (c *ApiClient) GetDeviceByMAC(ctx context.Context, site, mac string) (*Device, error) {
 	return c.getDevice(ctx, site, types.NormalizeMAC(mac))
+}
+
+// placeholderInt reads "" as 0 and any other text, such as "auto", as not
+// reported, the way the generated number fields do.
+func placeholderInt(n *types.Number) *int64 {
+	if n != nil && *n == "" {
+		return new(int64)
+	}
+	return types.ToInt64Pointer(n)
 }
 
 // rereadDevice fetches a device by whichever identifier it carries, for the
@@ -189,8 +212,8 @@ func (c *ApiClient) GetDeviceByMAC(ctx context.Context, site, mac string) (*Devi
 // So take the MAC when there is one, and otherwise go the way GetDevice
 // goes: list and filter on id.
 func (c *ApiClient) rereadDevice(ctx context.Context, site string, d *Device) (*Device, error) {
-	if d.MAC != "" {
-		return c.getDevice(ctx, site, d.MAC)
+	if mac := value(d.MAC); mac != "" {
+		return c.getDevice(ctx, site, mac)
 	}
 	return c.GetDevice(ctx, site, d.ID)
 }
@@ -202,7 +225,8 @@ func (c *ApiClient) UpdateDevice(ctx context.Context, site string, d *Device) (*
 	}
 
 	// Get the existing device to compare
-	existing, err := c.getDevice(ctx, site, d.MAC)
+	mac := value(d.MAC)
+	existing, err := c.getDevice(ctx, site, mac)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get existing device: %w", err)
 	}
@@ -227,8 +251,8 @@ func (c *ApiClient) UpdateDevice(ctx context.Context, site string, d *Device) (*
 	// Through the cloud connector proxy the PUT response may have an empty data
 	// array even on success. Re-read by MAC to get the updated device.
 	if len(respBody.Data) != 1 {
-		if d.MAC != "" {
-			return c.getDevice(ctx, site, d.MAC)
+		if mac != "" {
+			return c.getDevice(ctx, site, mac)
 		}
 		return nil, &NotFoundError{}
 	}

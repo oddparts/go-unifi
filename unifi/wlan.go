@@ -11,7 +11,7 @@ func (c *ApiClient) GetWLANByName(ctx context.Context, site, name string) (*WLAN
 	}
 
 	for _, w := range wlans {
-		if w.Name == name {
+		if value(w.Name) == name {
 			return &w, nil
 		}
 	}

@@ -195,7 +195,7 @@ func TestRedactWireGuardPeerPresharedKey(t *testing.T) {
 	}
 
 	const psk = "dGhpcy1pcy1hLWZha2UtcHNrLW9mLTMyLWJ5dGVzISE="
-	body, err := json.Marshal([]WireGuardPeer{{Name: "laptop", InterfaceIP: "10.199.0.9", PresharedKey: new(psk)}})
+	body, err := json.Marshal([]WireGuardPeer{{Name: new("laptop"), InterfaceIP: new("10.199.0.9"), PresharedKey: new(psk)}})
 	if err != nil {
 		t.Fatal(err)
 	}

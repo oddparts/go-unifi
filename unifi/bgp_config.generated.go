@@ -19,15 +19,33 @@ type BGPConfig struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Config                  string `json:"frr_bgpd_config"`
-	Description             string `json:"description,omitempty"`
-	DeviceMAC               string `json:"device_mac,omitempty"`
-	Enabled                 bool   `json:"enabled"`
-	Error                   bool   `json:"error"`
-	LastError               string `json:"last_error,omitempty"`
-	RedistributeToSdWAN     bool   `json:"redistribute_to_sd_wan"`
-	RedistributeToSdWANType string `json:"redistribute_to_sd_wan_type,omitempty"`
-	UploadedFileName        string `json:"uploaded_file_name"`
+	Config                  *string `json:"frr_bgpd_config"`
+	Description             *string `json:"description,omitempty"`
+	DeviceMAC               *string `json:"device_mac,omitempty"`
+	Enabled                 *bool   `json:"enabled"`
+	Error                   *bool   `json:"error"`
+	LastError               *string `json:"last_error,omitempty"`
+	RedistributeToSdWAN     *bool   `json:"redistribute_to_sd_wan"`
+	RedistributeToSdWANType *string `json:"redistribute_to_sd_wan_type,omitempty"`
+	UploadedFileName        *string `json:"uploaded_file_name"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src BGPConfig) MarshalJSON() ([]byte, error) {
+	type Alias BGPConfig
+	src.Config = orZero(src.Config)
+	src.Description = nonZero(src.Description)
+	src.DeviceMAC = nonZero(src.DeviceMAC)
+	src.Enabled = orZero(src.Enabled)
+	src.Error = orZero(src.Error)
+	src.LastError = nonZero(src.LastError)
+	src.RedistributeToSdWAN = orZero(src.RedistributeToSdWAN)
+	src.RedistributeToSdWANType = nonZero(src.RedistributeToSdWANType)
+	src.UploadedFileName = orZero(src.UploadedFileName)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *BGPConfig) UnmarshalJSON(b []byte) error {

@@ -30,7 +30,7 @@ func networkEmittedKeys(t *testing.T, purpose string) map[string]bool {
 	// logging errors about the "x" placeholder. Coverage is unaffected.
 	subnet := "10.0.0.0/24"
 	n.IPSubnet = &subnet
-	n.Purpose = purpose
+	n.Purpose = new(purpose)
 
 	data, err := json.Marshal(&n)
 	if err != nil {
@@ -248,7 +248,7 @@ func TestNetworkEncoderValueFlow(t *testing.T) {
 	for _, purpose := range NetworkPurposes {
 		t.Run(purpose, func(t *testing.T) {
 			n := newTaggedNetwork(t)
-			n.Purpose = purpose
+			n.Purpose = new(purpose)
 
 			// A parseable subnet keeps the encoder's DHCP-range calculation
 			// from logging errors about the "v-ip_subnet" placeholder.

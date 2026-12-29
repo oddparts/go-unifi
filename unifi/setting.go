@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -121,7 +122,7 @@ func (c *ApiClient) UpdateSetting(ctx context.Context, site string, setting sett
 	}
 
 	// Unmarshal the response back into the setting
-	if err := json.Unmarshal(respBody.Data[0], setting); err != nil {
+	if err := decodeSetting(respBody.Data[0], setting); err != nil {
 		return fmt.Errorf("failed to unmarshal response: %w", err)
 	}
 
@@ -156,9 +157,20 @@ func (c *ApiClient) PatchSetting(ctx context.Context, site string, patch setting
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(*stored, out); err != nil {
+	if err := decodeSetting(*stored, out); err != nil {
 		return fmt.Errorf("failed to unmarshal response: %w", err)
 	}
+	return nil
+}
+
+// decodeSetting replaces out with the stored section. It decodes into a new
+// value because json writes through pointers the caller may still share.
+func decodeSetting(raw json.RawMessage, out settings.Setting) error {
+	stored := reflect.New(reflect.TypeOf(out).Elem())
+	if err := json.Unmarshal(raw, stored.Interface()); err != nil {
+		return err
+	}
+	reflect.ValueOf(out).Elem().Set(stored.Elem())
 	return nil
 }
 
@@ -223,7 +235,7 @@ func (c *ApiClient) UpdateSettingFields(ctx context.Context, site string, settin
 		return &NotFoundError{}
 	}
 
-	if err := json.Unmarshal(respBody.Data[0], setting); err != nil {
+	if err := decodeSetting(respBody.Data[0], setting); err != nil {
 		return fmt.Errorf("failed to unmarshal response: %w", err)
 	}
 

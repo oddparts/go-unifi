@@ -33,7 +33,7 @@ func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
 	client := harnessClient(ctx, t, c)
 	// Only the first server is meant. Every other field on this struct is
 	// zero, and would have been written as such by a full UpdateSetting.
-	ntp := &settings.Ntp{NtpServer1: "5.5.5.5"}
+	ntp := &settings.Ntp{NtpServer1: new("5.5.5.5")}
 	if err := client.UpdateSettingFields(ctx, c.Site, ntp, "ntp_server_1"); err != nil {
 		t.Fatalf("UpdateSettingFields: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestIntegrationSettingPartialWriteMerges(t *testing.T) {
 		}
 	}
 	// The response refreshed the struct, so the caller sees the merged section.
-	if ntp.NtpServer2 != "2.2.2.2" || ntp.SettingPreference != "manual" {
+	if valueOf(ntp.NtpServer2) != "2.2.2.2" || valueOf(ntp.SettingPreference) != "manual" {
 		t.Errorf("section not refreshed from the controller's answer: %+v", ntp)
 	}
 }
@@ -81,8 +81,8 @@ func TestIntegrationWireGuardPeerPartialWriteRejected(t *testing.T) {
 
 	client := harnessClient(ctx, t, c)
 	peer, err := client.CreateWireGuardPeer(ctx, c.Site, networkID, &WireGuardPeer{
-		Name: "peer1", InterfaceIP: "10.198.0.2",
-		PublicKey:  "yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=",
+		Name: new("peer1"), InterfaceIP: new("10.198.0.2"),
+		PublicKey:  new("yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk="),
 		AllowedIPs: []string{"10.198.0.2/32"},
 	})
 	if err != nil {
@@ -100,27 +100,27 @@ func TestIntegrationWireGuardPeerPartialWriteRejected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetWireGuardPeer after the partial PUT: %v", err)
 	}
-	if stored.Name == "partial" {
+	if valueOf(stored.Name) == "partial" {
 		t.Fatalf("the partial PUT landed (HTTP %d); it was measured as refused with nothing stored", status)
 	}
-	if stored.InterfaceIP != "10.198.0.2" {
+	if valueOf(stored.InterfaceIP) != "10.198.0.2" {
 		t.Fatalf("the partial PUT damaged the peer (HTTP %d): %+v", status, stored)
 	}
 
 	// The method: only name changes, everything else is what was stored.
-	got, err := client.UpdateWireGuardPeerFields(ctx, c.Site, networkID, &WireGuardPeer{ID: peer.ID, Name: "renamed"}, "name")
+	got, err := client.UpdateWireGuardPeerFields(ctx, c.Site, networkID, &WireGuardPeer{ID: peer.ID, Name: new("renamed")}, "name")
 	if err != nil {
 		t.Fatalf("UpdateWireGuardPeerFields: %v", err)
 	}
-	if got.Name != "renamed" {
-		t.Errorf("returned peer name = %q, want renamed", got.Name)
+	if valueOf(got.Name) != "renamed" {
+		t.Errorf("returned peer name = %q, want renamed", valueOf(got.Name))
 	}
 	stored, err = client.GetWireGuardPeer(ctx, c.Site, networkID, peer.ID)
 	if err != nil {
 		t.Fatalf("GetWireGuardPeer after the masked write: %v", err)
 	}
-	if stored.Name != "renamed" || stored.InterfaceIP != "10.198.0.2" ||
-		stored.PublicKey != peer.PublicKey || len(stored.AllowedIPs) != 1 || stored.AllowedIPs[0] != "10.198.0.2/32" {
+	if valueOf(stored.Name) != "renamed" || valueOf(stored.InterfaceIP) != "10.198.0.2" ||
+		valueOf(stored.PublicKey) != valueOf(peer.PublicKey) || len(stored.AllowedIPs) != 1 || stored.AllowedIPs[0] != "10.198.0.2/32" {
 		t.Errorf("masked write did not leave the unnamed fields alone: %+v", stored)
 	}
 }

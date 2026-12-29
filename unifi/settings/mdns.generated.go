@@ -14,8 +14,16 @@ type Mdns struct {
 	BaseSetting
 
 	CustomServices     []SettingMdnsCustomServices     `json:"custom_services,omitempty"`
-	Mode               string                          `json:"mode,omitempty"` // all|auto|custom
+	Mode               *string                         `json:"mode,omitempty"` // all|auto|custom
 	PredefinedServices []SettingMdnsPredefinedServices `json:"predefined_services,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Mdns) MarshalJSON() ([]byte, error) {
+	type Alias Mdns
+	src.Mode = nonZero(src.Mode)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Mdns) UnmarshalJSON(b []byte) error {
@@ -40,8 +48,19 @@ func (dst *Mdns) UnmarshalJSON(b []byte) error {
 }
 
 type SettingMdnsCustomServices struct {
-	Address string `json:"address,omitempty"` // ^_[a-zA-Z0-9._-]+\._(tcp|udp)(\.local)?$
-	Name    string `json:"name,omitempty"`
+	Address *string `json:"address,omitempty"` // ^_[a-zA-Z0-9._-]+\._(tcp|udp)(\.local)?$
+	Name    *string `json:"name,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingMdnsCustomServices) MarshalJSON() ([]byte, error) {
+	type Alias SettingMdnsCustomServices
+	src.Address = nonZero(src.Address)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingMdnsCustomServices) UnmarshalJSON(b []byte) error {
@@ -61,7 +80,17 @@ func (dst *SettingMdnsCustomServices) UnmarshalJSON(b []byte) error {
 }
 
 type SettingMdnsPredefinedServices struct {
-	Code string `json:"code,omitempty"` // amazon_devices|android_tv_remote|apple_airDrop|apple_airPlay|apple_file_sharing|apple_iChat|apple_iTunes|aqara|bose|dns_service_discovery|ftp_servers|google_chromecast|homeKit|matter_network|philips_hue|printers|roku|scanners|shelly|sonos|spotify_connect|ssh_servers|time_capsule|web_servers|windows_file_sharing_samba
+	Code *string `json:"code,omitempty"` // amazon_devices|android_tv_remote|apple_airDrop|apple_airPlay|apple_file_sharing|apple_iChat|apple_iTunes|aqara|bose|dns_service_discovery|ftp_servers|google_chromecast|homeKit|matter_network|philips_hue|printers|roku|scanners|shelly|sonos|spotify_connect|ssh_servers|time_capsule|web_servers|windows_file_sharing_samba
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingMdnsPredefinedServices) MarshalJSON() ([]byte, error) {
+	type Alias SettingMdnsPredefinedServices
+	src.Code = nonZero(src.Code)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingMdnsPredefinedServices) UnmarshalJSON(b []byte) error {

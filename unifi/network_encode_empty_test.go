@@ -35,8 +35,7 @@ import (
 // and clears, a caller who empties the field gets a 200 and no change.
 // domain_name was in that position and is not any more -- it is a *string,
 // so it can say "empty" without saying it on every write, and it joined
-// clearableSlots below. mac_override cannot: it is a plain string, which
-// cannot carry "the caller asked for empty" at all. Clearing that one goes
+// clearableSlots below. mac_override is dropped empty. Clearing that one goes
 // through UpdateNetworkFields, which force-sends the zero value of a field
 // the mask names.
 //
@@ -54,8 +53,8 @@ import (
 // dhcpd_ntp_enabled off, which is a pairing constraint rather than a
 // refusal.
 
-// newPointerStringNetwork returns a Network whose every *string field points
-// at value, with Purpose set.
+// newPointerStringNetwork returns a Network whose every optional *string field
+// points at value, with Purpose set.
 //
 // Marshalling one of these with "" and again with a non-empty sentinel is
 // what separates "the encoder dropped this because it was empty" from "this
@@ -66,12 +65,15 @@ func newPointerStringNetwork(purpose, value string) *Network {
 	v := reflect.ValueOf(n).Elem()
 	for i := 0; i < v.NumField(); i++ {
 		f := v.Field(i)
+		if !strings.Contains(v.Type().Field(i).Tag.Get("json"), ",omitempty") {
+			continue
+		}
 		if f.Kind() == reflect.Pointer && f.Type().Elem().Kind() == reflect.String && f.CanSet() {
 			s := value
 			f.Set(reflect.ValueOf(&s))
 		}
 	}
-	n.Purpose = purpose
+	n.Purpose = new(purpose)
 	return n
 }
 
@@ -111,8 +113,8 @@ var clearableSlots = map[string]bool{
 // string on the wire for an optional field, and when it drops one for a
 // field that can only be cleared that way.
 func TestNetworkEncoderDropsEmptyStrings(t *testing.T) {
-	// Which wire names are *string on the generated struct: only those can
-	// carry a pointer to "". A plain string with omitempty already drops.
+	// Which wire names are an optional *string on the generated struct. One
+	// without omitempty is sent whether or not it is empty.
 	pointerString := map[string]bool{}
 	typ := reflect.TypeOf(Network{})
 	for i := 0; i < typ.NumField(); i++ {
@@ -120,7 +122,7 @@ func TestNetworkEncoderDropsEmptyStrings(t *testing.T) {
 		if f.Type.Kind() != reflect.Pointer || f.Type.Elem().Kind() != reflect.String {
 			continue
 		}
-		if name, _, _ := strings.Cut(f.Tag.Get("json"), ","); name != "" && name != "-" {
+		if name, opts, _ := strings.Cut(f.Tag.Get("json"), ","); name != "" && name != "-" && opts == "omitempty" {
 			pointerString[name] = true
 		}
 	}

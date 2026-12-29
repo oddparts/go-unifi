@@ -23,10 +23,10 @@ type FirewallZone struct {
 
 	CloudTemplate *FirewallZoneCloudTemplate `json:"cloud_template,omitempty"`
 	DefaultZone   *bool                      `json:"default_zone,omitempty"`
-	ExternalID    string                     `json:"external_id,omitempty"`
-	Name          string                     `json:"name,omitempty"`
+	ExternalID    *string                    `json:"external_id,omitempty"`
+	Name          *string                    `json:"name,omitempty"`
 	NetworkIDs    []string                   `json:"network_ids"`
-	ZoneKey       string                     `json:"zone_key,omitempty"`
+	ZoneKey       *string                    `json:"zone_key,omitempty"`
 }
 
 // MarshalJSON fixes up the write shape of this type.
@@ -39,8 +39,12 @@ type FirewallZone struct {
 // unconditionally by design -- an empty list has to reach the wire to clear
 // the value -- but a caller that never touched the field holds nil, and the
 // controller rejects null where it expects an array.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
 func (src FirewallZone) MarshalJSON() ([]byte, error) {
 	type Alias FirewallZone
+	src.Name = nonZero(src.Name)
 	return json.Marshal(&struct {
 		SiteID        *struct{} `json:"site_id,omitempty"`
 		Hidden        *struct{} `json:"attr_hidden,omitempty"`
@@ -82,14 +86,30 @@ func (dst *FirewallZone) UnmarshalJSON(b []byte) error {
 }
 
 type FirewallZoneCloudTemplate struct {
-	AllowOverrides  bool   `json:"allow_overrides"`
-	ConfigID        string `json:"config_id,omitempty"`
-	Detached        bool   `json:"detached"`
-	OrchestrationID string `json:"orchestration_id,omitempty"`
-	Order           *int64 `json:"order,omitempty"`
-	OrganizationID  string `json:"organization_id,omitempty"`
-	RevisionID      string `json:"revision_id,omitempty"`
-	TemplateID      string `json:"template_id,omitempty"`
+	AllowOverrides  *bool   `json:"allow_overrides"`
+	ConfigID        *string `json:"config_id,omitempty"`
+	Detached        *bool   `json:"detached"`
+	OrchestrationID *string `json:"orchestration_id,omitempty"`
+	Order           *int64  `json:"order,omitempty"`
+	OrganizationID  *string `json:"organization_id,omitempty"`
+	RevisionID      *string `json:"revision_id,omitempty"`
+	TemplateID      *string `json:"template_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src FirewallZoneCloudTemplate) MarshalJSON() ([]byte, error) {
+	type Alias FirewallZoneCloudTemplate
+	src.AllowOverrides = orZero(src.AllowOverrides)
+	src.ConfigID = nonZero(src.ConfigID)
+	src.Detached = orZero(src.Detached)
+	src.OrchestrationID = nonZero(src.OrchestrationID)
+	src.OrganizationID = nonZero(src.OrganizationID)
+	src.RevisionID = nonZero(src.RevisionID)
+	src.TemplateID = nonZero(src.TemplateID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *FirewallZoneCloudTemplate) UnmarshalJSON(b []byte) error {
@@ -110,8 +130,7 @@ func (dst *FirewallZoneCloudTemplate) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Order.Int64(); err == nil {
 			dst.Order = &val
 		} else if string(*aux.Order) == "" {
-			var zero int64
-			dst.Order = &zero
+			dst.Order = new(int64)
 		}
 	}
 

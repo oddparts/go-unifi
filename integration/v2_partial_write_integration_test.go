@@ -77,7 +77,7 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 		if _, status, err := s.PutJSON(ctx, path+"/"+id, stored); err != nil || status != 200 {
 			t.Fatalf("restore rejected (HTTP %d): %v", status, err)
 		}
-		if _, err := client.UpdateFirewallPolicyFields(ctx, c.Site, &FirewallPolicy{ID: id, Enabled: false}, "enabled"); err != nil {
+		if _, err := client.UpdateFirewallPolicyFields(ctx, c.Site, &FirewallPolicy{ID: id, Enabled: new(false)}, "enabled"); err != nil {
 			t.Fatalf("UpdateFirewallPolicyFields: %v", err)
 		}
 		after := find(path, "name", "v2-replace")
@@ -120,7 +120,7 @@ func TestIntegrationV2PartialWriteReplaces(t *testing.T) {
 		if _, status, err := s.PutJSON(ctx, path+"/"+id, stored); err != nil || status != 200 {
 			t.Fatalf("restore rejected (HTTP %d): %v", status, err)
 		}
-		if _, err := client.UpdateDNSRecordFields(ctx, c.Site, &DNSRecord{ID: id, Value: "10.1.2.4"}, "value"); err != nil {
+		if _, err := client.UpdateDNSRecordFields(ctx, c.Site, &DNSRecord{ID: id, Value: new("10.1.2.4")}, "value"); err != nil {
 			t.Fatalf("UpdateDNSRecordFields: %v", err)
 		}
 		after := find(path, "key", "v2-replace.example")
@@ -150,8 +150,8 @@ func migrateWithClient(ctx context.Context, t *testing.T, client *ApiClient, sit
 	}
 	byKey := map[string]string{}
 	for _, z := range zones {
-		if z.ZoneKey != "" && z.ID != "" {
-			byKey[z.ZoneKey] = z.ID
+		if valueOf(z.ZoneKey) != "" && z.ID != "" {
+			byKey[valueOf(z.ZoneKey)] = z.ID
 		}
 	}
 	var missing []string

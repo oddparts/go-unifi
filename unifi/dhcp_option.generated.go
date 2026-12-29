@@ -21,17 +21,30 @@ type DHCPOption struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Code   string `json:"code,omitempty"` // ^(?!(?:15|42|43|44|51|66|67|252)$)([7-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])$
-	Name   string `json:"name,omitempty"` // ^[A-Za-z0-9-_]{1,25}$
-	Signed bool   `json:"signed"`
-	Type   string `json:"type"`            // ^(boolean|hexarray|integer|ipaddress|macaddress|text)$
-	Width  *int64 `json:"width,omitempty"` // ^(8|16|32)$
+	Code   *string `json:"code,omitempty"` // ^(?!(?:15|42|43|44|51|66|67|252)$)([7-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-4])$
+	Name   *string `json:"name,omitempty"` // ^[A-Za-z0-9-_]{1,25}$
+	Signed *bool   `json:"signed"`
+	Type   *string `json:"type"`            // ^(boolean|hexarray|integer|ipaddress|macaddress|text)$
+	Width  *int64  `json:"width,omitempty"` // ^(8|16|32)$
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DHCPOption) MarshalJSON() ([]byte, error) {
+	type Alias DHCPOption
+	src.Code = nonZero(src.Code)
+	src.Name = nonZero(src.Name)
+	src.Signed = orZero(src.Signed)
+	src.Type = orZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DHCPOption) UnmarshalJSON(b []byte) error {
 	type Alias DHCPOption
 	aux := &struct {
-		Code  types.Number  `json:"code"`
+		Code  *types.Number `json:"code"`
 		Width *types.Number `json:"width"`
 
 		*Alias
@@ -43,13 +56,14 @@ func (dst *DHCPOption) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.Code = aux.Code.String()
+	if aux.Code != nil {
+		dst.Code = new(aux.Code.String())
+	}
 	if aux.Width != nil {
 		if val, err := aux.Width.Int64(); err == nil {
 			dst.Width = &val
 		} else if string(*aux.Width) == "" {
-			var zero int64
-			dst.Width = &zero
+			dst.Width = new(int64)
 		}
 	}
 

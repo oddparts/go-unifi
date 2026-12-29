@@ -68,25 +68,25 @@ func TestGetHealth_MixedNumberRepresentations(t *testing.T) {
 		t.Fatalf("len = %d, want 2 subsystems", len(got))
 	}
 	wan := got[0]
-	if wan.Subsystem != "wan" || wan.Status != "ok" {
-		t.Errorf("wan subsystem/status = %q/%q, want wan/ok", wan.Subsystem, wan.Status)
+	if *wan.Subsystem != "wan" || *wan.Status != "ok" {
+		t.Errorf("wan subsystem/status = %q/%q, want wan/ok", *wan.Subsystem, *wan.Status)
 	}
-	if wan.WanIP != "203.0.113.10" || wan.GwMac != "aa:bb:cc:dd:ee:ff" {
-		t.Errorf("wan details = %q/%q, want 203.0.113.10/aa:bb:cc:dd:ee:ff", wan.WanIP, wan.GwMac)
+	if *wan.WanIP != "203.0.113.10" || *wan.GwMac != "aa:bb:cc:dd:ee:ff" {
+		t.Errorf("wan details = %q/%q, want 203.0.113.10/aa:bb:cc:dd:ee:ff", *wan.WanIP, *wan.GwMac)
 	}
 	if len(wan.Gateways) != 1 || wan.Gateways[0] != "203.0.113.1" {
 		t.Errorf("wan gateways = %v, want [203.0.113.1]", wan.Gateways)
 	}
-	if fmt.Sprint(wan.Latency) != "12" || fmt.Sprint(wan.XputUp) != "92.5" || fmt.Sprint(wan.TxBytesR) != "123456" {
-		t.Errorf("wan numerics = %v/%v/%v, want 12/92.5/123456", wan.Latency, wan.XputUp, wan.TxBytesR)
+	if fmt.Sprint(*wan.Latency) != "12" || fmt.Sprint(*wan.XputUp) != "92.5" || fmt.Sprint(*wan.TxBytesR) != "123456" {
+		t.Errorf("wan numerics = %v/%v/%v, want 12/92.5/123456", *wan.Latency, *wan.XputUp, *wan.TxBytesR)
 	}
 	stats := wan.GwSystemStats
-	if fmt.Sprint(stats.CPU) != "4.2" || fmt.Sprint(stats.Mem) != "38.9" || fmt.Sprint(stats.Uptime) != "86400" {
-		t.Errorf("gw system stats = %v/%v/%v, want 4.2/38.9/86400", stats.CPU, stats.Mem, stats.Uptime)
+	if fmt.Sprint(*stats.CPU) != "4.2" || fmt.Sprint(*stats.Mem) != "38.9" || fmt.Sprint(*stats.Uptime) != "86400" {
+		t.Errorf("gw system stats = %v/%v/%v, want 4.2/38.9/86400", *stats.CPU, *stats.Mem, *stats.Uptime)
 	}
 	wlan := got[1]
-	if fmt.Sprint(wlan.NumUser) != "17" || fmt.Sprint(wlan.NumAp) != "3" {
-		t.Errorf("wlan counts = %v/%v, want 17/3", wlan.NumUser, wlan.NumAp)
+	if fmt.Sprint(*wlan.NumUser) != "17" || fmt.Sprint(*wlan.NumAp) != "3" {
+		t.Errorf("wlan counts = %v/%v, want 17/3", *wlan.NumUser, *wlan.NumAp)
 	}
 }
 

@@ -13,7 +13,15 @@ import (
 type SuperEvents struct {
 	BaseSetting
 
-	Ignored string `json:"_ignored,omitempty"`
+	Ignored *string `json:"_ignored,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperEvents) MarshalJSON() ([]byte, error) {
+	type Alias SuperEvents
+	src.Ignored = nonZero(src.Ignored)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperEvents) UnmarshalJSON(b []byte) error {

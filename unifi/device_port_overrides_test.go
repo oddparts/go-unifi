@@ -67,8 +67,8 @@ func TestUpdateDevicePortOverridesSendsTheMergedArray(t *testing.T) {
 	}
 
 	got, err := c.UpdateDevicePortOverrides(context.Background(), "default",
-		&Device{ID: "dev1", MAC: "00:00:00:00:00:01"},
-		[]DevicePortOverrides{{PortIDX: ptrInt64(1), PoeMode: "off"}},
+		&Device{ID: "dev1", MAC: new("00:00:00:00:00:01")},
+		[]DevicePortOverrides{{PortIDX: ptrInt64(1), PoeMode: new("off")}},
 		"poe_mode")
 	if err != nil {
 		t.Fatalf("UpdateDevicePortOverrides: %v", err)
@@ -167,10 +167,10 @@ func TestUpdateDevicePortOverrideEntriesWritesOnce(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	_, err = c.UpdateDevicePortOverrideEntries(context.Background(), "default",
-		&Device{ID: "dev1", MAC: "00:00:00:00:00:01"},
+		&Device{ID: "dev1", MAC: new("00:00:00:00:00:01")},
 		[]DevicePortOverrideWrite{
-			{DevicePortOverrides{PortIDX: ptrInt64(1), Name: "one", Forward: "customize"}, []string{"name", "forward"}},
-			{DevicePortOverrides{PortIDX: ptrInt64(2), Name: "two", PoeMode: "off"}, []string{"name"}},
+			{DevicePortOverrides{PortIDX: ptrInt64(1), Name: new("one"), Forward: new("customize")}, []string{"name", "forward"}},
+			{DevicePortOverrides{PortIDX: ptrInt64(2), Name: new("two"), PoeMode: new("off")}, []string{"name"}},
 		})
 	if err != nil {
 		t.Fatalf("UpdateDevicePortOverrideEntries: %v", err)

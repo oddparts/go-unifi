@@ -14,7 +14,17 @@ type DeviceTag struct {
 	DeviceMACAdditions []string `json:"device_mac_additions,omitempty"`
 	DeviceMACRemovals  []string `json:"device_mac_removals,omitempty"`
 	MemberDeviceMacs   []string `json:"member_device_macs"`
-	Name               string   `json:"name"`
+	Name               *string  `json:"name"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DeviceTag) MarshalJSON() ([]byte, error) {
+	type Alias DeviceTag
+	src.Name = orZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DeviceTag) UnmarshalJSON(b []byte) error {

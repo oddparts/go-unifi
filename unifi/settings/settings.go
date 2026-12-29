@@ -195,3 +195,20 @@ func GetSettingKey(setting Setting) (string, error) {
 		return "", fmt.Errorf("unknown setting type: %T", setting)
 	}
 }
+
+// nonZero drops a pointer to a zero value, so omitempty leaves it out.
+func nonZero[T comparable](v *T) *T {
+	var zero T
+	if v != nil && *v == zero {
+		return nil
+	}
+	return v
+}
+
+// orZero is a pointer to the zero value for an unset field.
+func orZero[T any](v *T) *T {
+	if v == nil {
+		return new(T)
+	}
+	return v
+}

@@ -10,9 +10,9 @@ import (
 
 func TestWireGuardPeerMarshalJSON(t *testing.T) {
 	peer := unifi.WireGuardPeer{
-		Name:        "test-peer",
-		InterfaceIP: "192.0.2.10",
-		PublicKey:   "ZmFrZS10ZXN0LXdpcmVndWFyZC1wdWJrZXkAAAAAAAA=",
+		Name:        new("test-peer"),
+		InterfaceIP: new("192.0.2.10"),
+		PublicKey:   new("ZmFrZS10ZXN0LXdpcmVndWFyZC1wdWJrZXkAAAAAAAA="),
 		AllowedIPs:  []string{},
 	}
 

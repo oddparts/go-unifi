@@ -21,21 +21,40 @@ type TrafficRoute struct {
 	NoEdit   bool `json:"attr_no_edit,omitempty"`
 
 	CloudTemplate     *TrafficRouteCloudTemplate  `json:"cloud_template,omitempty"`
-	Description       string                      `json:"description,omitempty"`
+	Description       *string                     `json:"description,omitempty"`
 	Domains           []TrafficRouteDomains       `json:"domains,omitempty"`
-	Enabled           bool                        `json:"enabled"`
-	HiddenID          string                      `json:"hidden_id,omitempty"`
+	Enabled           *bool                       `json:"enabled"`
+	HiddenID          *string                     `json:"hidden_id,omitempty"`
 	IPAddresses       []TrafficRouteIPAddresses   `json:"ip_addresses,omitempty"`
 	IPRanges          []TrafficRouteIPRanges      `json:"ip_ranges,omitempty"`
-	KillSwitchEnabled bool                        `json:"kill_switch_enabled"`
-	MatchingTarget    string                      `json:"matching_target"` // DOMAIN|INTERNET|IP|REGION
-	NetworkID         string                      `json:"network_id"`
-	NextHop           string                      `json:"next_hop,omitempty"`
-	OriginID          string                      `json:"origin_id,omitempty"`
-	OriginType        string                      `json:"origin_type,omitempty"`
-	Predefined        bool                        `json:"predefined"`
+	KillSwitchEnabled *bool                       `json:"kill_switch_enabled"`
+	MatchingTarget    *string                     `json:"matching_target"` // DOMAIN|INTERNET|IP|REGION
+	NetworkID         *string                     `json:"network_id"`
+	NextHop           *string                     `json:"next_hop,omitempty"`
+	OriginID          *string                     `json:"origin_id,omitempty"`
+	OriginType        *string                     `json:"origin_type,omitempty"`
+	Predefined        *bool                       `json:"predefined"`
 	Regions           []string                    `json:"regions,omitempty"`
 	TargetDevices     []TrafficRouteTargetDevices `json:"target_devices,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src TrafficRoute) MarshalJSON() ([]byte, error) {
+	type Alias TrafficRoute
+	src.Description = nonZero(src.Description)
+	src.Enabled = orZero(src.Enabled)
+	src.HiddenID = nonZero(src.HiddenID)
+	src.KillSwitchEnabled = orZero(src.KillSwitchEnabled)
+	src.MatchingTarget = orZero(src.MatchingTarget)
+	src.NetworkID = orZero(src.NetworkID)
+	src.NextHop = nonZero(src.NextHop)
+	src.OriginID = nonZero(src.OriginID)
+	src.OriginType = nonZero(src.OriginType)
+	src.Predefined = orZero(src.Predefined)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TrafficRoute) UnmarshalJSON(b []byte) error {
@@ -55,14 +74,30 @@ func (dst *TrafficRoute) UnmarshalJSON(b []byte) error {
 }
 
 type TrafficRouteCloudTemplate struct {
-	AllowOverrides  bool   `json:"allow_overrides"`
-	ConfigID        string `json:"config_id,omitempty"`
-	Detached        bool   `json:"detached"`
-	OrchestrationID string `json:"orchestration_id,omitempty"`
-	Order           *int64 `json:"order,omitempty"`
-	OrganizationID  string `json:"organization_id,omitempty"`
-	RevisionID      string `json:"revision_id,omitempty"`
-	TemplateID      string `json:"template_id,omitempty"`
+	AllowOverrides  *bool   `json:"allow_overrides"`
+	ConfigID        *string `json:"config_id,omitempty"`
+	Detached        *bool   `json:"detached"`
+	OrchestrationID *string `json:"orchestration_id,omitempty"`
+	Order           *int64  `json:"order,omitempty"`
+	OrganizationID  *string `json:"organization_id,omitempty"`
+	RevisionID      *string `json:"revision_id,omitempty"`
+	TemplateID      *string `json:"template_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src TrafficRouteCloudTemplate) MarshalJSON() ([]byte, error) {
+	type Alias TrafficRouteCloudTemplate
+	src.AllowOverrides = orZero(src.AllowOverrides)
+	src.ConfigID = nonZero(src.ConfigID)
+	src.Detached = orZero(src.Detached)
+	src.OrchestrationID = nonZero(src.OrchestrationID)
+	src.OrganizationID = nonZero(src.OrganizationID)
+	src.RevisionID = nonZero(src.RevisionID)
+	src.TemplateID = nonZero(src.TemplateID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TrafficRouteCloudTemplate) UnmarshalJSON(b []byte) error {
@@ -83,8 +118,7 @@ func (dst *TrafficRouteCloudTemplate) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Order.Int64(); err == nil {
 			dst.Order = &val
 		} else if string(*aux.Order) == "" {
-			var zero int64
-			dst.Order = &zero
+			dst.Order = new(int64)
 		}
 	}
 
@@ -92,9 +126,19 @@ func (dst *TrafficRouteCloudTemplate) UnmarshalJSON(b []byte) error {
 }
 
 type TrafficRouteDomains struct {
-	Domain     string                   `json:"domain,omitempty"`
+	Domain     *string                  `json:"domain,omitempty"`
 	PortRanges []TrafficRoutePortRanges `json:"port_ranges,omitempty"`
 	Ports      []int64                  `json:"ports,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src TrafficRouteDomains) MarshalJSON() ([]byte, error) {
+	type Alias TrafficRouteDomains
+	src.Domain = nonZero(src.Domain)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TrafficRouteDomains) UnmarshalJSON(b []byte) error {
@@ -124,10 +168,21 @@ func (dst *TrafficRouteDomains) UnmarshalJSON(b []byte) error {
 }
 
 type TrafficRouteIPAddresses struct {
-	Address    string                   `json:"ip_or_subnet,omitempty"`
+	Address    *string                  `json:"ip_or_subnet,omitempty"`
 	PortRanges []TrafficRoutePortRanges `json:"port_ranges,omitempty"`
 	Ports      []int64                  `json:"ports,omitempty"`
-	Version    string                   `json:"ip_version,omitempty"` // v4|v6
+	Version    *string                  `json:"ip_version,omitempty"` // v4|v6
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src TrafficRouteIPAddresses) MarshalJSON() ([]byte, error) {
+	type Alias TrafficRouteIPAddresses
+	src.Address = nonZero(src.Address)
+	src.Version = nonZero(src.Version)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TrafficRouteIPAddresses) UnmarshalJSON(b []byte) error {
@@ -157,9 +212,21 @@ func (dst *TrafficRouteIPAddresses) UnmarshalJSON(b []byte) error {
 }
 
 type TrafficRouteIPRanges struct {
-	Start   string `json:"ip_start,omitempty"`
-	Stop    string `json:"ip_stop,omitempty"`
-	Version string `json:"ip_version,omitempty"` // v4|v6
+	Start   *string `json:"ip_start,omitempty"`
+	Stop    *string `json:"ip_stop,omitempty"`
+	Version *string `json:"ip_version,omitempty"` // v4|v6
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src TrafficRouteIPRanges) MarshalJSON() ([]byte, error) {
+	type Alias TrafficRouteIPRanges
+	src.Start = nonZero(src.Start)
+	src.Stop = nonZero(src.Stop)
+	src.Version = nonZero(src.Version)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TrafficRouteIPRanges) UnmarshalJSON(b []byte) error {
@@ -202,16 +269,14 @@ func (dst *TrafficRoutePortRanges) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Start.Int64(); err == nil {
 			dst.Start = &val
 		} else if string(*aux.Start) == "" {
-			var zero int64
-			dst.Start = &zero
+			dst.Start = new(int64)
 		}
 	}
 	if aux.Stop != nil {
 		if val, err := aux.Stop.Int64(); err == nil {
 			dst.Stop = &val
 		} else if string(*aux.Stop) == "" {
-			var zero int64
-			dst.Stop = &zero
+			dst.Stop = new(int64)
 		}
 	}
 
@@ -219,9 +284,21 @@ func (dst *TrafficRoutePortRanges) UnmarshalJSON(b []byte) error {
 }
 
 type TrafficRouteTargetDevices struct {
-	ClientMAC string `json:"client_mac,omitempty"`
-	NetworkID string `json:"network_id"`
-	Type      string `json:"type,omitempty"` // ALL_CLIENTS|CLIENT|NETWORK
+	ClientMAC *string `json:"client_mac,omitempty"`
+	NetworkID *string `json:"network_id"`
+	Type      *string `json:"type,omitempty"` // ALL_CLIENTS|CLIENT|NETWORK
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src TrafficRouteTargetDevices) MarshalJSON() ([]byte, error) {
+	type Alias TrafficRouteTargetDevices
+	src.ClientMAC = nonZero(src.ClientMAC)
+	src.NetworkID = orZero(src.NetworkID)
+	src.Type = nonZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TrafficRouteTargetDevices) UnmarshalJSON(b []byte) error {

@@ -13,17 +13,28 @@ import (
 type Netflow struct {
 	BaseSetting
 
-	AutoEngineIDEnabled bool     `json:"auto_engine_id_enabled"`
-	Enabled             bool     `json:"enabled"`
+	AutoEngineIDEnabled *bool    `json:"auto_engine_id_enabled"`
+	Enabled             *bool    `json:"enabled"`
 	EngineID            *int64   `json:"engine_id,omitempty"` // ^$|[1-9][0-9]*
 	ExportFrequency     *int64   `json:"export_frequency,omitempty"`
 	NetworkIDs          []string `json:"network_ids,omitempty"`
 	Port                *int64   `json:"port,omitempty"` // 102[4-9]|10[3-9][0-9]|1[1-9][0-9]{2}|[2-9][0-9]{3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5]
 	RefreshRate         *int64   `json:"refresh_rate,omitempty"`
-	SamplingMode        string   `json:"sampling_mode,omitempty"` // off|hash|random|deterministic
+	SamplingMode        *string  `json:"sampling_mode,omitempty"` // off|hash|random|deterministic
 	SamplingRate        *int64   `json:"sampling_rate,omitempty"` // [2-9]|[1-9][0-9]{1,3}|1[0-5][0-9]{3}|16[0-2][0-9]{2}|163[0-7][0-9]|1638[0-3]|^$
-	Server              string   `json:"server,omitempty"`        // .{0,252}[^\.]$
+	Server              *string  `json:"server,omitempty"`        // .{0,252}[^\.]$
 	Version             *int64   `json:"version,omitempty"`       // 5|9|10
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Netflow) MarshalJSON() ([]byte, error) {
+	type Alias Netflow
+	src.AutoEngineIDEnabled = orZero(src.AutoEngineIDEnabled)
+	src.Enabled = orZero(src.Enabled)
+	src.SamplingMode = nonZero(src.SamplingMode)
+	src.Server = nonZero(src.Server)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Netflow) UnmarshalJSON(b []byte) error {
@@ -54,48 +65,42 @@ func (dst *Netflow) UnmarshalJSON(b []byte) error {
 		if val, err := aux.EngineID.Int64(); err == nil {
 			dst.EngineID = &val
 		} else if string(*aux.EngineID) == "" {
-			var zero int64
-			dst.EngineID = &zero
+			dst.EngineID = new(int64)
 		}
 	}
 	if aux.ExportFrequency != nil {
 		if val, err := aux.ExportFrequency.Int64(); err == nil {
 			dst.ExportFrequency = &val
 		} else if string(*aux.ExportFrequency) == "" {
-			var zero int64
-			dst.ExportFrequency = &zero
+			dst.ExportFrequency = new(int64)
 		}
 	}
 	if aux.Port != nil {
 		if val, err := aux.Port.Int64(); err == nil {
 			dst.Port = &val
 		} else if string(*aux.Port) == "" {
-			var zero int64
-			dst.Port = &zero
+			dst.Port = new(int64)
 		}
 	}
 	if aux.RefreshRate != nil {
 		if val, err := aux.RefreshRate.Int64(); err == nil {
 			dst.RefreshRate = &val
 		} else if string(*aux.RefreshRate) == "" {
-			var zero int64
-			dst.RefreshRate = &zero
+			dst.RefreshRate = new(int64)
 		}
 	}
 	if aux.SamplingRate != nil {
 		if val, err := aux.SamplingRate.Int64(); err == nil {
 			dst.SamplingRate = &val
 		} else if string(*aux.SamplingRate) == "" {
-			var zero int64
-			dst.SamplingRate = &zero
+			dst.SamplingRate = new(int64)
 		}
 	}
 	if aux.Version != nil {
 		if val, err := aux.Version.Int64(); err == nil {
 			dst.Version = &val
 		} else if string(*aux.Version) == "" {
-			var zero int64
-			dst.Version = &zero
+			dst.Version = new(int64)
 		}
 	}
 

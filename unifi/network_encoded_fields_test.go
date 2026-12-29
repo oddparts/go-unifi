@@ -28,7 +28,7 @@ func TestNetworkEncodedFieldsMatchTheEncoder(t *testing.T) {
 			}
 
 			name := "encoded-fields"
-			n := &Network{Purpose: purpose, Name: &name}
+			n := &Network{Purpose: new(purpose), Name: &name}
 			raw, err := json.Marshal(n)
 			if err != nil {
 				t.Fatalf("marshal: %v", err)

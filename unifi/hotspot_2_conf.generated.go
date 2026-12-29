@@ -25,52 +25,84 @@ type Hotspot2Conf struct {
 	Capab                   []Hotspot2ConfCapab                 `json:"capab,omitempty"`
 	CellularNetworkList     []Hotspot2ConfCellularNetworkList   `json:"cellular_network_list,omitempty"`
 	DeauthReqTimeout        *int64                              `json:"deauth_req_timeout,omitempty"` // [1-9][0-9]|[1-9][0-9][0-9]|[1-2][0-9][0-9][0-9]|3[0-5][0-9][0-9]|3600
-	DisableDgaf             bool                                `json:"disable_dgaf"`
+	DisableDgaf             *bool                               `json:"disable_dgaf"`
 	DomainNameList          []string                            `json:"domain_name_list,omitempty"` // .{1,128}
 	FriendlyName            []Hotspot2ConfFriendlyName          `json:"friendly_name,omitempty"`
-	GasAdvanced             bool                                `json:"gas_advanced"`
+	GasAdvanced             *bool                               `json:"gas_advanced"`
 	GasComebackDelay        *int64                              `json:"gas_comeback_delay,omitempty"`
 	GasFragLimit            *int64                              `json:"gas_frag_limit,omitempty"`
-	Hessid                  string                              `json:"hessid"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$|^$
-	HessidUsed              bool                                `json:"hessid_used"`
+	Hessid                  *string                             `json:"hessid"` // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$|^$
+	HessidUsed              *bool                               `json:"hessid_used"`
 	IPaddrTypeAvailV4       *int64                              `json:"ipaddr_type_avail_v4,omitempty"` // 0|1|2|3|4|5|6|7
 	IPaddrTypeAvailV6       *int64                              `json:"ipaddr_type_avail_v6,omitempty"` // 0|1|2
 	Icons                   []Hotspot2ConfIcons                 `json:"icons,omitempty"`
 	MetricsDownlinkLoad     *int64                              `json:"metrics_downlink_load,omitempty"`
-	MetricsDownlinkLoadSet  bool                                `json:"metrics_downlink_load_set"`
+	MetricsDownlinkLoadSet  *bool                               `json:"metrics_downlink_load_set"`
 	MetricsDownlinkSpeed    *int64                              `json:"metrics_downlink_speed,omitempty"`
-	MetricsDownlinkSpeedSet bool                                `json:"metrics_downlink_speed_set"`
-	MetricsInfoAtCapacity   bool                                `json:"metrics_info_at_capacity"`
-	MetricsInfoLinkStatus   string                              `json:"metrics_info_link_status,omitempty"` // up|down|test
-	MetricsInfoSymmetric    bool                                `json:"metrics_info_symmetric"`
+	MetricsDownlinkSpeedSet *bool                               `json:"metrics_downlink_speed_set"`
+	MetricsInfoAtCapacity   *bool                               `json:"metrics_info_at_capacity"`
+	MetricsInfoLinkStatus   *string                             `json:"metrics_info_link_status,omitempty"` // up|down|test
+	MetricsInfoSymmetric    *bool                               `json:"metrics_info_symmetric"`
 	MetricsMeasurement      *int64                              `json:"metrics_measurement,omitempty"`
-	MetricsMeasurementSet   bool                                `json:"metrics_measurement_set"`
-	MetricsStatus           bool                                `json:"metrics_status"`
+	MetricsMeasurementSet   *bool                               `json:"metrics_measurement_set"`
+	MetricsStatus           *bool                               `json:"metrics_status"`
 	MetricsUplinkLoad       *int64                              `json:"metrics_uplink_load,omitempty"`
-	MetricsUplinkLoadSet    bool                                `json:"metrics_uplink_load_set"`
+	MetricsUplinkLoadSet    *bool                               `json:"metrics_uplink_load_set"`
 	MetricsUplinkSpeed      *int64                              `json:"metrics_uplink_speed,omitempty"`
-	MetricsUplinkSpeedSet   bool                                `json:"metrics_uplink_speed_set"`
+	MetricsUplinkSpeedSet   *bool                               `json:"metrics_uplink_speed_set"`
 	NaiRealmList            []Hotspot2ConfNaiRealmList          `json:"nai_realm_list,omitempty"`
-	Name                    string                              `json:"name,omitempty"` // .{1,128}
-	NetworkAccessAsra       bool                                `json:"network_access_asra"`
-	NetworkAccessEsr        bool                                `json:"network_access_esr"`
-	NetworkAccessInternet   bool                                `json:"network_access_internet"`
-	NetworkAccessUesa       bool                                `json:"network_access_uesa"`
+	Name                    *string                             `json:"name,omitempty"` // .{1,128}
+	NetworkAccessAsra       *bool                               `json:"network_access_asra"`
+	NetworkAccessEsr        *bool                               `json:"network_access_esr"`
+	NetworkAccessInternet   *bool                               `json:"network_access_internet"`
+	NetworkAccessUesa       *bool                               `json:"network_access_uesa"`
 	NetworkAuthType         *int64                              `json:"network_auth_type,omitempty"` // -1|0|1|2|3
-	NetworkAuthUrl          string                              `json:"network_auth_url,omitempty"`
+	NetworkAuthUrl          *string                             `json:"network_auth_url,omitempty"`
 	NetworkType             *int64                              `json:"network_type,omitempty"` // 0|1|2|3|4|5|14|15
 	Osu                     []Hotspot2ConfOsu                   `json:"osu,omitempty"`
-	OsuSSID                 string                              `json:"osu_ssid,omitempty"`
+	OsuSSID                 *string                             `json:"osu_ssid,omitempty"`
 	QOSMapDcsp              []Hotspot2ConfQOSMapDcsp            `json:"qos_map_dcsp,omitempty"`
 	QOSMapExceptions        []Hotspot2ConfQOSMapExceptions      `json:"qos_map_exceptions,omitempty"`
-	QOSMapStatus            bool                                `json:"qos_map_status"`
+	QOSMapStatus            *bool                               `json:"qos_map_status"`
 	RoamingConsortiumList   []Hotspot2ConfRoamingConsortiumList `json:"roaming_consortium_list,omitempty"`
-	SaveTimestamp           string                              `json:"save_timestamp,omitempty"`
-	TCFilename              string                              `json:"t_c_filename,omitempty"` // .{1,256}
+	SaveTimestamp           *string                             `json:"save_timestamp,omitempty"`
+	TCFilename              *string                             `json:"t_c_filename,omitempty"` // .{1,256}
 	TCTimestamp             *int64                              `json:"t_c_timestamp,omitempty"`
 	VenueGroup              *int64                              `json:"venue_group,omitempty"` // 0|1|2|3|4|5|6|7|8|9|10|11
 	VenueName               []Hotspot2ConfVenueName             `json:"venue_name,omitempty"`
 	VenueType               *int64                              `json:"venue_type,omitempty"` // 0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2Conf) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2Conf
+	src.DisableDgaf = orZero(src.DisableDgaf)
+	src.GasAdvanced = orZero(src.GasAdvanced)
+	src.Hessid = orZero(src.Hessid)
+	src.HessidUsed = orZero(src.HessidUsed)
+	src.MetricsDownlinkLoadSet = orZero(src.MetricsDownlinkLoadSet)
+	src.MetricsDownlinkSpeedSet = orZero(src.MetricsDownlinkSpeedSet)
+	src.MetricsInfoAtCapacity = orZero(src.MetricsInfoAtCapacity)
+	src.MetricsInfoLinkStatus = nonZero(src.MetricsInfoLinkStatus)
+	src.MetricsInfoSymmetric = orZero(src.MetricsInfoSymmetric)
+	src.MetricsMeasurementSet = orZero(src.MetricsMeasurementSet)
+	src.MetricsStatus = orZero(src.MetricsStatus)
+	src.MetricsUplinkLoadSet = orZero(src.MetricsUplinkLoadSet)
+	src.MetricsUplinkSpeedSet = orZero(src.MetricsUplinkSpeedSet)
+	src.Name = nonZero(src.Name)
+	src.NetworkAccessAsra = orZero(src.NetworkAccessAsra)
+	src.NetworkAccessEsr = orZero(src.NetworkAccessEsr)
+	src.NetworkAccessInternet = orZero(src.NetworkAccessInternet)
+	src.NetworkAccessUesa = orZero(src.NetworkAccessUesa)
+	src.NetworkAuthUrl = nonZero(src.NetworkAuthUrl)
+	src.OsuSSID = nonZero(src.OsuSSID)
+	src.QOSMapStatus = orZero(src.QOSMapStatus)
+	src.SaveTimestamp = nonZero(src.SaveTimestamp)
+	src.TCFilename = nonZero(src.TCFilename)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2Conf) UnmarshalJSON(b []byte) error {
@@ -106,128 +138,112 @@ func (dst *Hotspot2Conf) UnmarshalJSON(b []byte) error {
 		if val, err := aux.AnqpDomainID.Int64(); err == nil {
 			dst.AnqpDomainID = &val
 		} else if string(*aux.AnqpDomainID) == "" {
-			var zero int64
-			dst.AnqpDomainID = &zero
+			dst.AnqpDomainID = new(int64)
 		}
 	}
 	if aux.DeauthReqTimeout != nil {
 		if val, err := aux.DeauthReqTimeout.Int64(); err == nil {
 			dst.DeauthReqTimeout = &val
 		} else if string(*aux.DeauthReqTimeout) == "" {
-			var zero int64
-			dst.DeauthReqTimeout = &zero
+			dst.DeauthReqTimeout = new(int64)
 		}
 	}
 	if aux.GasComebackDelay != nil {
 		if val, err := aux.GasComebackDelay.Int64(); err == nil {
 			dst.GasComebackDelay = &val
 		} else if string(*aux.GasComebackDelay) == "" {
-			var zero int64
-			dst.GasComebackDelay = &zero
+			dst.GasComebackDelay = new(int64)
 		}
 	}
 	if aux.GasFragLimit != nil {
 		if val, err := aux.GasFragLimit.Int64(); err == nil {
 			dst.GasFragLimit = &val
 		} else if string(*aux.GasFragLimit) == "" {
-			var zero int64
-			dst.GasFragLimit = &zero
+			dst.GasFragLimit = new(int64)
 		}
 	}
 	if aux.IPaddrTypeAvailV4 != nil {
 		if val, err := aux.IPaddrTypeAvailV4.Int64(); err == nil {
 			dst.IPaddrTypeAvailV4 = &val
 		} else if string(*aux.IPaddrTypeAvailV4) == "" {
-			var zero int64
-			dst.IPaddrTypeAvailV4 = &zero
+			dst.IPaddrTypeAvailV4 = new(int64)
 		}
 	}
 	if aux.IPaddrTypeAvailV6 != nil {
 		if val, err := aux.IPaddrTypeAvailV6.Int64(); err == nil {
 			dst.IPaddrTypeAvailV6 = &val
 		} else if string(*aux.IPaddrTypeAvailV6) == "" {
-			var zero int64
-			dst.IPaddrTypeAvailV6 = &zero
+			dst.IPaddrTypeAvailV6 = new(int64)
 		}
 	}
 	if aux.MetricsDownlinkLoad != nil {
 		if val, err := aux.MetricsDownlinkLoad.Int64(); err == nil {
 			dst.MetricsDownlinkLoad = &val
 		} else if string(*aux.MetricsDownlinkLoad) == "" {
-			var zero int64
-			dst.MetricsDownlinkLoad = &zero
+			dst.MetricsDownlinkLoad = new(int64)
 		}
 	}
 	if aux.MetricsDownlinkSpeed != nil {
 		if val, err := aux.MetricsDownlinkSpeed.Int64(); err == nil {
 			dst.MetricsDownlinkSpeed = &val
 		} else if string(*aux.MetricsDownlinkSpeed) == "" {
-			var zero int64
-			dst.MetricsDownlinkSpeed = &zero
+			dst.MetricsDownlinkSpeed = new(int64)
 		}
 	}
 	if aux.MetricsMeasurement != nil {
 		if val, err := aux.MetricsMeasurement.Int64(); err == nil {
 			dst.MetricsMeasurement = &val
 		} else if string(*aux.MetricsMeasurement) == "" {
-			var zero int64
-			dst.MetricsMeasurement = &zero
+			dst.MetricsMeasurement = new(int64)
 		}
 	}
 	if aux.MetricsUplinkLoad != nil {
 		if val, err := aux.MetricsUplinkLoad.Int64(); err == nil {
 			dst.MetricsUplinkLoad = &val
 		} else if string(*aux.MetricsUplinkLoad) == "" {
-			var zero int64
-			dst.MetricsUplinkLoad = &zero
+			dst.MetricsUplinkLoad = new(int64)
 		}
 	}
 	if aux.MetricsUplinkSpeed != nil {
 		if val, err := aux.MetricsUplinkSpeed.Int64(); err == nil {
 			dst.MetricsUplinkSpeed = &val
 		} else if string(*aux.MetricsUplinkSpeed) == "" {
-			var zero int64
-			dst.MetricsUplinkSpeed = &zero
+			dst.MetricsUplinkSpeed = new(int64)
 		}
 	}
 	if aux.NetworkAuthType != nil {
 		if val, err := aux.NetworkAuthType.Int64(); err == nil {
 			dst.NetworkAuthType = &val
 		} else if string(*aux.NetworkAuthType) == "" {
-			var zero int64
-			dst.NetworkAuthType = &zero
+			dst.NetworkAuthType = new(int64)
 		}
 	}
 	if aux.NetworkType != nil {
 		if val, err := aux.NetworkType.Int64(); err == nil {
 			dst.NetworkType = &val
 		} else if string(*aux.NetworkType) == "" {
-			var zero int64
-			dst.NetworkType = &zero
+			dst.NetworkType = new(int64)
 		}
 	}
 	if aux.TCTimestamp != nil {
 		if val, err := aux.TCTimestamp.Int64(); err == nil {
 			dst.TCTimestamp = &val
 		} else if string(*aux.TCTimestamp) == "" {
-			var zero int64
-			dst.TCTimestamp = &zero
+			dst.TCTimestamp = new(int64)
 		}
 	}
 	if aux.VenueGroup != nil {
 		if val, err := aux.VenueGroup.Int64(); err == nil {
 			dst.VenueGroup = &val
 		} else if string(*aux.VenueGroup) == "" {
-			var zero int64
-			dst.VenueGroup = &zero
+			dst.VenueGroup = new(int64)
 		}
 	}
 	if aux.VenueType != nil {
 		if val, err := aux.VenueType.Int64(); err == nil {
 			dst.VenueType = &val
 		} else if string(*aux.VenueType) == "" {
-			var zero int64
-			dst.VenueType = &zero
+			dst.VenueType = new(int64)
 		}
 	}
 
@@ -235,9 +251,20 @@ func (dst *Hotspot2Conf) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfCapab struct {
-	Port     *int64 `json:"port,omitempty"`     // ^(0|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])|$
-	Protocol string `json:"protocol,omitempty"` // icmp|tcp_udp|tcp|udp|esp
-	Status   string `json:"status,omitempty"`   // closed|open|unknown
+	Port     *int64  `json:"port,omitempty"`     // ^(0|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])|$
+	Protocol *string `json:"protocol,omitempty"` // icmp|tcp_udp|tcp|udp|esp
+	Status   *string `json:"status,omitempty"`   // closed|open|unknown
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfCapab) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfCapab
+	src.Protocol = nonZero(src.Protocol)
+	src.Status = nonZero(src.Status)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfCapab) UnmarshalJSON(b []byte) error {
@@ -258,8 +285,7 @@ func (dst *Hotspot2ConfCapab) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Port.Int64(); err == nil {
 			dst.Port = &val
 		} else if string(*aux.Port) == "" {
-			var zero int64
-			dst.Port = &zero
+			dst.Port = new(int64)
 		}
 	}
 
@@ -267,9 +293,19 @@ func (dst *Hotspot2ConfCapab) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfCellularNetworkList struct {
-	Mcc  *int64 `json:"mcc,omitempty"`
-	Mnc  *int64 `json:"mnc,omitempty"`
-	Name string `json:"name,omitempty"` // .{1,128}
+	Mcc  *int64  `json:"mcc,omitempty"`
+	Mnc  *int64  `json:"mnc,omitempty"`
+	Name *string `json:"name,omitempty"` // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfCellularNetworkList) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfCellularNetworkList
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfCellularNetworkList) UnmarshalJSON(b []byte) error {
@@ -291,16 +327,14 @@ func (dst *Hotspot2ConfCellularNetworkList) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Mcc.Int64(); err == nil {
 			dst.Mcc = &val
 		} else if string(*aux.Mcc) == "" {
-			var zero int64
-			dst.Mcc = &zero
+			dst.Mcc = new(int64)
 		}
 	}
 	if aux.Mnc != nil {
 		if val, err := aux.Mnc.Int64(); err == nil {
 			dst.Mnc = &val
 		} else if string(*aux.Mnc) == "" {
-			var zero int64
-			dst.Mnc = &zero
+			dst.Mnc = new(int64)
 		}
 	}
 
@@ -308,8 +342,19 @@ func (dst *Hotspot2ConfCellularNetworkList) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfDescription struct {
-	Language string `json:"language,omitempty"` // [a-z]{3}
-	Text     string `json:"text,omitempty"`     // .{1,128}
+	Language *string `json:"language,omitempty"` // [a-z]{3}
+	Text     *string `json:"text,omitempty"`     // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfDescription) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfDescription
+	src.Language = nonZero(src.Language)
+	src.Text = nonZero(src.Text)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfDescription) UnmarshalJSON(b []byte) error {
@@ -329,8 +374,19 @@ func (dst *Hotspot2ConfDescription) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfFriendlyName struct {
-	Language string `json:"language,omitempty"` // [a-z]{3}
-	Text     string `json:"text,omitempty"`     // .{1,128}
+	Language *string `json:"language,omitempty"` // [a-z]{3}
+	Text     *string `json:"text,omitempty"`     // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfFriendlyName) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfFriendlyName
+	src.Language = nonZero(src.Language)
+	src.Text = nonZero(src.Text)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfFriendlyName) UnmarshalJSON(b []byte) error {
@@ -350,7 +406,17 @@ func (dst *Hotspot2ConfFriendlyName) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfIcon struct {
-	Name string `json:"name,omitempty"` // .{1,128}
+	Name *string `json:"name,omitempty"` // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfIcon) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfIcon
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfIcon) UnmarshalJSON(b []byte) error {
@@ -370,14 +436,28 @@ func (dst *Hotspot2ConfIcon) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfIcons struct {
-	Data     string `json:"data,omitempty"`
-	Filename string `json:"filename,omitempty"` // .{1,256}
-	Height   *int64 `json:"height,omitempty"`
-	Language string `json:"language,omitempty"` // [a-z]{3}
-	Media    string `json:"media,omitempty"`    // .{1,256}
-	Name     string `json:"name,omitempty"`     // .{1,256}
-	Size     *int64 `json:"size,omitempty"`
-	Width    *int64 `json:"width,omitempty"`
+	Data     *string `json:"data,omitempty"`
+	Filename *string `json:"filename,omitempty"` // .{1,256}
+	Height   *int64  `json:"height,omitempty"`
+	Language *string `json:"language,omitempty"` // [a-z]{3}
+	Media    *string `json:"media,omitempty"`    // .{1,256}
+	Name     *string `json:"name,omitempty"`     // .{1,256}
+	Size     *int64  `json:"size,omitempty"`
+	Width    *int64  `json:"width,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfIcons) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfIcons
+	src.Data = nonZero(src.Data)
+	src.Filename = nonZero(src.Filename)
+	src.Language = nonZero(src.Language)
+	src.Media = nonZero(src.Media)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfIcons) UnmarshalJSON(b []byte) error {
@@ -400,24 +480,21 @@ func (dst *Hotspot2ConfIcons) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Height.Int64(); err == nil {
 			dst.Height = &val
 		} else if string(*aux.Height) == "" {
-			var zero int64
-			dst.Height = &zero
+			dst.Height = new(int64)
 		}
 	}
 	if aux.Size != nil {
 		if val, err := aux.Size.Int64(); err == nil {
 			dst.Size = &val
 		} else if string(*aux.Size) == "" {
-			var zero int64
-			dst.Size = &zero
+			dst.Size = new(int64)
 		}
 	}
 	if aux.Width != nil {
 		if val, err := aux.Width.Int64(); err == nil {
 			dst.Width = &val
 		} else if string(*aux.Width) == "" {
-			var zero int64
-			dst.Width = &zero
+			dst.Width = new(int64)
 		}
 	}
 
@@ -425,12 +502,25 @@ func (dst *Hotspot2ConfIcons) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfNaiRealmList struct {
-	AuthIDs   string `json:"auth_ids,omitempty"`
-	AuthVals  string `json:"auth_vals,omitempty"`
-	EapMethod *int64 `json:"eap_method,omitempty"` // 13|21|18|23|50
-	Encoding  *int64 `json:"encoding,omitempty"`   // 0|1
-	Name      string `json:"name,omitempty"`       // .{1,128}
-	Status    bool   `json:"status"`
+	AuthIDs   *string `json:"auth_ids,omitempty"`
+	AuthVals  *string `json:"auth_vals,omitempty"`
+	EapMethod *int64  `json:"eap_method,omitempty"` // 13|21|18|23|50
+	Encoding  *int64  `json:"encoding,omitempty"`   // 0|1
+	Name      *string `json:"name,omitempty"`       // .{1,128}
+	Status    *bool   `json:"status"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfNaiRealmList) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfNaiRealmList
+	src.AuthIDs = nonZero(src.AuthIDs)
+	src.AuthVals = nonZero(src.AuthVals)
+	src.Name = nonZero(src.Name)
+	src.Status = orZero(src.Status)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfNaiRealmList) UnmarshalJSON(b []byte) error {
@@ -452,16 +542,14 @@ func (dst *Hotspot2ConfNaiRealmList) UnmarshalJSON(b []byte) error {
 		if val, err := aux.EapMethod.Int64(); err == nil {
 			dst.EapMethod = &val
 		} else if string(*aux.EapMethod) == "" {
-			var zero int64
-			dst.EapMethod = &zero
+			dst.EapMethod = new(int64)
 		}
 	}
 	if aux.Encoding != nil {
 		if val, err := aux.Encoding.Int64(); err == nil {
 			dst.Encoding = &val
 		} else if string(*aux.Encoding) == "" {
-			var zero int64
-			dst.Encoding = &zero
+			dst.Encoding = new(int64)
 		}
 	}
 
@@ -472,12 +560,27 @@ type Hotspot2ConfOsu struct {
 	Description      []Hotspot2ConfDescription  `json:"description,omitempty"`
 	FriendlyName     []Hotspot2ConfFriendlyName `json:"friendly_name,omitempty"`
 	Icon             []Hotspot2ConfIcon         `json:"icon,omitempty"`
-	MethodOmaDm      bool                       `json:"method_oma_dm"`
-	MethodSoapXmlSpp bool                       `json:"method_soap_xml_spp"`
-	Nai              string                     `json:"nai,omitempty"`
-	Nai2             string                     `json:"nai2,omitempty"`
-	OperatingClass   string                     `json:"operating_class,omitempty"` // [0-9A-Fa-f]{12}
-	ServerUri        string                     `json:"server_uri,omitempty"`
+	MethodOmaDm      *bool                      `json:"method_oma_dm"`
+	MethodSoapXmlSpp *bool                      `json:"method_soap_xml_spp"`
+	Nai              *string                    `json:"nai,omitempty"`
+	Nai2             *string                    `json:"nai2,omitempty"`
+	OperatingClass   *string                    `json:"operating_class,omitempty"` // [0-9A-Fa-f]{12}
+	ServerUri        *string                    `json:"server_uri,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfOsu) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfOsu
+	src.MethodOmaDm = orZero(src.MethodOmaDm)
+	src.MethodSoapXmlSpp = orZero(src.MethodSoapXmlSpp)
+	src.Nai = nonZero(src.Nai)
+	src.Nai2 = nonZero(src.Nai2)
+	src.OperatingClass = nonZero(src.OperatingClass)
+	src.ServerUri = nonZero(src.ServerUri)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfOsu) UnmarshalJSON(b []byte) error {
@@ -520,16 +623,14 @@ func (dst *Hotspot2ConfQOSMapDcsp) UnmarshalJSON(b []byte) error {
 		if val, err := aux.High.Int64(); err == nil {
 			dst.High = &val
 		} else if string(*aux.High) == "" {
-			var zero int64
-			dst.High = &zero
+			dst.High = new(int64)
 		}
 	}
 	if aux.Low != nil {
 		if val, err := aux.Low.Int64(); err == nil {
 			dst.Low = &val
 		} else if string(*aux.Low) == "" {
-			var zero int64
-			dst.Low = &zero
+			dst.Low = new(int64)
 		}
 	}
 
@@ -560,16 +661,14 @@ func (dst *Hotspot2ConfQOSMapExceptions) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Dcsp.Int64(); err == nil {
 			dst.Dcsp = &val
 		} else if string(*aux.Dcsp) == "" {
-			var zero int64
-			dst.Dcsp = &zero
+			dst.Dcsp = new(int64)
 		}
 	}
 	if aux.Up != nil {
 		if val, err := aux.Up.Int64(); err == nil {
 			dst.Up = &val
 		} else if string(*aux.Up) == "" {
-			var zero int64
-			dst.Up = &zero
+			dst.Up = new(int64)
 		}
 	}
 
@@ -577,8 +676,19 @@ func (dst *Hotspot2ConfQOSMapExceptions) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfRoamingConsortiumList struct {
-	Name string `json:"name,omitempty"` // .{1,128}
-	Oid  string `json:"oid,omitempty"`  // .{1,128}
+	Name *string `json:"name,omitempty"` // .{1,128}
+	Oid  *string `json:"oid,omitempty"`  // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfRoamingConsortiumList) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfRoamingConsortiumList
+	src.Name = nonZero(src.Name)
+	src.Oid = nonZero(src.Oid)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfRoamingConsortiumList) UnmarshalJSON(b []byte) error {
@@ -598,9 +708,21 @@ func (dst *Hotspot2ConfRoamingConsortiumList) UnmarshalJSON(b []byte) error {
 }
 
 type Hotspot2ConfVenueName struct {
-	Language string `json:"language,omitempty"` // [a-z]{3}
-	Name     string `json:"name,omitempty"`
-	Url      string `json:"url,omitempty"`
+	Language *string `json:"language,omitempty"` // [a-z]{3}
+	Name     *string `json:"name,omitempty"`
+	Url      *string `json:"url,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Hotspot2ConfVenueName) MarshalJSON() ([]byte, error) {
+	type Alias Hotspot2ConfVenueName
+	src.Language = nonZero(src.Language)
+	src.Name = nonZero(src.Name)
+	src.Url = nonZero(src.Url)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Hotspot2ConfVenueName) UnmarshalJSON(b []byte) error {

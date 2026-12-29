@@ -33,7 +33,7 @@ func TestNumberOrWordFieldsDecodeBothWireForms(t *testing.T) {
 			decode: func(t *testing.T, body string) string {
 				var v FirewallRule
 				mustUnmarshal(t, body, &v)
-				return v.Protocol
+				return *v.Protocol
 			},
 		},
 		{
@@ -41,7 +41,7 @@ func TestNumberOrWordFieldsDecodeBothWireForms(t *testing.T) {
 			decode: func(t *testing.T, body string) string {
 				var v FirewallRule
 				mustUnmarshal(t, body, &v)
-				return v.ProtocolV6
+				return *v.ProtocolV6
 			},
 		},
 		{
@@ -49,7 +49,7 @@ func TestNumberOrWordFieldsDecodeBothWireForms(t *testing.T) {
 			decode: func(t *testing.T, body string) string {
 				var v DeviceQOSMatching
 				mustUnmarshal(t, body, &v)
-				return v.Protocol
+				return *v.Protocol
 			},
 		},
 		{
@@ -57,7 +57,7 @@ func TestNumberOrWordFieldsDecodeBothWireForms(t *testing.T) {
 			decode: func(t *testing.T, body string) string {
 				var v PortProfileQOSMatching
 				mustUnmarshal(t, body, &v)
-				return v.Protocol
+				return *v.Protocol
 			},
 		},
 		{
@@ -81,7 +81,7 @@ func TestNumberOrWordFieldsDecodeBothWireForms(t *testing.T) {
 			decode: func(t *testing.T, body string) string {
 				var v DHCPOption
 				mustUnmarshal(t, body, &v)
-				return v.Code
+				return *v.Code
 			},
 		},
 		{
@@ -89,7 +89,7 @@ func TestNumberOrWordFieldsDecodeBothWireForms(t *testing.T) {
 			decode: func(t *testing.T, body string) string {
 				var v settings.GuestAccess
 				mustUnmarshal(t, body, &v)
-				return v.Expire
+				return *v.Expire
 			},
 		},
 	}

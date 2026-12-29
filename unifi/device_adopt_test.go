@@ -110,8 +110,8 @@ func TestWaitForDeviceSeen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitForDeviceSeen: %v", err)
 	}
-	if d.State != DeviceStateConnected || f.nReads != 4 {
-		t.Errorf("got state %s after %d reads, want connected after 4", d.State, f.nReads)
+	if *d.State != DeviceStateConnected || f.nReads != 4 {
+		t.Errorf("got state %s after %d reads, want connected after 4", *d.State, f.nReads)
 	}
 }
 
@@ -168,7 +168,7 @@ func TestWaitForDevicePending(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitForDevicePending: %v", err)
 	}
-	if d.Adopted || d.State != DeviceStatePending {
+	if *d.Adopted || *d.State != DeviceStatePending {
 		t.Errorf("got %+v, want a pending record", d)
 	}
 }
@@ -184,8 +184,8 @@ func TestWaitForDevicePendingRejectsAnAdoptedDevice(t *testing.T) {
 	if !errors.As(err, &adoptedErr) {
 		t.Fatalf("err = %v, want a *DeviceAlreadyAdoptedError", err)
 	}
-	if adoptedErr.Device.State != DeviceStateConnected {
-		t.Errorf("record state = %s, want the record the controller sent", adoptedErr.Device.State)
+	if *adoptedErr.Device.State != DeviceStateConnected {
+		t.Errorf("record state = %s, want the record the controller sent", *adoptedErr.Device.State)
 	}
 }
 
@@ -255,7 +255,7 @@ func TestAdoptDeviceWithRetryFailsOnAnotherRejection(t *testing.T) {
 	if !errors.As(err, &apiErr) || apiErr.Message != "api.err.NoSecondGateway" {
 		t.Errorf("err = %v, want it to wrap the controller's code", err)
 	}
-	if rejected.Device == nil || rejected.Device.State != DeviceStatePending {
+	if rejected.Device == nil || *rejected.Device.State != DeviceStatePending {
 		t.Errorf("record = %+v, want the pending record", rejected.Device)
 	}
 	if f.nAdopts != 1 {
@@ -287,7 +287,7 @@ func TestAdoptDeviceWithRetryTimesOut(t *testing.T) {
 	if !errors.As(timeout.Rejection, &apiErr) || apiErr.Message != "api.err.CannotAdopt" {
 		t.Errorf("rejection = %v, want the last CannotAdopt", timeout.Rejection)
 	}
-	if timeout.Device == nil || timeout.Device.Adopted {
+	if timeout.Device == nil || *timeout.Device.Adopted {
 		t.Errorf("record = %+v, want the pending record", timeout.Device)
 	}
 	// A request the deadline cut off can still be in its handler.
@@ -312,7 +312,7 @@ func TestWaitForDeviceConnected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WaitForDeviceConnected: %v", err)
 	}
-	if d.State != DeviceStateConnected || !d.Adopted {
+	if *d.State != DeviceStateConnected || !*d.Adopted {
 		t.Errorf("got %+v, want a connected, adopted record", d)
 	}
 }
@@ -330,7 +330,7 @@ func TestWaitForDeviceConnectedReportsTheLastRecord(t *testing.T) {
 	if !errors.As(err, &waitErr) || waitErr.Want != "connected" {
 		t.Fatalf("err = %v, want a *DeviceWaitError for connected", err)
 	}
-	if waitErr.Device == nil || waitErr.Device.State != DeviceStateAdopting {
+	if waitErr.Device == nil || *waitErr.Device.State != DeviceStateAdopting {
 		t.Errorf("record = %+v, want the last record, still adopting", waitErr.Device)
 	}
 }

@@ -35,15 +35,15 @@ func TestIntegrationDHCPGuard(t *testing.T) {
 
 			n := &Network{
 				Name:             strPtr(fmt.Sprintf("dhcpguard-%s", purpose)),
-				Purpose:          purpose,
+				Purpose:          new(purpose),
 				Enabled:          true,
 				IPSubnet:         strPtr(fmt.Sprintf("10.98.%d.1/24", octet)),
 				VLAN:             &vlan,
-				VLANEnabled:      true,
-				DHCPDEnabled:     true,
-				DHCPguardEnabled: true,
-				DHCPDIP1:         trusted,
-				DHCPDMAC1:        "00:11:22:33:44:55",
+				VLANEnabled:      new(true),
+				DHCPDEnabled:     new(true),
+				DHCPguardEnabled: new(true),
+				DHCPDIP1:         new(trusted),
+				DHCPDMAC1:        new("00:11:22:33:44:55"),
 			}
 
 			// PostJSON marshals n through Network.MarshalJSON, so this posts
@@ -83,8 +83,8 @@ func TestIntegrationDHCPGuard(t *testing.T) {
 			if err := json.Unmarshal(raw, &round); err != nil {
 				t.Fatalf("decode read-back into Network: %v", err)
 			}
-			if round.DHCPDIP1 != trusted {
-				t.Fatalf("decoded DHCPDIP1 = %q, want %q", round.DHCPDIP1, trusted)
+			if valueOf(round.DHCPDIP1) != trusted {
+				t.Fatalf("decoded DHCPDIP1 = %q, want %q", valueOf(round.DHCPDIP1), trusted)
 			}
 
 			body, status, err = s.PutJSON(ctx, "/api/s/"+c.Site+"/rest/networkconf/"+id, &round)

@@ -57,8 +57,8 @@ func TestIntegrationReorderFirewallRules(t *testing.T) {
 		}
 		out := map[string]int64{}
 		for _, rule := range rules {
-			if rule.RuleIndex != nil && len(rule.Name) > 13 && rule.Name[:13] == "reorder-probe" {
-				out[rule.Name] = *rule.RuleIndex
+			if rule.RuleIndex != nil && len(valueOf(rule.Name)) > 13 && valueOf(rule.Name)[:13] == "reorder-probe" {
+				out[valueOf(rule.Name)] = *rule.RuleIndex
 			}
 		}
 		return out

@@ -20,6 +20,7 @@ func TestDevicePortTableDecodesToleratedNumbers(t *testing.T) {
 		"rx_bytes": 12345678901,
 		"poe_current": "0.00",
 		"stormctrl_bcast_rate": "auto",
+		"stp_pathcost": "",
 		"name": "Port 3"
 	}`
 
@@ -28,19 +29,25 @@ func TestDevicePortTableDecodesToleratedNumbers(t *testing.T) {
 		t.Fatalf("decode port table: %v", err)
 	}
 
-	if pt.PortIdx != 3 {
-		t.Errorf("PortIdx = %d, want 3 (plain number)", pt.PortIdx)
+	if *pt.PortIdx != 3 {
+		t.Errorf("PortIdx = %d, want 3 (plain number)", *pt.PortIdx)
 	}
-	if pt.Speed != 1000 {
-		t.Errorf("Speed = %d, want 1000 (quoted number)", pt.Speed)
+	if *pt.Speed != 1000 {
+		t.Errorf("Speed = %d, want 1000 (quoted number)", *pt.Speed)
 	}
-	if pt.RxBytes != 12345678901 {
-		t.Errorf("RxBytes = %d, want 12345678901", pt.RxBytes)
+	if *pt.RxBytes != 12345678901 {
+		t.Errorf("RxBytes = %d, want 12345678901", *pt.RxBytes)
 	}
-	if pt.StormctrlBcastRate != 0 {
-		t.Errorf("StormctrlBcastRate = %d, want 0 for the placeholder %q", pt.StormctrlBcastRate, "auto")
+	if pt.StormctrlBcastRate != nil {
+		t.Errorf("StormctrlBcastRate = %d, want nil for the placeholder %q", *pt.StormctrlBcastRate, "auto")
 	}
-	if pt.Name != "Port 3" {
-		t.Errorf("Name = %q, want the non-shadowed fields decoded as usual", pt.Name)
+	if pt.StpPathcost == nil || *pt.StpPathcost != 0 {
+		t.Errorf("StpPathcost = %v, want 0 for \"\"", pt.StpPathcost)
+	}
+	if pt.PoeCaps != nil {
+		t.Errorf("PoeCaps = %d, want nil for an absent key", *pt.PoeCaps)
+	}
+	if *pt.Name != "Port 3" {
+		t.Errorf("Name = %q, want the non-shadowed fields decoded as usual", *pt.Name)
 	}
 }

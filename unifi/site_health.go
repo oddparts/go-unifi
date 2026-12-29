@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-
-	"oddparts.dev/go-unifi/unifi/types"
 )
 
 // GetHealth returns the per-subsystem health metrics for a site.
@@ -31,13 +29,3 @@ func (c *ApiClient) GetHealth(ctx context.Context, site string) ([]SiteHealth, e
 
 	return respBody.Data, nil
 }
-
-// identityTypesNumber passes a decoded types.Number straight through. It
-// exists so overrides/fields.toml can pin a numeric field's Go type back to
-// types.Number: the generator's own numeric inference always lands on
-// *int64 with a types.Number-typed shadow field for the initial tolerant
-// decode (real controllers mix bare numbers and quoted strings for the same
-// field), then narrows it to an int64 and throws the tolerance away. An
-// unmarshal_func always overrides that narrowing step, so naming this one
-// keeps the field at types.Number itself instead.
-func identityTypesNumber(n types.Number) types.Number { return n }

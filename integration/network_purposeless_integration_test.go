@@ -62,8 +62,8 @@ func TestIntegrationNetworkWithNoPurposeRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetNetwork: %v", err)
 	}
-	if net.Purpose != "" {
-		t.Fatalf("expected Purpose to decode as the empty string, got %q", net.Purpose)
+	if valueOf(net.Purpose) != "" {
+		t.Fatalf("expected Purpose to decode as the empty string, got %q", valueOf(net.Purpose))
 	}
 
 	// The regression this guards: a write that changes nothing must still

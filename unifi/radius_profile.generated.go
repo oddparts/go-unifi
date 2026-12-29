@@ -21,23 +21,45 @@ type RADIUSProfile struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	AccountingEnabled        bool                       `json:"accounting_enabled"`
+	AccountingEnabled        *bool                      `json:"accounting_enabled"`
 	AcctServers              []RADIUSProfileAcctServers `json:"acct_servers,omitempty"`
 	AuthServers              []RADIUSProfileAuthServers `json:"auth_servers,omitempty"`
 	CaCrts                   []RADIUSProfileCaCrts      `json:"x_ca_crts,omitempty"`
-	ClientCrt                string                     `json:"x_client_crt,omitempty"`
-	ClientCrtFilename        string                     `json:"x_client_crt_filename,omitempty"`
-	ClientPrivateKey         string                     `json:"x_client_private_key,omitempty"`
-	ClientPrivateKeyFilename string                     `json:"x_client_private_key_filename,omitempty"`
-	ClientPrivateKeyPassword string                     `json:"x_client_private_key_password,omitempty"`
-	InterimUpdateEnabled     bool                       `json:"interim_update_enabled"`
+	ClientCrt                *string                    `json:"x_client_crt,omitempty"`
+	ClientCrtFilename        *string                    `json:"x_client_crt_filename,omitempty"`
+	ClientPrivateKey         *string                    `json:"x_client_private_key,omitempty"`
+	ClientPrivateKeyFilename *string                    `json:"x_client_private_key_filename,omitempty"`
+	ClientPrivateKeyPassword *string                    `json:"x_client_private_key_password,omitempty"`
+	InterimUpdateEnabled     *bool                      `json:"interim_update_enabled"`
 	InterimUpdateInterval    *int64                     `json:"interim_update_interval,omitempty"` // ^([6-9][0-9]|[1-9][0-9]{2,3}|[1-7][0-9]{4}|8[0-5][0-9]{3}|86[0-3][0-9][0-9]|86400)$
-	Name                     string                     `json:"name,omitempty"`                    // .{1,128}
-	TlsEnabled               bool                       `json:"tls_enabled"`
-	UseUsgAcctServer         bool                       `json:"use_usg_acct_server"`
-	UseUsgAuthServer         bool                       `json:"use_usg_auth_server"`
-	VLANEnabled              bool                       `json:"vlan_enabled"`
-	VLANWLANMode             string                     `json:"vlan_wlan_mode,omitempty"` // disabled|optional|required
+	Name                     *string                    `json:"name,omitempty"`                    // .{1,128}
+	TlsEnabled               *bool                      `json:"tls_enabled"`
+	UseUsgAcctServer         *bool                      `json:"use_usg_acct_server"`
+	UseUsgAuthServer         *bool                      `json:"use_usg_auth_server"`
+	VLANEnabled              *bool                      `json:"vlan_enabled"`
+	VLANWLANMode             *string                    `json:"vlan_wlan_mode,omitempty"` // disabled|optional|required
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src RADIUSProfile) MarshalJSON() ([]byte, error) {
+	type Alias RADIUSProfile
+	src.AccountingEnabled = orZero(src.AccountingEnabled)
+	src.ClientCrt = nonZero(src.ClientCrt)
+	src.ClientCrtFilename = nonZero(src.ClientCrtFilename)
+	src.ClientPrivateKey = nonZero(src.ClientPrivateKey)
+	src.ClientPrivateKeyFilename = nonZero(src.ClientPrivateKeyFilename)
+	src.ClientPrivateKeyPassword = nonZero(src.ClientPrivateKeyPassword)
+	src.InterimUpdateEnabled = orZero(src.InterimUpdateEnabled)
+	src.Name = nonZero(src.Name)
+	src.TlsEnabled = orZero(src.TlsEnabled)
+	src.UseUsgAcctServer = orZero(src.UseUsgAcctServer)
+	src.UseUsgAuthServer = orZero(src.UseUsgAuthServer)
+	src.VLANEnabled = orZero(src.VLANEnabled)
+	src.VLANWLANMode = nonZero(src.VLANWLANMode)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *RADIUSProfile) UnmarshalJSON(b []byte) error {
@@ -58,8 +80,7 @@ func (dst *RADIUSProfile) UnmarshalJSON(b []byte) error {
 		if val, err := aux.InterimUpdateInterval.Int64(); err == nil {
 			dst.InterimUpdateInterval = &val
 		} else if string(*aux.InterimUpdateInterval) == "" {
-			var zero int64
-			dst.InterimUpdateInterval = &zero
+			dst.InterimUpdateInterval = new(int64)
 		}
 	}
 
@@ -67,9 +88,20 @@ func (dst *RADIUSProfile) UnmarshalJSON(b []byte) error {
 }
 
 type RADIUSProfileAcctServers struct {
-	IP     string `json:"ip"`             // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
-	Port   *int64 `json:"port,omitempty"` // ^([1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5])$|^$
-	Secret string `json:"x_secret"`
+	IP     *string `json:"ip"`             // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
+	Port   *int64  `json:"port,omitempty"` // ^([1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5])$|^$
+	Secret *string `json:"x_secret"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src RADIUSProfileAcctServers) MarshalJSON() ([]byte, error) {
+	type Alias RADIUSProfileAcctServers
+	src.IP = orZero(src.IP)
+	src.Secret = orZero(src.Secret)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *RADIUSProfileAcctServers) UnmarshalJSON(b []byte) error {
@@ -90,8 +122,7 @@ func (dst *RADIUSProfileAcctServers) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Port.Int64(); err == nil {
 			dst.Port = &val
 		} else if string(*aux.Port) == "" {
-			var zero int64
-			dst.Port = &zero
+			dst.Port = new(int64)
 		}
 	}
 
@@ -99,9 +130,20 @@ func (dst *RADIUSProfileAcctServers) UnmarshalJSON(b []byte) error {
 }
 
 type RADIUSProfileAuthServers struct {
-	IP     string `json:"ip"`             // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
-	Port   *int64 `json:"port,omitempty"` // ^([1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5])$|^$
-	Secret string `json:"x_secret"`
+	IP     *string `json:"ip"`             // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$
+	Port   *int64  `json:"port,omitempty"` // ^([1-9][0-9]{0,3}|[1-5][0-9]{4}|[6][0-4][0-9]{3}|[6][5][0-4][0-9]{2}|[6][5][5][0-2][0-9]|[6][5][5][3][0-5])$|^$
+	Secret *string `json:"x_secret"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src RADIUSProfileAuthServers) MarshalJSON() ([]byte, error) {
+	type Alias RADIUSProfileAuthServers
+	src.IP = orZero(src.IP)
+	src.Secret = orZero(src.Secret)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *RADIUSProfileAuthServers) UnmarshalJSON(b []byte) error {
@@ -122,8 +164,7 @@ func (dst *RADIUSProfileAuthServers) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Port.Int64(); err == nil {
 			dst.Port = &val
 		} else if string(*aux.Port) == "" {
-			var zero int64
-			dst.Port = &zero
+			dst.Port = new(int64)
 		}
 	}
 
@@ -131,8 +172,19 @@ func (dst *RADIUSProfileAuthServers) UnmarshalJSON(b []byte) error {
 }
 
 type RADIUSProfileCaCrts struct {
-	CaCrt    string `json:"x_ca_crt,omitempty"`
-	Filename string `json:"filename,omitempty"`
+	CaCrt    *string `json:"x_ca_crt,omitempty"`
+	Filename *string `json:"filename,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src RADIUSProfileCaCrts) MarshalJSON() ([]byte, error) {
+	type Alias RADIUSProfileCaCrts
+	src.CaCrt = nonZero(src.CaCrt)
+	src.Filename = nonZero(src.Filename)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *RADIUSProfileCaCrts) UnmarshalJSON(b []byte) error {

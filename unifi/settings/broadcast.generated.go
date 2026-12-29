@@ -13,12 +13,25 @@ import (
 type Broadcast struct {
 	BaseSetting
 
-	SoundAfterEnabled   bool   `json:"sound_after_enabled"`
-	SoundAfterResource  string `json:"sound_after_resource,omitempty"`
-	SoundAfterType      string `json:"sound_after_type,omitempty"` // sample|media
-	SoundBeforeEnabled  bool   `json:"sound_before_enabled"`
-	SoundBeforeResource string `json:"sound_before_resource,omitempty"`
-	SoundBeforeType     string `json:"sound_before_type,omitempty"` // sample|media
+	SoundAfterEnabled   *bool   `json:"sound_after_enabled"`
+	SoundAfterResource  *string `json:"sound_after_resource,omitempty"`
+	SoundAfterType      *string `json:"sound_after_type,omitempty"` // sample|media
+	SoundBeforeEnabled  *bool   `json:"sound_before_enabled"`
+	SoundBeforeResource *string `json:"sound_before_resource,omitempty"`
+	SoundBeforeType     *string `json:"sound_before_type,omitempty"` // sample|media
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Broadcast) MarshalJSON() ([]byte, error) {
+	type Alias Broadcast
+	src.SoundAfterEnabled = orZero(src.SoundAfterEnabled)
+	src.SoundAfterResource = nonZero(src.SoundAfterResource)
+	src.SoundAfterType = nonZero(src.SoundAfterType)
+	src.SoundBeforeEnabled = orZero(src.SoundBeforeEnabled)
+	src.SoundBeforeResource = nonZero(src.SoundBeforeResource)
+	src.SoundBeforeType = nonZero(src.SoundBeforeType)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Broadcast) UnmarshalJSON(b []byte) error {

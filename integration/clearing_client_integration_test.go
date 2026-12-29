@@ -49,20 +49,19 @@ import (
 // preserving.
 //
 // TestIntegrationDHCPSlotsClearWithAnEmptyString is the same question asked
-// of the eight DHCP slots, which were measured first and are all *string.
-// This one adds the fields that are not: three of the four here are plain
-// strings, and their clear goes through the masked write instead.
+// of the eight DHCP slots, which were measured first. This one adds three
+// fields a full write leaves out when empty, so their clear goes through the
+// masked write instead.
 func TestIntegrationClearingThroughTheClient(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 	client := harnessClient(ctx, t, c)
 
-	// domain_name is a *string, so the encoder can tell "the caller wants it
-	// empty" from "the caller never set it" and the ordinary full write
+	// The encoder sends domain_name's explicit "", so the ordinary full write
 	// carries the clear. It is the only one of the four in that position.
 	t.Run("networkconf/domain_name", func(t *testing.T) {
 		created, err := client.CreateNetwork(ctx, c.Site, &Network{
-			Name: strPtr("clear-client-domain"), Purpose: PurposeCorporate, Enabled: true,
-			IPSubnet: strPtr("10.98.1.1/24"), VLANEnabled: true, VLAN: ptrInt64(981),
+			Name: strPtr("clear-client-domain"), Purpose: new(PurposeCorporate), Enabled: true,
+			IPSubnet: strPtr("10.98.1.1/24"), VLANEnabled: new(true), VLAN: ptrInt64(981),
 			NetworkGroup: strPtr("LAN"), DomainName: strPtr("clear.example"),
 		})
 		if err != nil {
@@ -96,16 +95,14 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		wantCleared(t, read(), "domain_name", "UpdateNetwork with DomainName pointing at \"\"")
 	})
 
-	// The other three are plain strings on the generated struct. A plain
-	// string holds no "the caller asked for empty", so the full write cannot
-	// carry the clear and must not try; the masked write can, because it
-	// force-sends the zero value of a field the mask names.
+	// A full write leaves the other three out when they are empty. The masked
+	// write sends them, because it sends every field the mask names.
 	t.Run("networkconf/mac_override", func(t *testing.T) {
 		created, err := client.CreateNetwork(ctx, c.Site, &Network{
-			Name: strPtr("clear-client-mac"), Purpose: PurposeCorporate, Enabled: true,
-			IPSubnet: strPtr("10.98.2.1/24"), VLANEnabled: true, VLAN: ptrInt64(982),
+			Name: strPtr("clear-client-mac"), Purpose: new(PurposeCorporate), Enabled: true,
+			IPSubnet: strPtr("10.98.2.1/24"), VLANEnabled: new(true), VLAN: ptrInt64(982),
 			NetworkGroup:       strPtr("LAN"),
-			MACOverrideEnabled: true, MACOverride: "00:11:22:33:44:66",
+			MACOverrideEnabled: new(true), MACOverride: new("00:11:22:33:44:66"),
 		})
 		if err != nil {
 			t.Fatalf("CreateNetwork: %v", err)
@@ -116,7 +113,7 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		wantStored(t, read(), "mac_override", "00:11:22:33:44:66", "seeded through CreateNetwork")
 
 		net := mustGetNetwork(ctx, t, client, c.Site, created.ID)
-		net.MACOverride = ""
+		net.MACOverride = new("")
 		net.Name = strPtr("clear-client-mac-renamed")
 		if _, err := client.UpdateNetwork(ctx, c.Site, net); err != nil {
 			t.Fatalf("UpdateNetwork with an empty MACOverride: %v", err)
@@ -127,7 +124,7 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 			"a full write whose MACOverride was the zero string")
 
 		net = mustGetNetwork(ctx, t, client, c.Site, created.ID)
-		net.MACOverride = ""
+		net.MACOverride = new("")
 		if _, err := client.UpdateNetworkFields(ctx, c.Site, net, "mac_override"); err != nil {
 			t.Fatalf("UpdateNetworkFields clearing mac_override: %v", err)
 		}
@@ -139,8 +136,8 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 			"clear-client-native", "10.98.3.1/24", 983)
 
 		created, err := client.CreatePortProfile(ctx, c.Site, &PortProfile{
-			Name: "clear-client-port", Forward: "all", PoeMode: "auto", OpMode: "switch",
-			NATiveNetworkID: native,
+			Name: new("clear-client-port"), Forward: new("all"), PoeMode: new("auto"), OpMode: new("switch"),
+			NATiveNetworkID: new(native),
 		})
 		if err != nil {
 			t.Fatalf("CreatePortProfile: %v", err)
@@ -154,8 +151,8 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetPortProfile: %v", err)
 		}
-		profile.NATiveNetworkID = ""
-		profile.Name = "clear-client-port-renamed"
+		profile.NATiveNetworkID = new("")
+		profile.Name = new("clear-client-port-renamed")
 		if _, err := client.UpdatePortProfile(ctx, c.Site, profile); err != nil {
 			t.Fatalf("UpdatePortProfile with an empty NATiveNetworkID: %v", err)
 		}
@@ -164,7 +161,7 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		wantStored(t, after, "native_networkconf_id", native,
 			"a full write whose NATiveNetworkID was the zero string")
 
-		profile.NATiveNetworkID = ""
+		profile.NATiveNetworkID = new("")
 		if _, err := client.UpdatePortProfileFields(ctx, c.Site, profile, "native_networkconf_id"); err != nil {
 			t.Fatalf("UpdatePortProfileFields clearing native_networkconf_id: %v", err)
 		}
@@ -177,8 +174,8 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		// duration fields and refuses one carrying neither, so
 		// TrialDurationMinutes is here and Hours must stay nil.
 		created, err := client.CreateHotspotPackage(ctx, c.Site, &HotspotPackage{
-			Name: "clear-client-package", ChargedAs: "hour", Currency: "USD",
-			TrialDurationMinutes: ptrInt64(60), TrialReset: 24,
+			Name: new("clear-client-package"), ChargedAs: new("hour"), Currency: new("USD"),
+			TrialDurationMinutes: ptrInt64(60), TrialReset: new(float64(24)),
 		})
 		if err != nil {
 			t.Fatalf("CreateHotspotPackage: %v", err)
@@ -192,8 +189,8 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetHotspotPackage: %v", err)
 		}
-		pkg.ChargedAs = ""
-		pkg.Name = "clear-client-package-renamed"
+		pkg.ChargedAs = new("")
+		pkg.Name = new("clear-client-package-renamed")
 		if _, err := client.UpdateHotspotPackage(ctx, c.Site, pkg); err != nil {
 			t.Fatalf("UpdateHotspotPackage with an empty ChargedAs: %v", err)
 		}
@@ -208,7 +205,7 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 		// api.err.InvalidHotspotPackageDuration even though the stored
 		// package has one -- measured on 10.6.101. Masking this collection
 		// means carrying whichever duration the package uses.
-		pkg.ChargedAs = ""
+		pkg.ChargedAs = new("")
 		if _, err := client.UpdateHotspotPackageFields(ctx, c.Site, pkg,
 			"charged_as", "trial_duration_minutes"); err != nil {
 			t.Fatalf("UpdateHotspotPackageFields clearing charged_as: %v", err)
@@ -223,23 +220,19 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 	// measured, domain_name and each of the eight DHCP slots alike, where ""
 	// is accepted and, on these nine, clears the field.
 	//
-	// zeroJSONFor now renders "" instead of null for exactly the fields in
-	// networkClearableSlots -- reusing that table rather than keeping a
-	// second one -- because that is the span the fix was measured over.
+	// zeroJSONFor renders "" instead of null. A Network string outside
+	// networkClearableSlots that is optional is refused before the write.
 	// Measured directly against the mask's own shape (an identity-plus-one-
 	// field PUT, not the full unmasked write networkClearableSlots was
 	// first measured through): null is refused for domain_name, a DHCP DNS
 	// slot and a DHCP WINS slot alike, "" is accepted and clears on all
 	// three, and "" against networkgroup -- a *string that is NOT in
 	// networkClearableSlots -- is refused too, on its own pattern, exactly
-	// as null already was. That last point is why the fix stops at the
-	// measured table instead of covering every *string: widening it would
-	// not have turned that rejection into an acceptance, only swapped which
-	// error the caller gets.
+	// as null already was.
 	t.Run("networkconf/domain_name via a mask naming an unset pointer", func(t *testing.T) {
 		created, err := client.CreateNetwork(ctx, c.Site, &Network{
-			Name: strPtr("clear-client-domain-null"), Purpose: PurposeCorporate, Enabled: true,
-			IPSubnet: strPtr("10.98.4.1/24"), VLANEnabled: true, VLAN: ptrInt64(984),
+			Name: strPtr("clear-client-domain-null"), Purpose: new(PurposeCorporate), Enabled: true,
+			IPSubnet: strPtr("10.98.4.1/24"), VLANEnabled: new(true), VLAN: ptrInt64(984),
 			NetworkGroup: strPtr("LAN"), DomainName: strPtr("null.example"),
 		})
 		if err != nil {
@@ -282,8 +275,8 @@ func TestIntegrationClearingThroughTheClient(t *testing.T) {
 	// value is the point of the assertion.
 	t.Run("networkconf/networkgroup via a mask naming an unset pointer", func(t *testing.T) {
 		created, err := client.CreateNetwork(ctx, c.Site, &Network{
-			Name: strPtr("clear-client-networkgroup-null"), Purpose: PurposeCorporate, Enabled: true,
-			IPSubnet: strPtr("10.98.5.1/24"), VLANEnabled: true, VLAN: ptrInt64(985),
+			Name: strPtr("clear-client-networkgroup-null"), Purpose: new(PurposeCorporate), Enabled: true,
+			IPSubnet: strPtr("10.98.5.1/24"), VLANEnabled: new(true), VLAN: ptrInt64(985),
 			NetworkGroup: strPtr("LAN"),
 		})
 		if err != nil {
@@ -361,8 +354,8 @@ func clearingClientNetwork(
 ) string {
 	t.Helper()
 	net, err := client.CreateNetwork(ctx, site, &Network{
-		Name: strPtr(name), Purpose: PurposeCorporate, Enabled: true,
-		IPSubnet: strPtr(subnet), VLANEnabled: true, VLAN: ptrInt64(vlan),
+		Name: strPtr(name), Purpose: new(PurposeCorporate), Enabled: true,
+		IPSubnet: strPtr(subnet), VLANEnabled: new(true), VLAN: ptrInt64(vlan),
 		NetworkGroup: strPtr("LAN"),
 	})
 	if err != nil {

@@ -12,15 +12,31 @@ type WireGuardPeer struct {
 	ID string `json:"_id,omitempty"`
 
 	AllowedIPs    []string `json:"allowed_ips"`
-	InterfaceIP   string   `json:"interface_ip"`
-	InterfaceIPV6 string   `json:"interface_ipv6,omitempty"`
+	InterfaceIP   *string  `json:"interface_ip"`
+	InterfaceIPV6 *string  `json:"interface_ipv6,omitempty"`
 	// Only on UniFi Network 11.1.61 and later.
-	LegacyID     string  `json:"legacy_id,omitempty"`
-	Name         string  `json:"name"`
-	NetworkID    string  `json:"network_id,omitempty"`
+	LegacyID     *string `json:"legacy_id,omitempty"`
+	Name         *string `json:"name"`
+	NetworkID    *string `json:"network_id,omitempty"`
 	PresharedKey *string `json:"preshared_key,omitempty"`
-	PublicKey    string  `json:"public_key"`
-	UlpUserID    string  `json:"ulp_user_id,omitempty"`
+	PublicKey    *string `json:"public_key"`
+	UlpUserID    *string `json:"ulp_user_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src WireGuardPeer) MarshalJSON() ([]byte, error) {
+	type Alias WireGuardPeer
+	src.InterfaceIP = orZero(src.InterfaceIP)
+	src.InterfaceIPV6 = nonZero(src.InterfaceIPV6)
+	src.LegacyID = nonZero(src.LegacyID)
+	src.Name = orZero(src.Name)
+	src.NetworkID = nonZero(src.NetworkID)
+	src.PublicKey = orZero(src.PublicKey)
+	src.UlpUserID = nonZero(src.UlpUserID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *WireGuardPeer) UnmarshalJSON(b []byte) error {

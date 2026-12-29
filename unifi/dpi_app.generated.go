@@ -22,13 +22,26 @@ type DpiApp struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	Apps           []int64 `json:"apps,omitempty"`
-	Blocked        bool    `json:"blocked"`
+	Blocked        *bool   `json:"blocked"`
 	Cats           []int64 `json:"cats,omitempty"`
-	Enabled        bool    `json:"enabled"`
-	Log            bool    `json:"log"`
-	Name           string  `json:"name,omitempty"`              // .{1,128}
+	Enabled        *bool   `json:"enabled"`
+	Log            *bool   `json:"log"`
+	Name           *string `json:"name,omitempty"`              // .{1,128}
 	QOSRateMaxDown *int64  `json:"qos_rate_max_down,omitempty"` // -1|[2-9]|[1-9][0-9]{1,4}|100000|10[0-1][0-9]{3}|102[0-3][0-9]{2}|102400
 	QOSRateMaxUp   *int64  `json:"qos_rate_max_up,omitempty"`   // -1|[2-9]|[1-9][0-9]{1,4}|100000|10[0-1][0-9]{3}|102[0-3][0-9]{2}|102400
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DpiApp) MarshalJSON() ([]byte, error) {
+	type Alias DpiApp
+	src.Blocked = orZero(src.Blocked)
+	src.Enabled = orZero(src.Enabled)
+	src.Log = orZero(src.Log)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DpiApp) UnmarshalJSON(b []byte) error {
@@ -68,16 +81,14 @@ func (dst *DpiApp) UnmarshalJSON(b []byte) error {
 		if val, err := aux.QOSRateMaxDown.Int64(); err == nil {
 			dst.QOSRateMaxDown = &val
 		} else if string(*aux.QOSRateMaxDown) == "" {
-			var zero int64
-			dst.QOSRateMaxDown = &zero
+			dst.QOSRateMaxDown = new(int64)
 		}
 	}
 	if aux.QOSRateMaxUp != nil {
 		if val, err := aux.QOSRateMaxUp.Int64(); err == nil {
 			dst.QOSRateMaxUp = &val
 		} else if string(*aux.QOSRateMaxUp) == "" {
-			var zero int64
-			dst.QOSRateMaxUp = &zero
+			dst.QOSRateMaxUp = new(int64)
 		}
 	}
 

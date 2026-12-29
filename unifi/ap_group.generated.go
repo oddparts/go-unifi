@@ -20,9 +20,9 @@ type APGroup struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	DeviceMacs  []string `json:"device_macs"`
-	ExternalID  string   `json:"external_id,omitempty"`
-	ForWLANconf bool     `json:"for_wlanconf"`
-	Name        string   `json:"name"`
+	ExternalID  *string  `json:"external_id,omitempty"`
+	ForWLANconf *bool    `json:"for_wlanconf"`
+	Name        *string  `json:"name"`
 }
 
 // MarshalJSON fixes up the write shape of this type.
@@ -35,8 +35,14 @@ type APGroup struct {
 // unconditionally by design -- an empty list has to reach the wire to clear
 // the value -- but a caller that never touched the field holds nil, and the
 // controller rejects null where it expects an array.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
 func (src APGroup) MarshalJSON() ([]byte, error) {
 	type Alias APGroup
+	src.ExternalID = nonZero(src.ExternalID)
+	src.ForWLANconf = orZero(src.ForWLANconf)
+	src.Name = orZero(src.Name)
 	return json.Marshal(&struct {
 		HiddenID   *struct{} `json:"attr_hidden_id,omitempty"`
 		NoDelete   *struct{} `json:"attr_no_delete,omitempty"`

@@ -14,7 +14,15 @@ type GlobalNat struct {
 	BaseSetting
 
 	ExcludedNetworkIDs []string `json:"excluded_network_ids,omitempty"`
-	Mode               string   `json:"mode,omitempty"` // auto|custom|off
+	Mode               *string  `json:"mode,omitempty"` // auto|custom|off
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src GlobalNat) MarshalJSON() ([]byte, error) {
+	type Alias GlobalNat
+	src.Mode = nonZero(src.Mode)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *GlobalNat) UnmarshalJSON(b []byte) error {

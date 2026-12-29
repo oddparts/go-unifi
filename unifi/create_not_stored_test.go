@@ -15,7 +15,7 @@ func TestCreateWithNoIDIsAnError(t *testing.T) {
 		`{"meta":{"rc":"ok"},"data":[{"name":"x","enabled":true,"site_id":"s1"}]}`)
 	c := maskedUpdateClient(t, srv)
 
-	_, err := c.CreateDpiApp(context.Background(), "default", &DpiApp{Name: "x", Enabled: true})
+	_, err := c.CreateDpiApp(context.Background(), "default", &DpiApp{Name: new("x"), Enabled: new(true)})
 	if !errors.Is(err, ErrCreateNotStored) {
 		t.Fatalf("CreateDpiApp with no _id in the reply: err = %v, want ErrCreateNotStored", err)
 	}
@@ -26,7 +26,7 @@ func TestCreateWithAnIDSucceeds(t *testing.T) {
 		`{"meta":{"rc":"ok"},"data":[{"_id":"f1","name":"x","group_type":"address-group"}]}`)
 	c := maskedUpdateClient(t, srv)
 
-	got, err := c.CreateFirewallGroup(context.Background(), "default", &FirewallGroup{Name: "x", GroupType: "address-group"})
+	got, err := c.CreateFirewallGroup(context.Background(), "default", &FirewallGroup{Name: new("x"), GroupType: new("address-group")})
 	if err != nil || got.ID != "f1" {
 		t.Fatalf("CreateFirewallGroup = %+v, %v; want ID f1", got, err)
 	}

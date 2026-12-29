@@ -19,13 +19,28 @@ type FirewallGroup struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Description           string   `json:"description,omitempty"`
+	Description           *string  `json:"description,omitempty"`
 	GroupMembers          []string `json:"group_members,omitempty"`
-	GroupType             string   `json:"group_type"`       // address-group|port-group|ipv6-address-group|domain-group
-	Name                  string   `json:"name"`             // .{1,64}
-	Source                string   `json:"source,omitempty"` // static|dynamic
-	UpdateIntervalSeconds string   `json:"update_interval_seconds,omitempty"`
-	Url                   string   `json:"url,omitempty"`
+	GroupType             *string  `json:"group_type"`       // address-group|port-group|ipv6-address-group|domain-group
+	Name                  *string  `json:"name"`             // .{1,64}
+	Source                *string  `json:"source,omitempty"` // static|dynamic
+	UpdateIntervalSeconds *string  `json:"update_interval_seconds,omitempty"`
+	Url                   *string  `json:"url,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src FirewallGroup) MarshalJSON() ([]byte, error) {
+	type Alias FirewallGroup
+	src.Description = nonZero(src.Description)
+	src.GroupType = orZero(src.GroupType)
+	src.Name = orZero(src.Name)
+	src.Source = nonZero(src.Source)
+	src.UpdateIntervalSeconds = nonZero(src.UpdateIntervalSeconds)
+	src.Url = nonZero(src.Url)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *FirewallGroup) UnmarshalJSON(b []byte) error {

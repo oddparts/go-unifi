@@ -21,7 +21,7 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 	internal, external := zones["internal"], zones["external"]
 
 	domains, err := api.CreateFirewallGroup(ctx, c.Site, &FirewallGroup{
-		Name: "probe-match-domains", GroupType: "domain-group", GroupMembers: []string{"example.com"},
+		Name: new("probe-match-domains"), GroupType: new("domain-group"), GroupMembers: []string{"example.com"},
 	})
 	if err != nil {
 		t.Fatalf("create the domain group: %v", err)
@@ -30,9 +30,11 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 	t.Cleanup(func() { api.DeleteFirewallGroup(context.WithoutCancel(ctx), c.Site, domains.ID) }) //nolint:errcheck
 
 	const mac = "00:11:22:33:44:66"
-	anySource := func() *FirewallPolicySource { return &FirewallPolicySource{ZoneID: internal, MatchingTarget: "ANY"} }
+	anySource := func() *FirewallPolicySource {
+		return &FirewallPolicySource{ZoneID: new(internal), MatchingTarget: new("ANY")}
+	}
 	anyDestination := func() *FirewallPolicyDestination {
-		return &FirewallPolicyDestination{ZoneID: external, MatchingTarget: "ANY"}
+		return &FirewallPolicyDestination{ZoneID: new(external), MatchingTarget: new("ANY")}
 	}
 	destination := func(set func(*FirewallPolicyDestination)) (*FirewallPolicySource, *FirewallPolicyDestination) {
 		d := anyDestination()
@@ -51,21 +53,21 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 	}{
 		{
 			"region", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
-				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.Regions = "REGION", []string{"US"} })
+				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.Regions = new("REGION"), []string{"US"} })
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.Regions, []string{"US"}) },
 		},
 		{
 			// 65538 is "BitTorrent Series" in the controller's list; it refuses an id it does not know.
 			"application", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
-				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.AppIDs = "APP", []int64{65538} })
+				return destination(func(d *FirewallPolicyDestination) { d.MatchingTarget, d.AppIDs = new("APP"), []int64{65538} })
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.AppIDs, []int64{65538}) },
 		},
 		{
 			"application-category", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
 				return destination(func(d *FirewallPolicyDestination) {
-					d.MatchingTarget, d.AppCategoryIDs = "APP_CATEGORY", []int64{4}
+					d.MatchingTarget, d.AppCategoryIDs = new("APP_CATEGORY"), []int64{4}
 				})
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.AppCategoryIDs, []int64{4}) },
@@ -73,7 +75,7 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 		{
 			"web-domains", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
 				return destination(func(d *FirewallPolicyDestination) {
-					d.MatchingTarget, d.MatchingTargetType, d.WebDomains = "WEB", "SPECIFIC", []string{"example.com"}
+					d.MatchingTarget, d.MatchingTargetType, d.WebDomains = new("WEB"), new("SPECIFIC"), []string{"example.com"}
 				})
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Destination.WebDomains, []string{"example.com"}) },
@@ -81,22 +83,22 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 		{
 			"web-group", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
 				return destination(func(d *FirewallPolicyDestination) {
-					d.MatchingTarget, d.MatchingTargetType, d.WebGroupID = "WEB", "OBJECT", domains.ID
+					d.MatchingTarget, d.MatchingTargetType, d.WebGroupID = new("WEB"), new("OBJECT"), new(domains.ID)
 				})
 			},
-			func(p *FirewallPolicy) bool { return p.Destination.WebGroupID == domains.ID },
+			func(p *FirewallPolicy) bool { return valueOf(p.Destination.WebGroupID) == domains.ID },
 		},
 		{
 			"mac", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
 				return source(func(s *FirewallPolicySource) {
-					s.MatchingTarget, s.MatchingTargetType, s.MACs = "MAC", "SPECIFIC", []string{mac}
+					s.MatchingTarget, s.MatchingTargetType, s.MACs = new("MAC"), new("SPECIFIC"), []string{mac}
 				})
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Source.MACs, []string{mac}) },
 		},
 		{
 			"client", func() (*FirewallPolicySource, *FirewallPolicyDestination) {
-				return source(func(s *FirewallPolicySource) { s.MatchingTarget, s.ClientMACs = "CLIENT", []string{mac} })
+				return source(func(s *FirewallPolicySource) { s.MatchingTarget, s.ClientMACs = new("CLIENT"), []string{mac} })
 			},
 			func(p *FirewallPolicy) bool { return slices.Equal(p.Source.ClientMACs, []string{mac}) },
 		},
@@ -104,8 +106,8 @@ func TestIntegrationFirewallPolicyMatches(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			src, dst := tc.sides()
 			created, err := api.CreateFirewallPolicy(ctx, c.Site, &FirewallPolicy{
-				Name: "probe-match-" + tc.name, Enabled: true, Action: "BLOCK", Protocol: "all", Version: "BOTH",
-				ConnectionStateType: "ALL", Schedule: &FirewallPolicySchedule{Mode: "ALWAYS"},
+				Name: new("probe-match-" + tc.name), Enabled: new(true), Action: new("BLOCK"), Protocol: new("all"), Version: new("BOTH"),
+				ConnectionStateType: new("ALL"), Schedule: &FirewallPolicySchedule{Mode: new("ALWAYS")},
 				Source: src, Destination: dst,
 			})
 			if err != nil {

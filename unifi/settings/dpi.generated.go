@@ -13,8 +13,17 @@ import (
 type Dpi struct {
 	BaseSetting
 
-	Enabled               bool `json:"enabled"`
-	FingerprintingEnabled bool `json:"fingerprintingEnabled"`
+	Enabled               *bool `json:"enabled"`
+	FingerprintingEnabled *bool `json:"fingerprintingEnabled"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Dpi) MarshalJSON() ([]byte, error) {
+	type Alias Dpi
+	src.Enabled = orZero(src.Enabled)
+	src.FingerprintingEnabled = orZero(src.FingerprintingEnabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Dpi) UnmarshalJSON(b []byte) error {

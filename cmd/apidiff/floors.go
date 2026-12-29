@@ -53,10 +53,10 @@ var floorDirs = []struct{ dir, prefix string }{
 // request wrappers no caller can reach, so a field moving there changes this
 // client's own plumbing rather than a contract a consumer writes against.
 //
-// So is a type with a hand-written MarshalJSON. Its encoder, not its tags,
-// decides what a write sends, and purposeFloor measures Network's by encoding
-// it. Counting its tags too reported Network.wan_vlan_networkconf_id as always
-// sent in v1.118.0 while the encoder sent it on no purpose at all.
+// So is Network. Its encoder, not its tags, decides what a write sends, and
+// purposeFloor measures that by encoding it. Counting its tags too reported
+// Network.wan_vlan_networkconf_id as always sent in v1.118.0 while the encoder
+// sent it on no purpose at all. Every other MarshalJSON follows the tags.
 //
 // The files are parsed rather than reflected over so the set stays complete on
 // its own. Reflection needs a list of types to walk, and that list would want
@@ -92,14 +92,13 @@ func declaredFloor(root string) ([]string, error) {
 			}
 			files = append(files, file)
 		}
-		encoded := ownMarshalers(files)
 		for _, file := range files {
 			ast.Inspect(file, func(n ast.Node) bool {
 				spec, ok := n.(*ast.TypeSpec)
 				if !ok {
 					return true
 				}
-				if !spec.Name.IsExported() || encoded[spec.Name.Name] {
+				if !spec.Name.IsExported() || spec.Name.Name == "Network" {
 					return true
 				}
 				structType, ok := spec.Type.(*ast.StructType)
@@ -122,35 +121,14 @@ func declaredFloor(root string) ([]string, error) {
 	return out, nil
 }
 
-// ownMarshalers returns the types in files that declare their own
-// MarshalJSON method.
-func ownMarshalers(files []*ast.File) map[string]bool {
-	out := map[string]bool{}
-	for _, file := range files {
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Recv == nil || len(fn.Recv.List) == 0 || fn.Name.Name != "MarshalJSON" {
-				continue
-			}
-			recv := fn.Recv.List[0].Type
-			if star, ok := recv.(*ast.StarExpr); ok {
-				recv = star.X
-			}
-			if ident, ok := recv.(*ast.Ident); ok {
-				out[ident.Name] = true
-			}
-		}
-	}
-	return out
-}
-
 // alwaysSerialized reports whether a struct field goes on the wire even when
 // the caller never set it, and returns its wire name.
 //
 // omitempty is the whole question. encoding/json emits a tagged field's zero
 // value for every type there is, so the type narrows nothing: a bool asserts
-// false and the controller stores it, and a slice, map or pointer asserts
-// null, which the controller may reject outright -- WLAN's
+// false and the controller stores it, as the generated encoders do for an unset
+// *bool, and a slice or map asserts null, which the controller may reject
+// outright -- WLAN's
 // schedule_with_duration did exactly that, and it made every WLAN
 // read-modify-write fail until it was given omitempty.
 func alwaysSerialized(field *ast.Field) (string, bool) {
@@ -202,7 +180,8 @@ func structTag(tag, key string) string {
 // struct declares. That gap let a real change through: remote_vpn_subnets lost
 // its omitempty in the site-to-site encoder, putting the key on every
 // site-to-site write, and a tag-only view reported no wire change at all.
-// Encoding a zero Network and looking is the only honest way to ask.
+// Encoding an empty Network and looking is the only honest way to ask. It is
+// decoded, because Purpose is a pointer in some releases and not in others.
 const purposeFloorProgram = `package main
 
 import (
@@ -214,7 +193,11 @@ import (
 
 func main() {
 	for _, purpose := range unifi.NetworkPurposes {
-		raw, err := json.Marshal(&unifi.Network{Purpose: purpose})
+		var n unifi.Network
+		if err := json.Unmarshal([]byte(` + "`{\"purpose\":\"`+purpose+`\"}`" + `), &n); err != nil {
+			panic(err)
+		}
+		raw, err := json.Marshal(&n)
 		if err != nil {
 			panic(err)
 		}

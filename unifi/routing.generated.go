@@ -21,16 +21,34 @@ type Routing struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Enabled              bool   `json:"enabled"`
-	GatewayDevice        string `json:"gateway_device,omitempty"`        // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
-	GatewayType          string `json:"gateway_type,omitempty"`          // default|switch
-	Name                 string `json:"name,omitempty"`                  // .{1,128}
-	StaticRouteDistance  *int64 `json:"static-route_distance,omitempty"` // ^[1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]$|^$
-	StaticRouteInterface string `json:"static-route_interface"`          // WAN[1-9]?|[\d\w-]+|^$
-	StaticRouteNetwork   string `json:"static-route_network"`            // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([1-9]|[1-2][0-9]|3[0-2])$|^([a-fA-F0-9:]+\/(([1-9]|[1-8][0-9]|9[0-9]|1[01][0-9]|12[0-8])))$
-	StaticRouteNexthop   string `json:"static-route_nexthop"`            // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^([a-fA-F0-9:]+)$|^$
-	StaticRouteType      string `json:"static-route_type"`               // nexthop-route|interface-route|blackhole
-	Type                 string `json:"type"`                            // static-route
+	Enabled              *bool   `json:"enabled"`
+	GatewayDevice        *string `json:"gateway_device,omitempty"`        // ^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$
+	GatewayType          *string `json:"gateway_type,omitempty"`          // default|switch
+	Name                 *string `json:"name,omitempty"`                  // .{1,128}
+	StaticRouteDistance  *int64  `json:"static-route_distance,omitempty"` // ^[1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5]$|^$
+	StaticRouteInterface *string `json:"static-route_interface"`          // WAN[1-9]?|[\d\w-]+|^$
+	StaticRouteNetwork   *string `json:"static-route_network"`            // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([1-9]|[1-2][0-9]|3[0-2])$|^([a-fA-F0-9:]+\/(([1-9]|[1-8][0-9]|9[0-9]|1[01][0-9]|12[0-8])))$
+	StaticRouteNexthop   *string `json:"static-route_nexthop"`            // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([1-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$|^([a-fA-F0-9:]+)$|^$
+	StaticRouteType      *string `json:"static-route_type"`               // nexthop-route|interface-route|blackhole
+	Type                 *string `json:"type"`                            // static-route
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src Routing) MarshalJSON() ([]byte, error) {
+	type Alias Routing
+	src.Enabled = orZero(src.Enabled)
+	src.GatewayDevice = nonZero(src.GatewayDevice)
+	src.GatewayType = nonZero(src.GatewayType)
+	src.Name = nonZero(src.Name)
+	src.StaticRouteInterface = orZero(src.StaticRouteInterface)
+	src.StaticRouteNetwork = orZero(src.StaticRouteNetwork)
+	src.StaticRouteNexthop = orZero(src.StaticRouteNexthop)
+	src.StaticRouteType = orZero(src.StaticRouteType)
+	src.Type = orZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Routing) UnmarshalJSON(b []byte) error {
@@ -51,8 +69,7 @@ func (dst *Routing) UnmarshalJSON(b []byte) error {
 		if val, err := aux.StaticRouteDistance.Int64(); err == nil {
 			dst.StaticRouteDistance = &val
 		} else if string(*aux.StaticRouteDistance) == "" {
-			var zero int64
-			dst.StaticRouteDistance = &zero
+			dst.StaticRouteDistance = new(int64)
 		}
 	}
 

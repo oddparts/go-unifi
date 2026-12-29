@@ -24,10 +24,10 @@ func TestIntegrationFirewallPolicyReorder(t *testing.T) {
 	create := func(name string) *FirewallPolicy {
 		t.Helper()
 		p, err := api.CreateFirewallPolicy(ctx, c.Site, &FirewallPolicy{
-			Name: name, Enabled: true, Action: "BLOCK", Protocol: "all", Version: "BOTH",
-			ConnectionStateType: "ALL", Schedule: &FirewallPolicySchedule{Mode: "ALWAYS"},
-			Source:      &FirewallPolicySource{ZoneID: src, MatchingTarget: "ANY"},
-			Destination: &FirewallPolicyDestination{ZoneID: dst, MatchingTarget: "ANY"},
+			Name: new(name), Enabled: new(true), Action: new("BLOCK"), Protocol: new("all"), Version: new("BOTH"),
+			ConnectionStateType: new("ALL"), Schedule: &FirewallPolicySchedule{Mode: new("ALWAYS")},
+			Source:      &FirewallPolicySource{ZoneID: new(src), MatchingTarget: new("ANY")},
+			Destination: &FirewallPolicyDestination{ZoneID: new(dst), MatchingTarget: new("ANY")},
 		})
 		if err != nil {
 			t.Fatalf("create %s: %v", name, err)

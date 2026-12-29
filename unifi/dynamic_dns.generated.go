@@ -19,14 +19,30 @@ type DynamicDNS struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	CustomService string   `json:"custom_service,omitempty"` // ^[^"' ]+$
-	HostName      string   `json:"host_name,omitempty"`      // ^[^"' ]+$
-	Interface     string   `json:"interface,omitempty"`      // wan[2-9]?
-	Login         string   `json:"login,omitempty"`          // ^[^"' ]+$
+	CustomService *string  `json:"custom_service,omitempty"` // ^[^"' ]+$
+	HostName      *string  `json:"host_name,omitempty"`      // ^[^"' ]+$
+	Interface     *string  `json:"interface,omitempty"`      // wan[2-9]?
+	Login         *string  `json:"login,omitempty"`          // ^[^"' ]+$
 	Options       []string `json:"options,omitempty"`        // ^[^"' ]+$
-	Password      string   `json:"x_password,omitempty"`     // ^[^"' ]+$
-	Server        string   `json:"server"`                   // ^[^"' ]+$|^$
-	Service       string   `json:"service,omitempty"`        // afraid|changeip|cloudflare|cloudxns|ddnss|dhis|dnsexit|dnsomatic|dnspark|dnspod|dslreports|dtdns|duckdns|duiadns|dyn|dyndns|dynv6|easydns|freemyip|googledomains|loopia|namecheap|noip|nsupdate|ovh|sitelutions|spdyn|strato|tunnelbroker|zoneedit|cloudflare|custom
+	Password      *string  `json:"x_password,omitempty"`     // ^[^"' ]+$
+	Server        *string  `json:"server"`                   // ^[^"' ]+$|^$
+	Service       *string  `json:"service,omitempty"`        // afraid|changeip|cloudflare|cloudxns|ddnss|dhis|dnsexit|dnsomatic|dnspark|dnspod|dslreports|dtdns|duckdns|duiadns|dyn|dyndns|dynv6|easydns|freemyip|googledomains|loopia|namecheap|noip|nsupdate|ovh|sitelutions|spdyn|strato|tunnelbroker|zoneedit|cloudflare|custom
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DynamicDNS) MarshalJSON() ([]byte, error) {
+	type Alias DynamicDNS
+	src.CustomService = nonZero(src.CustomService)
+	src.HostName = nonZero(src.HostName)
+	src.Interface = nonZero(src.Interface)
+	src.Login = nonZero(src.Login)
+	src.Password = nonZero(src.Password)
+	src.Server = orZero(src.Server)
+	src.Service = nonZero(src.Service)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DynamicDNS) UnmarshalJSON(b []byte) error {

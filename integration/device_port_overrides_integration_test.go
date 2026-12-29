@@ -66,7 +66,7 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 		data, _ := m["data"].([]any)
 		for _, e := range data {
 			d, _ := e.(map[string]any)
-			if got, _ := d["mac"].(string); got != device.MAC {
+			if got, _ := d["mac"].(string); got != valueOf(device.MAC) {
 				continue
 			}
 			raw, _ := json.Marshal(d["port_overrides"])
@@ -78,7 +78,7 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 			}
 			return out
 		}
-		t.Fatalf("device %s vanished", device.MAC)
+		t.Fatalf("device %s vanished", valueOf(device.MAC))
 		return nil
 	}
 
@@ -100,7 +100,7 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 
 	// Change one member of port 1 and say nothing about port 2.
 	if _, err := client.UpdateDevicePortOverrides(ctx, c.Site, device,
-		[]DevicePortOverrides{{PortIDX: ptrInt64(1), PoeMode: "off"}}, "poe_mode"); err != nil {
+		[]DevicePortOverrides{{PortIDX: ptrInt64(1), PoeMode: new("off")}}, "poe_mode"); err != nil {
 		t.Fatalf("UpdateDevicePortOverrides: %v", err)
 	}
 
@@ -128,7 +128,7 @@ func TestIntegrationUpdateDevicePortOverrides(t *testing.T) {
 
 	// A port with no stored entry is created rather than refused.
 	if _, err := client.UpdateDevicePortOverrides(ctx, c.Site, device,
-		[]DevicePortOverrides{{PortIDX: ptrInt64(5), PoeMode: "off"}}, "poe_mode"); err != nil {
+		[]DevicePortOverrides{{PortIDX: ptrInt64(5), PoeMode: new("off")}}, "poe_mode"); err != nil {
 		t.Fatalf("adding an override for a port that had none: %v", err)
 	}
 	added := stored()

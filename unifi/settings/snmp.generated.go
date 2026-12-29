@@ -13,11 +13,23 @@ import (
 type Snmp struct {
 	BaseSetting
 
-	Community string `json:"community,omitempty"` // .{1,256}
-	Enabled   bool   `json:"enabled"`
-	EnabledV3 bool   `json:"enabledV3"`
-	Password  string `json:"x_password,omitempty"` // [^'"]{8,32}
-	Username  string `json:"username,omitempty"`   // [a-zA-Z0-9_-]{1,30}
+	Community *string `json:"community,omitempty"` // .{1,256}
+	Enabled   *bool   `json:"enabled"`
+	EnabledV3 *bool   `json:"enabledV3"`
+	Password  *string `json:"x_password,omitempty"` // [^'"]{8,32}
+	Username  *string `json:"username,omitempty"`   // [a-zA-Z0-9_-]{1,30}
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Snmp) MarshalJSON() ([]byte, error) {
+	type Alias Snmp
+	src.Community = nonZero(src.Community)
+	src.Enabled = orZero(src.Enabled)
+	src.EnabledV3 = orZero(src.EnabledV3)
+	src.Password = nonZero(src.Password)
+	src.Username = nonZero(src.Username)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Snmp) UnmarshalJSON(b []byte) error {

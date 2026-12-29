@@ -828,8 +828,8 @@ func TestIntegrationSiteWriteContract(t *testing.T) {
 	for _, site := range sites {
 		if site.ID == newSiteID {
 			found = true
-			if site.Description != "probe-renamed" {
-				t.Errorf("update-site did not land: desc=%q", site.Description)
+			if valueOf(site.Description) != "probe-renamed" {
+				t.Errorf("update-site did not land: desc=%q", valueOf(site.Description))
 			}
 		}
 	}
@@ -900,7 +900,7 @@ func siteDescByID(ctx context.Context, t *testing.T, c *livetest.Controller, id 
 	}
 	for _, site := range sites {
 		if site.ID == id {
-			return site.Description
+			return valueOf(site.Description)
 		}
 	}
 	t.Fatalf("site id %s not found in ListSites", id)

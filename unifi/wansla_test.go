@@ -13,14 +13,14 @@ func TestWANSLA(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 	ctx := t.Context()
 
-	if _, err := c.CreateWANSLA(ctx, "default", &WANSLA{Name: "new"}); err != nil {
+	if _, err := c.CreateWANSLA(ctx, "default", &WANSLA{Name: new("new")}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	got, err := c.GetWANSLA(ctx, "default", "s1")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if got.Name != "voice" || *got.Monitors[0].MonitorID != 1 {
+	if *got.Name != "voice" || *got.Monitors[0].MonitorID != 1 {
 		t.Errorf("read %+v", got)
 	}
 	patch := &WANSLAPatch{Name: Set("video")}

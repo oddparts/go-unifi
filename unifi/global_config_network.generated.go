@@ -17,15 +17,27 @@ type GlobalConfigNetwork struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	DefaultSecurityPosture             string                                   `json:"default_security_posture,omitempty"`
+	DefaultSecurityPosture             *string                                  `json:"default_security_posture,omitempty"`
 	FloodUnknownMulticastForNetworkIDs []string                                 `json:"flood_unknown_multicast_for_network_ids,omitempty"`
 	IGMPFastleaveForNetworkIDs         []string                                 `json:"igmp_fastleave_for_network_ids,omitempty"`
 	IGMPQuerierSwitches                []GlobalConfigNetworkIGMPQuerierSwitches `json:"igmp_querier_switches,omitempty"`
-	IGMPSnoopingFor                    string                                   `json:"igmp_snooping_for,omitempty"`
+	IGMPSnoopingFor                    *string                                  `json:"igmp_snooping_for,omitempty"`
 	IGMPSnoopingForNetworkIDs          []string                                 `json:"igmp_snooping_for_network_ids,omitempty"`
 	IPV6PDInterfaces                   []GlobalConfigNetworkIPV6PDInterfaces    `json:"ipv6_pd_interfaces,omitempty"`
-	MdnsEnabledFor                     string                                   `json:"mdns_enabled_for,omitempty"` // all|none|some
+	MdnsEnabledFor                     *string                                  `json:"mdns_enabled_for,omitempty"` // all|none|some
 	MdnsEnabledForNetworkIDs           []string                                 `json:"mdns_enabled_for_network_ids,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src GlobalConfigNetwork) MarshalJSON() ([]byte, error) {
+	type Alias GlobalConfigNetwork
+	src.DefaultSecurityPosture = nonZero(src.DefaultSecurityPosture)
+	src.IGMPSnoopingFor = nonZero(src.IGMPSnoopingFor)
+	src.MdnsEnabledFor = nonZero(src.MdnsEnabledFor)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *GlobalConfigNetwork) UnmarshalJSON(b []byte) error {
@@ -45,9 +57,21 @@ func (dst *GlobalConfigNetwork) UnmarshalJSON(b []byte) error {
 }
 
 type GlobalConfigNetworkIGMPQuerierSwitches struct {
-	MAC            string `json:"mac,omitempty"`
-	NetworkID      string `json:"network_id,omitempty"`
-	QuerierAddress string `json:"querier_address,omitempty"`
+	MAC            *string `json:"mac,omitempty"`
+	NetworkID      *string `json:"network_id,omitempty"`
+	QuerierAddress *string `json:"querier_address,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src GlobalConfigNetworkIGMPQuerierSwitches) MarshalJSON() ([]byte, error) {
+	type Alias GlobalConfigNetworkIGMPQuerierSwitches
+	src.MAC = nonZero(src.MAC)
+	src.NetworkID = nonZero(src.NetworkID)
+	src.QuerierAddress = nonZero(src.QuerierAddress)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *GlobalConfigNetworkIGMPQuerierSwitches) UnmarshalJSON(b []byte) error {
@@ -67,8 +91,19 @@ func (dst *GlobalConfigNetworkIGMPQuerierSwitches) UnmarshalJSON(b []byte) error
 }
 
 type GlobalConfigNetworkIPV6PDInterfaces struct {
-	WANID           string `json:"wan_id,omitempty"`
-	WANNetworkGroup string `json:"wan_networkgroup,omitempty"`
+	WANID           *string `json:"wan_id,omitempty"`
+	WANNetworkGroup *string `json:"wan_networkgroup,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src GlobalConfigNetworkIPV6PDInterfaces) MarshalJSON() ([]byte, error) {
+	type Alias GlobalConfigNetworkIPV6PDInterfaces
+	src.WANID = nonZero(src.WANID)
+	src.WANNetworkGroup = nonZero(src.WANNetworkGroup)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *GlobalConfigNetworkIPV6PDInterfaces) UnmarshalJSON(b []byte) error {

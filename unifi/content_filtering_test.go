@@ -135,7 +135,7 @@ func TestGetContentFiltering_ReadsViaList(t *testing.T) {
 	if got.ID != "cccc0000000000000000c002" {
 		t.Fatalf("id = %q, want cccc...c002 (regressed to respBody[0]?)", got.ID)
 	}
-	if got.Name != "kids devices" || !got.Enabled {
+	if *got.Name != "kids devices" || !*got.Enabled {
 		t.Errorf("policy = %+v", got)
 	}
 	if len(got.Categories) != 2 || got.Categories[0] != "FAMILY" {
@@ -150,7 +150,7 @@ func TestGetContentFiltering_ReadsViaList(t *testing.T) {
 	if len(got.SafeSearch) != 3 || got.SafeSearch[2] != "BING" {
 		t.Errorf("safe_search = %v", got.SafeSearch)
 	}
-	if got.Schedule == nil || got.Schedule.Mode != "ALWAYS" {
+	if got.Schedule == nil || *got.Schedule.Mode != "ALWAYS" {
 		t.Errorf("schedule = %+v", got.Schedule)
 	}
 }
@@ -184,15 +184,15 @@ func TestCreateContentFiltering_PostsFullArrays(t *testing.T) {
 	c := newBasicAuthTestClient(t, srv)
 
 	created, err := c.CreateContentFiltering(context.Background(), site, &ContentFiltering{
-		Name:       "kids devices",
-		Enabled:    true,
+		Name:       new("kids devices"),
+		Enabled:    new(true),
 		Categories: []string{"FAMILY"},
 		ClientMACs: []string{"aa:bb:cc:00:00:01"},
 		NetworkIDs: []string{},
 		AllowList:  []string{},
 		BlockList:  []string{},
 		SafeSearch: []string{"GOOGLE"},
-		Schedule:   &ContentFilteringSchedule{Mode: "ALWAYS"},
+		Schedule:   &ContentFilteringSchedule{Mode: new("ALWAYS")},
 	})
 	if err != nil {
 		t.Fatalf("CreateContentFiltering: %v", err)
@@ -200,7 +200,7 @@ func TestCreateContentFiltering_PostsFullArrays(t *testing.T) {
 	if created.ID != "cccc0000000000000000c001" {
 		t.Errorf("created id = %q", created.ID)
 	}
-	if posted.Name != "kids devices" || len(posted.Categories) != 1 {
+	if *posted.Name != "kids devices" || len(posted.Categories) != 1 {
 		t.Errorf("posted = %+v", posted)
 	}
 	// Empty slices must have been present in the body (not dropped by
@@ -208,7 +208,7 @@ func TestCreateContentFiltering_PostsFullArrays(t *testing.T) {
 	if posted.NetworkIDs == nil || posted.AllowList == nil || posted.BlockList == nil {
 		t.Errorf("empty arrays were omitted from the create body: %+v", posted)
 	}
-	if posted.Schedule == nil || posted.Schedule.Mode != "ALWAYS" {
+	if posted.Schedule == nil || *posted.Schedule.Mode != "ALWAYS" {
 		t.Errorf("schedule = %+v", posted.Schedule)
 	}
 }
@@ -242,10 +242,10 @@ func TestListContentFiltering_ReturnsAll(t *testing.T) {
 	if got[0].ID != "cccc0000000000000000c001" || got[1].ID != "cccc0000000000000000c002" {
 		t.Errorf("ids = [%q, %q], want [cccc...c001, cccc...c002]", got[0].ID, got[1].ID)
 	}
-	if got[0].Name != "guest" || got[0].Enabled {
+	if *got[0].Name != "guest" || *got[0].Enabled {
 		t.Errorf("policy[0] = %+v", got[0])
 	}
-	if got[1].Name != "kids devices" || !got[1].Enabled {
+	if *got[1].Name != "kids devices" || !*got[1].Enabled {
 		t.Errorf("policy[1] = %+v", got[1])
 	}
 	if len(got[1].Categories) != 2 || got[1].Categories[0] != "FAMILY" {
@@ -269,15 +269,15 @@ func TestUpdateContentFiltering_RoundTrip(t *testing.T) {
 
 	in := &ContentFiltering{
 		ID:         "cccc0000000000000000c001",
-		Name:       "kids devices updated",
-		Enabled:    false,
+		Name:       new("kids devices updated"),
+		Enabled:    new(false),
 		Categories: []string{"FAMILY"},
 		ClientMACs: []string{"aa:bb:cc:00:00:01"},
 		NetworkIDs: []string{},
 		AllowList:  []string{},
 		BlockList:  []string{"example.test"},
 		SafeSearch: []string{"GOOGLE"},
-		Schedule:   &ContentFilteringSchedule{Mode: "ALWAYS"},
+		Schedule:   &ContentFilteringSchedule{Mode: new("ALWAYS")},
 	}
 	got, err := c.UpdateContentFiltering(context.Background(), site, in)
 	if err != nil {
@@ -286,13 +286,13 @@ func TestUpdateContentFiltering_RoundTrip(t *testing.T) {
 	if got.ID != "cccc0000000000000000c001" {
 		t.Errorf("id = %q, want cccc...c001 (wrong path hit?)", got.ID)
 	}
-	if got.Name != "kids devices updated" || got.Enabled {
+	if *got.Name != "kids devices updated" || *got.Enabled {
 		t.Errorf("updated policy = %+v, want echo of input", got)
 	}
 	if len(got.BlockList) != 1 || got.BlockList[0] != "example.test" {
 		t.Errorf("updated block_list = %v", got.BlockList)
 	}
-	if got.Schedule == nil || got.Schedule.Mode != "ALWAYS" {
+	if got.Schedule == nil || *got.Schedule.Mode != "ALWAYS" {
 		t.Errorf("updated schedule = %+v", got.Schedule)
 	}
 }

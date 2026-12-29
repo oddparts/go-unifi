@@ -19,7 +19,17 @@ type WLANGroup struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Name string `json:"name,omitempty"` // .{1,128}
+	Name *string `json:"name,omitempty"` // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src WLANGroup) MarshalJSON() ([]byte, error) {
+	type Alias WLANGroup
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *WLANGroup) UnmarshalJSON(b []byte) error {

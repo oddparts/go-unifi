@@ -1,6 +1,10 @@
 package settings
 
-import "oddparts.dev/go-unifi/unifi/types"
+import (
+	"encoding/json"
+
+	"oddparts.dev/go-unifi/unifi/types"
+)
 
 // ProviderCapabilities is the site-level ISP capability setting (key
 // "provider_capabilities"): the advertised download/upload capacity of the
@@ -12,13 +16,20 @@ import "oddparts.dev/go-unifi/unifi/types"
 // /api/s/<site>/{get,set}/setting/provider_capabilities.
 //
 // The controller returns download/upload as JSON numbers (kbps; observed
-// 1000000 on a 1 Gbps WAN), so plain int64 fields with the default JSON
-// (un)marshalling are sufficient — no custom UnmarshalJSON is needed.
+// 1000000 on a 1 Gbps WAN), so the default JSON unmarshalling is sufficient.
 type ProviderCapabilities struct {
 	BaseSetting
 
-	Download int64 `json:"download,omitempty"`
-	Upload   int64 `json:"upload,omitempty"`
+	Download *int64 `json:"download,omitempty"`
+	Upload   *int64 `json:"upload,omitempty"`
+}
+
+// MarshalJSON leaves an explicit zero out, as the generated settings do.
+func (src ProviderCapabilities) MarshalJSON() ([]byte, error) {
+	type Alias ProviderCapabilities
+	src.Download = nonZero(src.Download)
+	src.Upload = nonZero(src.Upload)
+	return json.Marshal((*Alias)(&src))
 }
 
 // ProviderCapabilitiesPatch is a partial write of ProviderCapabilities: unset fields are not sent.

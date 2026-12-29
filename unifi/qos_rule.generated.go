@@ -23,20 +23,38 @@ type QOSRule struct {
 
 	CloudTemplate     *QOSRuleCloudTemplate `json:"cloud_template,omitempty"`
 	Destination       *QOSRuleDestination   `json:"destination,omitempty"`
-	DownloadBurst     string                `json:"download_burst,omitempty"`
+	DownloadBurst     *string               `json:"download_burst,omitempty"`
 	DownloadLimitKbps *int64                `json:"download_limit_kbps,omitempty"`
-	Enabled           bool                  `json:"enabled"`
+	Enabled           *bool                 `json:"enabled"`
 	Index             *int64                `json:"index,omitempty"`
-	Name              string                `json:"name,omitempty"`
-	Objective         string                `json:"objective,omitempty"`
-	OriginID          string                `json:"origin_id,omitempty"`
-	OriginType        string                `json:"origin_type,omitempty"`
-	Predefined        bool                  `json:"predefined"`
+	Name              *string               `json:"name,omitempty"`
+	Objective         *string               `json:"objective,omitempty"`
+	OriginID          *string               `json:"origin_id,omitempty"`
+	OriginType        *string               `json:"origin_type,omitempty"`
+	Predefined        *bool                 `json:"predefined"`
 	Schedule          *QOSRuleSchedule      `json:"schedule,omitempty"`
 	Source            *QOSRuleSource        `json:"source,omitempty"`
-	UploadBurst       string                `json:"upload_burst,omitempty"`
+	UploadBurst       *string               `json:"upload_burst,omitempty"`
 	UploadLimitKbps   *int64                `json:"upload_limit_kbps,omitempty"`
-	WANOrVPNNetwork   string                `json:"wan_or_vpn_network,omitempty"`
+	WANOrVPNNetwork   *string               `json:"wan_or_vpn_network,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src QOSRule) MarshalJSON() ([]byte, error) {
+	type Alias QOSRule
+	src.DownloadBurst = nonZero(src.DownloadBurst)
+	src.Enabled = orZero(src.Enabled)
+	src.Name = nonZero(src.Name)
+	src.Objective = nonZero(src.Objective)
+	src.OriginID = nonZero(src.OriginID)
+	src.OriginType = nonZero(src.OriginType)
+	src.Predefined = orZero(src.Predefined)
+	src.UploadBurst = nonZero(src.UploadBurst)
+	src.WANOrVPNNetwork = nonZero(src.WANOrVPNNetwork)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *QOSRule) UnmarshalJSON(b []byte) error {
@@ -59,24 +77,21 @@ func (dst *QOSRule) UnmarshalJSON(b []byte) error {
 		if val, err := aux.DownloadLimitKbps.Int64(); err == nil {
 			dst.DownloadLimitKbps = &val
 		} else if string(*aux.DownloadLimitKbps) == "" {
-			var zero int64
-			dst.DownloadLimitKbps = &zero
+			dst.DownloadLimitKbps = new(int64)
 		}
 	}
 	if aux.Index != nil {
 		if val, err := aux.Index.Int64(); err == nil {
 			dst.Index = &val
 		} else if string(*aux.Index) == "" {
-			var zero int64
-			dst.Index = &zero
+			dst.Index = new(int64)
 		}
 	}
 	if aux.UploadLimitKbps != nil {
 		if val, err := aux.UploadLimitKbps.Int64(); err == nil {
 			dst.UploadLimitKbps = &val
 		} else if string(*aux.UploadLimitKbps) == "" {
-			var zero int64
-			dst.UploadLimitKbps = &zero
+			dst.UploadLimitKbps = new(int64)
 		}
 	}
 
@@ -84,14 +99,30 @@ func (dst *QOSRule) UnmarshalJSON(b []byte) error {
 }
 
 type QOSRuleCloudTemplate struct {
-	AllowOverrides  bool   `json:"allow_overrides"`
-	ConfigID        string `json:"config_id,omitempty"`
-	Detached        bool   `json:"detached"`
-	OrchestrationID string `json:"orchestration_id,omitempty"`
-	Order           *int64 `json:"order,omitempty"`
-	OrganizationID  string `json:"organization_id,omitempty"`
-	RevisionID      string `json:"revision_id,omitempty"`
-	TemplateID      string `json:"template_id,omitempty"`
+	AllowOverrides  *bool   `json:"allow_overrides"`
+	ConfigID        *string `json:"config_id,omitempty"`
+	Detached        *bool   `json:"detached"`
+	OrchestrationID *string `json:"orchestration_id,omitempty"`
+	Order           *int64  `json:"order,omitempty"`
+	OrganizationID  *string `json:"organization_id,omitempty"`
+	RevisionID      *string `json:"revision_id,omitempty"`
+	TemplateID      *string `json:"template_id,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src QOSRuleCloudTemplate) MarshalJSON() ([]byte, error) {
+	type Alias QOSRuleCloudTemplate
+	src.AllowOverrides = orZero(src.AllowOverrides)
+	src.ConfigID = nonZero(src.ConfigID)
+	src.Detached = orZero(src.Detached)
+	src.OrchestrationID = nonZero(src.OrchestrationID)
+	src.OrganizationID = nonZero(src.OrganizationID)
+	src.RevisionID = nonZero(src.RevisionID)
+	src.TemplateID = nonZero(src.TemplateID)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *QOSRuleCloudTemplate) UnmarshalJSON(b []byte) error {
@@ -112,8 +143,7 @@ func (dst *QOSRuleCloudTemplate) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Order.Int64(); err == nil {
 			dst.Order = &val
 		} else if string(*aux.Order) == "" {
-			var zero int64
-			dst.Order = &zero
+			dst.Order = new(int64)
 		}
 	}
 
@@ -123,18 +153,36 @@ func (dst *QOSRuleCloudTemplate) UnmarshalJSON(b []byte) error {
 type QOSRuleDestination struct {
 	AppCategoryIDs     []int64  `json:"app_category_ids,omitempty"`
 	AppIDs             []int64  `json:"app_ids,omitempty"`
-	IPGroupID          string   `json:"ip_group_id,omitempty"`
+	IPGroupID          *string  `json:"ip_group_id,omitempty"`
 	IPs                []string `json:"ips,omitempty"`
-	Iid                string   `json:"iid,omitempty"`
-	MatchingTarget     string   `json:"matching_target,omitempty"`
-	MatchingTargetType string   `json:"matching_target_type,omitempty"`
-	Port               string   `json:"port,omitempty"`
-	PortGroupID        string   `json:"port_group_id,omitempty"`
-	PortMatchingType   string   `json:"port_matching_type,omitempty"`
+	Iid                *string  `json:"iid,omitempty"`
+	MatchingTarget     *string  `json:"matching_target,omitempty"`
+	MatchingTargetType *string  `json:"matching_target_type,omitempty"`
+	Port               *string  `json:"port,omitempty"`
+	PortGroupID        *string  `json:"port_group_id,omitempty"`
+	PortMatchingType   *string  `json:"port_matching_type,omitempty"`
 	Regions            []string `json:"regions,omitempty"`
 	WebDomains         []string `json:"web_domains,omitempty"`
-	WebGroupID         string   `json:"web_group_id,omitempty"`
-	WebMatchingType    string   `json:"web_matching_type,omitempty"`
+	WebGroupID         *string  `json:"web_group_id,omitempty"`
+	WebMatchingType    *string  `json:"web_matching_type,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src QOSRuleDestination) MarshalJSON() ([]byte, error) {
+	type Alias QOSRuleDestination
+	src.IPGroupID = nonZero(src.IPGroupID)
+	src.Iid = nonZero(src.Iid)
+	src.MatchingTarget = nonZero(src.MatchingTarget)
+	src.MatchingTargetType = nonZero(src.MatchingTargetType)
+	src.Port = nonZero(src.Port)
+	src.PortGroupID = nonZero(src.PortGroupID)
+	src.PortMatchingType = nonZero(src.PortMatchingType)
+	src.WebGroupID = nonZero(src.WebGroupID)
+	src.WebMatchingType = nonZero(src.WebMatchingType)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *QOSRuleDestination) UnmarshalJSON(b []byte) error {
@@ -173,14 +221,30 @@ func (dst *QOSRuleDestination) UnmarshalJSON(b []byte) error {
 }
 
 type QOSRuleSchedule struct {
-	Date           string   `json:"date,omitempty"`
-	DateEnd        string   `json:"date_end,omitempty"`
-	DateStart      string   `json:"date_start,omitempty"`
-	Mode           string   `json:"mode,omitempty"`
+	Date           *string  `json:"date,omitempty"`
+	DateEnd        *string  `json:"date_end,omitempty"`
+	DateStart      *string  `json:"date_start,omitempty"`
+	Mode           *string  `json:"mode,omitempty"`
 	RepeatOnDays   []string `json:"repeat_on_days,omitempty"`
-	TimeAllDay     bool     `json:"time_all_day"`
-	TimeRangeEnd   string   `json:"time_range_end,omitempty"`
-	TimeRangeStart string   `json:"time_range_start,omitempty"`
+	TimeAllDay     *bool    `json:"time_all_day"`
+	TimeRangeEnd   *string  `json:"time_range_end,omitempty"`
+	TimeRangeStart *string  `json:"time_range_start,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src QOSRuleSchedule) MarshalJSON() ([]byte, error) {
+	type Alias QOSRuleSchedule
+	src.Date = nonZero(src.Date)
+	src.DateEnd = nonZero(src.DateEnd)
+	src.DateStart = nonZero(src.DateStart)
+	src.Mode = nonZero(src.Mode)
+	src.TimeAllDay = orZero(src.TimeAllDay)
+	src.TimeRangeEnd = nonZero(src.TimeRangeEnd)
+	src.TimeRangeStart = nonZero(src.TimeRangeStart)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *QOSRuleSchedule) UnmarshalJSON(b []byte) error {
@@ -201,8 +265,18 @@ func (dst *QOSRuleSchedule) UnmarshalJSON(b []byte) error {
 
 type QOSRuleSource struct {
 	ClientMACs     []string `json:"client_macs,omitempty"`
-	MatchingTarget string   `json:"matching_target,omitempty"`
+	MatchingTarget *string  `json:"matching_target,omitempty"`
 	NetworkIDs     []string `json:"network_ids,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src QOSRuleSource) MarshalJSON() ([]byte, error) {
+	type Alias QOSRuleSource
+	src.MatchingTarget = nonZero(src.MatchingTarget)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *QOSRuleSource) UnmarshalJSON(b []byte) error {

@@ -68,7 +68,7 @@ func TestIntegrationFirewallZoneUpdateAfterRead(t *testing.T) {
 
 	var zone *FirewallZone
 	for i := range zones {
-		if zones[i].Name == "update-probe-zone" {
+		if valueOf(zones[i].Name) == "update-probe-zone" {
 			zone = &zones[i]
 			break
 		}
@@ -80,14 +80,14 @@ func TestIntegrationFirewallZoneUpdateAfterRead(t *testing.T) {
 	// The read populated exactly the fields that used to poison the write.
 	// If the controller ever stops sending them this test still passes, but
 	// it stops proving anything, so say so rather than assert.
-	if zone.ExternalID == "" {
+	if valueOf(zone.ExternalID) == "" {
 		t.Log("note: controller did not report external_id, so this run does not exercise that half")
 	}
 	if zone.DefaultZone == nil {
 		t.Log("note: controller did not report default_zone, so this run does not exercise that half")
 	}
 
-	zone.Name = "update-probe-zone-renamed"
+	zone.Name = new("update-probe-zone-renamed")
 	payload, err := json.Marshal(zone)
 	if err != nil {
 		t.Fatalf("marshal zone: %v", err)
@@ -135,12 +135,12 @@ func TestIntegrationFirewallZoneUpdateAfterRead(t *testing.T) {
 		if z.ID != zone.ID {
 			continue
 		}
-		if z.Name == "update-probe-zone-renamed" {
+		if valueOf(z.Name) == "update-probe-zone-renamed" {
 			t.Logf("UPDATE APPLIED (HTTP %d) — the controller now completes zone updates; "+
 				"promote this to an assertion", status)
 		} else {
 			t.Logf("UPDATE NOT APPLIED (HTTP %d): name is still %q. The PUT body was DTO-exact (%s), "+
-				"so this is the controller's hotspot-zone gate, not the SDK.", status, z.Name, payload)
+				"so this is the controller's hotspot-zone gate, not the SDK.", status, valueOf(z.Name), payload)
 		}
 		return
 	}

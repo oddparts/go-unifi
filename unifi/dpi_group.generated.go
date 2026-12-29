@@ -20,8 +20,19 @@ type DpiGroup struct {
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
 	DPIappIDs []string `json:"dpiapp_ids,omitempty"` // [\d\w-]+
-	Enabled   bool     `json:"enabled"`
-	Name      string   `json:"name,omitempty"` // .{1,128}
+	Enabled   *bool    `json:"enabled"`
+	Name      *string  `json:"name,omitempty"` // .{1,128}
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src DpiGroup) MarshalJSON() ([]byte, error) {
+	type Alias DpiGroup
+	src.Enabled = orZero(src.Enabled)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DpiGroup) UnmarshalJSON(b []byte) error {

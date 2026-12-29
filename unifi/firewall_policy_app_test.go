@@ -46,8 +46,8 @@ func TestFirewallPolicyAppMatchingRoundTrip(t *testing.T) {
 	if p.Destination == nil {
 		t.Fatal("destination = nil")
 	}
-	if p.Destination.MatchingTarget != "APP" {
-		t.Errorf("matching_target = %q, want APP", p.Destination.MatchingTarget)
+	if *p.Destination.MatchingTarget != "APP" {
+		t.Errorf("matching_target = %q, want APP", *p.Destination.MatchingTarget)
 	}
 	if len(p.Destination.AppIDs) != 2 || p.Destination.AppIDs[0] != 589885 || p.Destination.AppIDs[1] != 1310919 {
 		t.Errorf("app_ids = %v", p.Destination.AppIDs)
@@ -80,7 +80,7 @@ func TestFirewallPolicyAppMatchingRoundTrip(t *testing.T) {
 
 	// …and absent app fields are omitted entirely (omitempty), so non-APP
 	// policies keep their existing wire shape.
-	b2, err := json.Marshal(FirewallPolicyDestination{ZoneID: "z", MatchingTarget: "ANY"})
+	b2, err := json.Marshal(FirewallPolicyDestination{ZoneID: new("z"), MatchingTarget: new("ANY")})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}

@@ -4,17 +4,19 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"oddparts.dev/go-unifi/unifi/settings"
 )
 
 func TestMaskedBody(t *testing.T) {
 	w := &WLAN{
 		ID:     "abc123",
 		SiteID: "default",
-		Name:   "example",
+		Name:   new("example"),
 		// One toggle the caller means, and one it does not. Both marshal as
 		// bools; only the named one may reach the wire.
-		Enabled:                   true,
-		RoamingAssistantNaEnabled: false,
+		Enabled:                   new(true),
+		RoamingAssistantNaEnabled: new(false),
 	}
 
 	body, err := maskedBody(w, []string{"enabled"})
@@ -46,7 +48,7 @@ func TestMaskedBody(t *testing.T) {
 }
 
 func TestMaskedBodyRejectsUnknownField(t *testing.T) {
-	_, err := maskedBody(&WLAN{ID: "abc123", Name: "example"}, []string{"enabled", "no_such_field"})
+	_, err := maskedBody(&WLAN{ID: "abc123", Name: new("example")}, []string{"enabled", "no_such_field"})
 	if err == nil {
 		t.Fatal("a misspelled field was accepted; it would have been silently omitted")
 	}
@@ -74,6 +76,8 @@ func TestMaskedBodyWritesSelectedZeroValues(t *testing.T) {
 	}{
 		{"bool false", &Device{ID: "abc123"}, "beep_enabled", "false"},
 		{"empty string", &Client{ID: "abc123"}, "note", `""`},
+		{"explicit false", &Device{ID: "abc123", BeepEnabled: new(false)}, "beep_enabled", "false"},
+		{"explicit 0", &settings.Usg{ICMPTimeout: new(int64(0))}, "icmp_timeout", "0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body, err := maskedBody(tc.value, []string{tc.wire})
@@ -107,7 +111,7 @@ func TestMaskedBodyRejectsFieldsTheEncoderDrops(t *testing.T) {
 	}
 
 	// Purpose-specific: the vlan-only encoder carries no WAN fields.
-	if _, err := maskedBody(&Network{ID: "n", Purpose: PurposeVLANOnly}, []string{"wan_dns1"}); err == nil {
+	if _, err := maskedBody(&Network{ID: "n", Purpose: new(PurposeVLANOnly)}, []string{"wan_dns1"}); err == nil {
 		t.Error("named a field the vlan-only encoder never emits and the mask accepted it")
 	}
 }
@@ -131,7 +135,7 @@ func TestMaskedBodyRejectsFieldsTheEncoderDrops(t *testing.T) {
 // exactly as informed as a full write against it, so it goes through
 // instead of demanding a purpose that does not exist for it to name.
 func TestMaskedBodyNeedsTheDiscriminator(t *testing.T) {
-	_, err := maskedBody(&Network{ID: "netid", Name: strPtr("example"), Purpose: "bogus-purpose"}, []string{"name"})
+	_, err := maskedBody(&Network{ID: "netid", Name: strPtr("example"), Purpose: new("bogus-purpose")}, []string{"name"})
 	if err == nil {
 		t.Fatal("a network with an unrecognized Purpose encoded anyway; the mask cannot know what that encoder would send")
 	}
@@ -140,7 +144,7 @@ func TestMaskedBodyNeedsTheDiscriminator(t *testing.T) {
 	}
 
 	// With the discriminator, the same masked write goes through.
-	body, err := maskedBody(&Network{ID: "netid", Name: strPtr("example"), Purpose: PurposeVLANOnly}, []string{"name"})
+	body, err := maskedBody(&Network{ID: "netid", Name: strPtr("example"), Purpose: new(PurposeVLANOnly)}, []string{"name"})
 	if err != nil {
 		t.Fatalf("purpose set and the mask still refused: %v", err)
 	}
@@ -165,7 +169,7 @@ func TestMaskedBodyNeedsTheDiscriminator(t *testing.T) {
 func TestMaskedBodyDoesNotInventDHCPRange(t *testing.T) {
 	n := &Network{
 		ID:       "netid",
-		Purpose:  PurposeCorporate,
+		Purpose:  new(PurposeCorporate),
 		Name:     strPtr("example"),
 		IPSubnet: strPtr("192.168.1.0/24"),
 	}

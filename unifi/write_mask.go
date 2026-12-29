@@ -67,7 +67,8 @@ func maskedBody(d any, fields []string) (json.RawMessage, error) {
 	// encoder emitted. A field with omitempty is absent from the encoding at
 	// its zero value, and rejecting it there would make the mask unable to
 	// express the thing masks are for: clearing a note, turning a beeper off.
-	// Selecting such a field sends its zero value explicitly.
+	// Selecting such a field sends its zero value explicitly, whether the
+	// caller set that zero or left the field nil.
 	declared := declaredWireFields(d)
 
 	var unknown []string
@@ -78,11 +79,11 @@ func maskedBody(d any, fields []string) (json.RawMessage, error) {
 			continue
 		}
 		field, declaredOK := declared[wire]
-		if !declaredOK || !encoderEmits(d, field, wire) {
+		if !declaredOK || !encoderEmits(d, field, wire) || refusesEmpty(d, field, wire) {
 			unknown = append(unknown, wire)
 			continue
 		}
-		zero, err := zeroJSONFor(d, wire, field)
+		zero, err := omittedJSON(d, field)
 		if err != nil {
 			return nil, fmt.Errorf("masked write cannot express a zero value for %q: %w", wire, err)
 		}
@@ -205,6 +206,14 @@ func encoderEmits(d any, field reflect.StructField, wire string) bool {
 	return ok
 }
 
+// refusesEmpty reports an optional Network string the encoder never sends
+// empty.
+func refusesEmpty(d any, field reflect.StructField, wire string) bool {
+	_, isNetwork := d.(*Network)
+	return isNetwork && field.Type == reflect.TypeFor[*string]() &&
+		networkFieldByWire()[wire].omitEmpty && !networkClearableSlots[wire]
+}
+
 // setNonZero gives v a value omitempty will not drop, reporting whether it
 // managed to.
 func setNonZero(v reflect.Value) bool {
@@ -226,6 +235,7 @@ func setNonZero(v reflect.Value) bool {
 		v.SetMapIndex(reflect.New(v.Type().Key()).Elem(), reflect.New(v.Type().Elem()).Elem())
 	case reflect.Pointer:
 		v.Set(reflect.New(v.Type().Elem()))
+		return setNonZero(v.Elem())
 	case reflect.Struct:
 		// A struct is never dropped by omitempty, so its zero value already
 		// tells us whether the encoder carries it.
@@ -235,40 +245,34 @@ func setNonZero(v reflect.Value) bool {
 	return true
 }
 
+// omittedJSON is what a named field sends when the encoder left it out: the
+// caller's own zero, or the field's zero value when it is unset.
+func omittedJSON(d any, field reflect.StructField) (json.RawMessage, error) {
+	v := reflect.Indirect(reflect.ValueOf(d)).FieldByIndex(field.Index)
+	if v.Kind() == reflect.Pointer && !v.IsNil() {
+		return json.Marshal(v.Interface())
+	}
+	return zeroJSONFor(field)
+}
+
 // zeroJSONFor renders a field's zero value as the controller would see it.
 //
 // A nil slice or map is rendered as an empty one rather than null, matching
 // what nil_as_empty does on the fields the controller rejects nulls for: a
 // caller selecting a list field means "no members", not "unset".
 //
-// A nil *string is null, with one measured exception. null is the zero
-// value of a pointer in Go and encoding/json's own choice for it, and that
-// is what a masked write sends for a *string the caller left nil -- but
-// 10.6.101 refuses null on every *string field probed (domain_name and each
-// of the eight DHCP slots in networkClearableSlots, plus networkgroup,
-// which is not a member) with api.err.InvalidValue, where "" is accepted
-// and, for the measured clearable slots, clears the field.
-//
-// Sending "" for every nil *string instead would not be a bigger version of
-// this fix: measured against networkgroup, it fails the same write with the
-// same code, just for its own pattern instead of the null it does not
-// permit either -- so the blanket change would not turn any additional
-// rejection into an acceptance, and nothing has measured what a *string
-// field on some type this package does not yet generate would do with an
-// unexpected "". Network is, today, the only generated type with a *string
-// field at all (checked against every generated struct in this package), so
-// this reduces to exactly the fields already known to clear on "" for the
-// unmasked write -- reusing networkClearableSlots rather than keeping a
-// second list that could drift from it.
-func zeroJSONFor(d any, wire string, field reflect.StructField) (json.RawMessage, error) {
+// A nil string, bool or float is "", false or 0, not null: 10.6.101 refuses
+// null on every *string field probed with api.err.InvalidValue. A nil *int64
+// is null.
+func zeroJSONFor(field reflect.StructField) (json.RawMessage, error) {
 	typ := field.Type
 	if typ.Kind() == reflect.Pointer {
-		if typ.Elem().Kind() == reflect.String {
-			if _, ok := d.(*Network); ok && networkClearableSlots[wire] {
-				return json.Marshal("")
-			}
+		switch typ.Elem().Kind() {
+		case reflect.String, reflect.Bool, reflect.Float64:
+			typ = typ.Elem()
+		default:
+			return json.RawMessage("null"), nil
 		}
-		return json.RawMessage("null"), nil
 	}
 
 	zero := reflect.New(typ).Elem()

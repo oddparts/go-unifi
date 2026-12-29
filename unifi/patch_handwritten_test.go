@@ -27,7 +27,7 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				return err
 			},
 			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateNetworkMembersGroupFields(ctx, "default", &NetworkMembersGroup{ID: "id1", Name: "x"}, "name")
+				_, err := c.UpdateNetworkMembersGroupFields(ctx, "default", &NetworkMembersGroup{ID: "id1", Name: new("x")}, "name")
 				return err
 			},
 			empty: func(ctx context.Context, c *ApiClient) error {
@@ -72,7 +72,7 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				return err
 			},
 			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateWireGuardPeerFields(ctx, "default", "net1", &WireGuardPeer{ID: "id1", Name: "x"}, "name")
+				_, err := c.UpdateWireGuardPeerFields(ctx, "default", "net1", &WireGuardPeer{ID: "id1", Name: new("x")}, "name")
 				return err
 			},
 			empty: func(ctx context.Context, c *ApiClient) error {
@@ -94,7 +94,7 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				return err
 			},
 			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateBGPConfigFields(ctx, "default", &BGPConfig{Description: "x"}, "description")
+				_, err := c.UpdateBGPConfigFields(ctx, "default", &BGPConfig{Description: new("x")}, "description")
 				return err
 			},
 			empty: func(ctx context.Context, c *ApiClient) error {
@@ -116,12 +116,12 @@ func TestPatchHandWrittenResources(t *testing.T) {
 				return err
 			},
 			fields: func(ctx context.Context, c *ApiClient) error {
-				_, err := c.UpdateGlobalConfigNetworkFields(ctx, "default", &GlobalConfigNetwork{MdnsEnabledFor: "none"}, "mdns_enabled_for")
+				_, err := c.UpdateGlobalConfigNetworkFields(ctx, "default", &GlobalConfigNetwork{MdnsEnabledFor: new("none")}, "mdns_enabled_for")
 				return err
 			},
 			empty: func(ctx context.Context, c *ApiClient) error {
 				got, err := c.PatchGlobalConfigNetwork(ctx, "default", &GlobalConfigNetworkPatch{})
-				if err == nil && got.MdnsEnabledFor != "all" {
+				if err == nil && *got.MdnsEnabledFor != "all" {
 					return errors.New("the empty patch did not return the stored object")
 				}
 				return err

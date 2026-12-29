@@ -13,8 +13,17 @@ import (
 type Teleport struct {
 	BaseSetting
 
-	Enabled    bool   `json:"enabled"`
-	SubnetCidr string `json:"subnet_cidr"` // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([8-9]|[1-2][0-9]|3[0-2])$|^$
+	Enabled    *bool   `json:"enabled"`
+	SubnetCidr *string `json:"subnet_cidr"` // ^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([8-9]|[1-2][0-9]|3[0-2])$|^$
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src Teleport) MarshalJSON() ([]byte, error) {
+	type Alias Teleport
+	src.Enabled = orZero(src.Enabled)
+	src.SubnetCidr = orZero(src.SubnetCidr)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *Teleport) UnmarshalJSON(b []byte) error {

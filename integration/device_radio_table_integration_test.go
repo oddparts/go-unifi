@@ -100,16 +100,16 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 
 		seen := map[string]bool{}
 		for i, radio := range device.RadioTable {
-			if radio.Name == "" {
+			if valueOf(radio.Name) == "" {
 				t.Errorf("%s radio %d carries no name (%+v); the write addresses radios by name",
 					e.Model, i, radio)
 			}
-			if seen[radio.Name] {
+			if seen[valueOf(radio.Name)] {
 				t.Errorf("%s reports two radios named %q; the name no longer identifies a radio "+
-					"on this model, and a write keyed on it would land on either", e.Model, radio.Name)
+					"on this model, and a write keyed on it would land on either", e.Model, valueOf(radio.Name))
 			}
-			seen[radio.Name] = true
-			t.Logf("%s radio %d: name=%q radio=%q", e.Model, i, radio.Name, radio.Radio)
+			seen[valueOf(radio.Name)] = true
+			t.Logf("%s radio %d: name=%q radio=%q", e.Model, i, valueOf(radio.Name), valueOf(radio.Radio))
 		}
 		if target == nil || len(device.RadioTable) > len(target.RadioTable) {
 			target = device
@@ -122,24 +122,24 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 	// Give two radios a value the AP never reports on its own, so what
 	// follows can tell a preserved setting from a re-reported one.
 	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: "wifi-na", Maxsta: ptrInt64(42)}}, "maxsta"); err != nil {
+		[]DeviceRadioTable{{Name: new("wifi-na"), Maxsta: ptrInt64(42)}}, "maxsta"); err != nil {
 		t.Fatalf("seed wifi-na: %v", err)
 	}
-	settled(target.MAC, "wifi-na", "maxsta", 42)
+	settled(valueOf(target.MAC), "wifi-na", "maxsta", 42)
 
 	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: "wifi-ng", Maxsta: ptrInt64(77)}}, "maxsta"); err != nil {
+		[]DeviceRadioTable{{Name: new("wifi-ng"), Maxsta: ptrInt64(77)}}, "maxsta"); err != nil {
 		t.Fatalf("seed wifi-ng: %v", err)
 	}
-	settled(target.MAC, "wifi-ng", "maxsta", 77)
+	settled(valueOf(target.MAC), "wifi-ng", "maxsta", 77)
 
 	// Change a different member of one radio, and say nothing about the rest.
 	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: "wifi-na", MinRssiEnabled: true, MinRssi: ptrInt64(-80)}},
+		[]DeviceRadioTable{{Name: new("wifi-na"), MinRssiEnabled: new(true), MinRssi: ptrInt64(-80)}},
 		"min_rssi_enabled", "min_rssi"); err != nil {
 		t.Fatalf("UpdateDeviceRadioTable: %v", err)
 	}
-	after := settled(target.MAC, "wifi-na", "min_rssi_enabled", true)
+	after := settled(valueOf(target.MAC), "wifi-na", "min_rssi_enabled", true)
 
 	if got := after["wifi-na"]["maxsta"]; !jsonEqual(got, 42) {
 		t.Errorf("wifi-na maxsta = %v, want 42.\n\n"+
@@ -162,7 +162,7 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 		[]DeviceRadioTablePatch{{Name: Set("wifi-na"), Maxsta: Set(int64(43))}}); err != nil {
 		t.Fatalf("PatchDeviceRadios: %v", err)
 	}
-	after = settled(target.MAC, "wifi-na", "maxsta", 43)
+	after = settled(valueOf(target.MAC), "wifi-na", "maxsta", 43)
 	if got := after["wifi-na"]["min_rssi_enabled"]; !jsonEqual(got, true) {
 		t.Errorf("wifi-na min_rssi_enabled = %v, want true; a member the patch left unset must survive", got)
 	}
@@ -173,7 +173,7 @@ func TestIntegrationUpdateDeviceRadioTable(t *testing.T) {
 	// A name no radio carries is the controller's own rejection, not a write
 	// that lands somewhere else.
 	if _, err := client.UpdateDeviceRadioTable(ctx, c.Site, target,
-		[]DeviceRadioTable{{Name: "wifi-nope", Maxsta: ptrInt64(11)}}, "maxsta"); err == nil {
+		[]DeviceRadioTable{{Name: new("wifi-nope"), Maxsta: ptrInt64(11)}}, "maxsta"); err == nil {
 		t.Error("a radio the device does not have was accepted; the name is supposed to be the " +
 			"controller's own key, and an unknown one refused")
 	} else {

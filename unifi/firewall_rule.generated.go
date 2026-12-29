@@ -21,43 +21,79 @@ type FirewallRule struct {
 	NoDelete bool   `json:"attr_no_delete,omitempty"`
 	NoEdit   bool   `json:"attr_no_edit,omitempty"`
 
-	Action                string   `json:"action"` // drop|reject|accept
-	DstAddress            string   `json:"dst_address,omitempty"`
-	DstAddressIPV6        string   `json:"dst_address_ipv6,omitempty"`
+	Action                *string  `json:"action"` // drop|reject|accept
+	DstAddress            *string  `json:"dst_address,omitempty"`
+	DstAddressIPV6        *string  `json:"dst_address_ipv6,omitempty"`
 	DstFirewallGroupIDs   []string `json:"dst_firewallgroup_ids,omitempty"` // [\d\w-]+
-	DstNetworkID          string   `json:"dst_networkconf_id"`              // [\d\w-]+|^$
-	DstNetworkType        string   `json:"dst_networkconf_type,omitempty"`  // ADDRv4|NETv4
-	DstPort               string   `json:"dst_port,omitempty"`
-	Enabled               bool     `json:"enabled"`
-	ICMPTypename          string   `json:"icmp_typename"`   // ^$|address-mask-reply|address-mask-request|any|communication-prohibited|destination-unreachable|echo-reply|echo-request|fragmentation-needed|host-precedence-violation|host-prohibited|host-redirect|host-unknown|host-unreachable|ip-header-bad|network-prohibited|network-redirect|network-unknown|network-unreachable|parameter-problem|port-unreachable|precedence-cutoff|protocol-unreachable|redirect|required-option-missing|router-advertisement|router-solicitation|source-quench|source-route-failed|time-exceeded|timestamp-reply|timestamp-request|TOS-host-redirect|TOS-host-unreachable|TOS-network-redirect|TOS-network-unreachable|ttl-zero-during-reassembly|ttl-zero-during-transit
-	ICMPv6Typename        string   `json:"icmpv6_typename"` // ^$|address-unreachable|bad-header|beyond-scope|communication-prohibited|destination-unreachable|echo-reply|echo-request|failed-policy|neighbor-advertisement|neighbor-solicitation|no-route|packet-too-big|parameter-problem|port-unreachable|redirect|reject-route|router-advertisement|router-solicitation|time-exceeded|ttl-zero-during-reassembly|ttl-zero-during-transit|unknown-header-type|unknown-option
-	IPSec                 string   `json:"ipsec"`           // match-ipsec|match-none|^$
-	Logging               bool     `json:"logging"`
-	Name                  string   `json:"name,omitempty"` // .{1,128}
-	Protocol              string   `json:"protocol"`       // ^$|all|([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])|tcp_udp|ah|ax.25|dccp|ddp|egp|eigrp|encap|esp|etherip|fc|ggp|gre|hip|hmp|icmp|idpr-cmtp|idrp|igmp|igp|ip|ipcomp|ipencap|ipip|ipv6|ipv6-frag|ipv6-icmp|ipv6-nonxt|ipv6-opts|ipv6-route|isis|iso-tp4|l2tp|manet|mobility-header|mpls-in-ip|ospf|pim|pup|rdp|rohc|rspf|rsvp|sctp|shim6|skip|st|tcp|udp|udplite|vmtp|vrrp|wesp|xns-idp|xtp
-	ProtocolMatchExcepted bool     `json:"protocol_match_excepted"`
-	ProtocolV6            string   `json:"protocol_v6"`                  // ^$|([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])|ah|all|dccp|eigrp|esp|gre|icmpv6|ipcomp|ipv6|ipv6-frag|ipv6-icmp|ipv6-nonxt|ipv6-opts|ipv6-route|isis|l2tp|manet|mobility-header|mpls-in-ip|ospf|pim|rsvp|sctp|shim6|tcp|tcp_udp|udp|vrrp
+	DstNetworkID          *string  `json:"dst_networkconf_id"`              // [\d\w-]+|^$
+	DstNetworkType        *string  `json:"dst_networkconf_type,omitempty"`  // ADDRv4|NETv4
+	DstPort               *string  `json:"dst_port,omitempty"`
+	Enabled               *bool    `json:"enabled"`
+	ICMPTypename          *string  `json:"icmp_typename"`   // ^$|address-mask-reply|address-mask-request|any|communication-prohibited|destination-unreachable|echo-reply|echo-request|fragmentation-needed|host-precedence-violation|host-prohibited|host-redirect|host-unknown|host-unreachable|ip-header-bad|network-prohibited|network-redirect|network-unknown|network-unreachable|parameter-problem|port-unreachable|precedence-cutoff|protocol-unreachable|redirect|required-option-missing|router-advertisement|router-solicitation|source-quench|source-route-failed|time-exceeded|timestamp-reply|timestamp-request|TOS-host-redirect|TOS-host-unreachable|TOS-network-redirect|TOS-network-unreachable|ttl-zero-during-reassembly|ttl-zero-during-transit
+	ICMPv6Typename        *string  `json:"icmpv6_typename"` // ^$|address-unreachable|bad-header|beyond-scope|communication-prohibited|destination-unreachable|echo-reply|echo-request|failed-policy|neighbor-advertisement|neighbor-solicitation|no-route|packet-too-big|parameter-problem|port-unreachable|redirect|reject-route|router-advertisement|router-solicitation|time-exceeded|ttl-zero-during-reassembly|ttl-zero-during-transit|unknown-header-type|unknown-option
+	IPSec                 *string  `json:"ipsec"`           // match-ipsec|match-none|^$
+	Logging               *bool    `json:"logging"`
+	Name                  *string  `json:"name,omitempty"` // .{1,128}
+	Protocol              *string  `json:"protocol"`       // ^$|all|([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])|tcp_udp|ah|ax.25|dccp|ddp|egp|eigrp|encap|esp|etherip|fc|ggp|gre|hip|hmp|icmp|idpr-cmtp|idrp|igmp|igp|ip|ipcomp|ipencap|ipip|ipv6|ipv6-frag|ipv6-icmp|ipv6-nonxt|ipv6-opts|ipv6-route|isis|iso-tp4|l2tp|manet|mobility-header|mpls-in-ip|ospf|pim|pup|rdp|rohc|rspf|rsvp|sctp|shim6|skip|st|tcp|udp|udplite|vmtp|vrrp|wesp|xns-idp|xtp
+	ProtocolMatchExcepted *bool    `json:"protocol_match_excepted"`
+	ProtocolV6            *string  `json:"protocol_v6"`                  // ^$|([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])|ah|all|dccp|eigrp|esp|gre|icmpv6|ipcomp|ipv6|ipv6-frag|ipv6-icmp|ipv6-nonxt|ipv6-opts|ipv6-route|isis|l2tp|manet|mobility-header|mpls-in-ip|ospf|pim|rsvp|sctp|shim6|tcp|tcp_udp|udp|vrrp
 	RuleIndex             *int64   `json:"rule_index,omitempty"`         // 2[0-9]{3,4}|4[0-9]{3,4}
-	Ruleset               string   `json:"ruleset"`                      // WAN_IN|WAN_OUT|WAN_LOCAL|LAN_IN|LAN_OUT|LAN_LOCAL|GUEST_IN|GUEST_OUT|GUEST_LOCAL|WANv6_IN|WANv6_OUT|WANv6_LOCAL|LANv6_IN|LANv6_OUT|LANv6_LOCAL|GUESTv6_IN|GUESTv6_OUT|GUESTv6_LOCAL
-	SettingPreference     string   `json:"setting_preference,omitempty"` // auto|manual
-	SrcAddress            string   `json:"src_address,omitempty"`
-	SrcAddressIPV6        string   `json:"src_address_ipv6,omitempty"`
+	Ruleset               *string  `json:"ruleset"`                      // WAN_IN|WAN_OUT|WAN_LOCAL|LAN_IN|LAN_OUT|LAN_LOCAL|GUEST_IN|GUEST_OUT|GUEST_LOCAL|WANv6_IN|WANv6_OUT|WANv6_LOCAL|LANv6_IN|LANv6_OUT|LANv6_LOCAL|GUESTv6_IN|GUESTv6_OUT|GUESTv6_LOCAL
+	SettingPreference     *string  `json:"setting_preference,omitempty"` // auto|manual
+	SrcAddress            *string  `json:"src_address,omitempty"`
+	SrcAddressIPV6        *string  `json:"src_address_ipv6,omitempty"`
 	SrcFirewallGroupIDs   []string `json:"src_firewallgroup_ids,omitempty"` // [\d\w-]+
-	SrcMACAddress         string   `json:"src_mac_address"`                 // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$|^$
-	SrcNetworkID          string   `json:"src_networkconf_id"`              // [\d\w-]+|^$
-	SrcNetworkType        string   `json:"src_networkconf_type,omitempty"`  // ADDRv4|NETv4
-	SrcPort               string   `json:"src_port,omitempty"`
-	StateEstablished      bool     `json:"state_established"`
-	StateInvalid          bool     `json:"state_invalid"`
-	StateNew              bool     `json:"state_new"`
-	StateRelated          bool     `json:"state_related"`
+	SrcMACAddress         *string  `json:"src_mac_address"`                 // ^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$|^$
+	SrcNetworkID          *string  `json:"src_networkconf_id"`              // [\d\w-]+|^$
+	SrcNetworkType        *string  `json:"src_networkconf_type,omitempty"`  // ADDRv4|NETv4
+	SrcPort               *string  `json:"src_port,omitempty"`
+	StateEstablished      *bool    `json:"state_established"`
+	StateInvalid          *bool    `json:"state_invalid"`
+	StateNew              *bool    `json:"state_new"`
+	StateRelated          *bool    `json:"state_related"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src FirewallRule) MarshalJSON() ([]byte, error) {
+	type Alias FirewallRule
+	src.Action = orZero(src.Action)
+	src.DstAddress = nonZero(src.DstAddress)
+	src.DstAddressIPV6 = nonZero(src.DstAddressIPV6)
+	src.DstNetworkID = orZero(src.DstNetworkID)
+	src.DstNetworkType = nonZero(src.DstNetworkType)
+	src.DstPort = nonZero(src.DstPort)
+	src.Enabled = orZero(src.Enabled)
+	src.ICMPTypename = orZero(src.ICMPTypename)
+	src.ICMPv6Typename = orZero(src.ICMPv6Typename)
+	src.IPSec = orZero(src.IPSec)
+	src.Logging = orZero(src.Logging)
+	src.Name = nonZero(src.Name)
+	src.Protocol = orZero(src.Protocol)
+	src.ProtocolMatchExcepted = orZero(src.ProtocolMatchExcepted)
+	src.ProtocolV6 = orZero(src.ProtocolV6)
+	src.Ruleset = orZero(src.Ruleset)
+	src.SettingPreference = nonZero(src.SettingPreference)
+	src.SrcAddress = nonZero(src.SrcAddress)
+	src.SrcAddressIPV6 = nonZero(src.SrcAddressIPV6)
+	src.SrcMACAddress = orZero(src.SrcMACAddress)
+	src.SrcNetworkID = orZero(src.SrcNetworkID)
+	src.SrcNetworkType = nonZero(src.SrcNetworkType)
+	src.SrcPort = nonZero(src.SrcPort)
+	src.StateEstablished = orZero(src.StateEstablished)
+	src.StateInvalid = orZero(src.StateInvalid)
+	src.StateNew = orZero(src.StateNew)
+	src.StateRelated = orZero(src.StateRelated)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *FirewallRule) UnmarshalJSON(b []byte) error {
 	type Alias FirewallRule
 	aux := &struct {
-		Protocol   types.Number  `json:"protocol"`
-		ProtocolV6 types.Number  `json:"protocol_v6"`
+		Protocol   *types.Number `json:"protocol"`
+		ProtocolV6 *types.Number `json:"protocol_v6"`
 		RuleIndex  *types.Number `json:"rule_index"`
 
 		*Alias
@@ -69,14 +105,17 @@ func (dst *FirewallRule) UnmarshalJSON(b []byte) error {
 	if err != nil {
 		return fmt.Errorf("unable to unmarshal alias: %w", err)
 	}
-	dst.Protocol = aux.Protocol.String()
-	dst.ProtocolV6 = aux.ProtocolV6.String()
+	if aux.Protocol != nil {
+		dst.Protocol = new(aux.Protocol.String())
+	}
+	if aux.ProtocolV6 != nil {
+		dst.ProtocolV6 = new(aux.ProtocolV6.String())
+	}
 	if aux.RuleIndex != nil {
 		if val, err := aux.RuleIndex.Int64(); err == nil {
 			dst.RuleIndex = &val
 		} else if string(*aux.RuleIndex) == "" {
-			var zero int64
-			dst.RuleIndex = &zero
+			dst.RuleIndex = new(int64)
 		}
 	}
 

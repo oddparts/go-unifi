@@ -39,12 +39,24 @@ func (dst *IpsSuppression) UnmarshalJSON(b []byte) error {
 }
 
 type SettingIpsSuppressionAlerts struct {
-	Category  string                          `json:"category,omitempty"`
+	Category  *string                         `json:"category,omitempty"`
 	Gid       *int64                          `json:"gid,omitempty"`
 	ID        *int64                          `json:"id,omitempty"`
-	Signature string                          `json:"signature,omitempty"`
+	Signature *string                         `json:"signature,omitempty"`
 	Tracking  []SettingIpsSuppressionTracking `json:"tracking,omitempty"`
-	Type      string                          `json:"type,omitempty"` // all|track
+	Type      *string                         `json:"type,omitempty"` // all|track
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingIpsSuppressionAlerts) MarshalJSON() ([]byte, error) {
+	type Alias SettingIpsSuppressionAlerts
+	src.Category = nonZero(src.Category)
+	src.Signature = nonZero(src.Signature)
+	src.Type = nonZero(src.Type)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingIpsSuppressionAlerts) UnmarshalJSON(b []byte) error {
@@ -66,16 +78,14 @@ func (dst *SettingIpsSuppressionAlerts) UnmarshalJSON(b []byte) error {
 		if val, err := aux.Gid.Int64(); err == nil {
 			dst.Gid = &val
 		} else if string(*aux.Gid) == "" {
-			var zero int64
-			dst.Gid = &zero
+			dst.Gid = new(int64)
 		}
 	}
 	if aux.ID != nil {
 		if val, err := aux.ID.Int64(); err == nil {
 			dst.ID = &val
 		} else if string(*aux.ID) == "" {
-			var zero int64
-			dst.ID = &zero
+			dst.ID = new(int64)
 		}
 	}
 
@@ -83,9 +93,21 @@ func (dst *SettingIpsSuppressionAlerts) UnmarshalJSON(b []byte) error {
 }
 
 type SettingIpsSuppressionTracking struct {
-	Direction string `json:"direction,omitempty"` // both|src|dest
-	Mode      string `json:"mode,omitempty"`      // ip|subnet|network
-	Value     string `json:"value,omitempty"`
+	Direction *string `json:"direction,omitempty"` // both|src|dest
+	Mode      *string `json:"mode,omitempty"`      // ip|subnet|network
+	Value     *string `json:"value,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingIpsSuppressionTracking) MarshalJSON() ([]byte, error) {
+	type Alias SettingIpsSuppressionTracking
+	src.Direction = nonZero(src.Direction)
+	src.Mode = nonZero(src.Mode)
+	src.Value = nonZero(src.Value)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingIpsSuppressionTracking) UnmarshalJSON(b []byte) error {
@@ -105,9 +127,21 @@ func (dst *SettingIpsSuppressionTracking) UnmarshalJSON(b []byte) error {
 }
 
 type SettingIpsSuppressionWhitelist struct {
-	Direction string `json:"direction,omitempty"` // both|src|dest
-	Mode      string `json:"mode,omitempty"`      // ip|subnet|network
-	Value     string `json:"value,omitempty"`
+	Direction *string `json:"direction,omitempty"` // both|src|dest
+	Mode      *string `json:"mode,omitempty"`      // ip|subnet|network
+	Value     *string `json:"value,omitempty"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingIpsSuppressionWhitelist) MarshalJSON() ([]byte, error) {
+	type Alias SettingIpsSuppressionWhitelist
+	src.Direction = nonZero(src.Direction)
+	src.Mode = nonZero(src.Mode)
+	src.Value = nonZero(src.Value)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingIpsSuppressionWhitelist) UnmarshalJSON(b []byte) error {

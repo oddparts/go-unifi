@@ -101,7 +101,7 @@ func networkEncodeCorpus(t *testing.T) map[string]string {
 
 	for _, purpose := range NetworkPurposes {
 		// The caller set nothing: the sparse floor of every purpose.
-		add(purpose+"/zero", &Network{Purpose: purpose})
+		add(purpose+"/zero", &Network{Purpose: new(purpose)})
 
 		// Every field populated: the dense ceiling. An update (the _id is
 		// set) and a create, which is the only shape where the corporate and
@@ -123,41 +123,41 @@ func networkEncodeCorpus(t *testing.T) map[string]string {
 
 		// The create-only DHCP range derivation, from both sides: a create
 		// with only a subnet derives, an update with the same input must not.
-		add(purpose+"/subnet-create", &Network{Purpose: purpose, IPSubnet: strPtr("192.168.7.0/24")})
-		add(purpose+"/subnet-update", &Network{ID: "aabbccddeeff001122334455", Purpose: purpose, IPSubnet: strPtr("192.168.7.0/24")})
+		add(purpose+"/subnet-create", &Network{Purpose: new(purpose), IPSubnet: strPtr("192.168.7.0/24")})
+		add(purpose+"/subnet-update", &Network{ID: "aabbccddeeff001122334455", Purpose: new(purpose), IPSubnet: strPtr("192.168.7.0/24")})
 		add(purpose+"/subnet-create-explicit-range", &Network{
-			Purpose:    purpose,
+			Purpose:    new(purpose),
 			IPSubnet:   strPtr("192.168.7.0/24"),
 			DHCPDStart: strPtr("192.168.7.10"),
 			DHCPDStop:  strPtr("192.168.7.20"),
 		})
 		// The /29 branch and the too-small refusal of the range calculation.
-		add(purpose+"/subnet-create-slash29", &Network{Purpose: purpose, IPSubnet: strPtr("10.9.9.0/29")})
-		add(purpose+"/subnet-create-slash30", &Network{Purpose: purpose, IPSubnet: strPtr("10.9.9.0/30")})
+		add(purpose+"/subnet-create-slash29", &Network{Purpose: new(purpose), IPSubnet: strPtr("10.9.9.0/29")})
+		add(purpose+"/subnet-create-slash30", &Network{Purpose: new(purpose), IPSubnet: strPtr("10.9.9.0/30")})
 	}
 
 	// The vlan_enabled inference: a VLAN id with the flag left off is turned
 	// on for vlan-only, and only there.
 	vlan := int64(7)
 	zero := int64(0)
-	add("vlan-only/vlan-id-without-flag", &Network{Purpose: PurposeVLANOnly, VLAN: &vlan})
-	add("vlan-only/vlan-id-with-flag", &Network{Purpose: PurposeVLANOnly, VLAN: &vlan, VLANEnabled: true})
-	add("vlan-only/vlan-zero", &Network{Purpose: PurposeVLANOnly, VLAN: &zero})
-	add("corporate/vlan-id-without-flag", &Network{Purpose: PurposeCorporate, VLAN: &vlan})
+	add("vlan-only/vlan-id-without-flag", &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan})
+	add("vlan-only/vlan-id-with-flag", &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan, VLANEnabled: new(true)})
+	add("vlan-only/vlan-zero", &Network{Purpose: new(PurposeVLANOnly), VLAN: &zero})
+	add("corporate/vlan-id-without-flag", &Network{Purpose: new(PurposeCorporate), VLAN: &vlan})
 
 	// The WAN ipv6_enabled synthesis reads wan_type_v6 three ways: unset,
 	// explicitly disabled, and a real value.
-	add("wan/wan-type-v6-empty", &Network{Purpose: PurposeWAN, WANTypeV6: strPtr("")})
-	add("wan/wan-type-v6-disabled", &Network{Purpose: PurposeWAN, WANTypeV6: strPtr("disabled")})
-	add("wan/wan-type-v6-dhcpv6", &Network{Purpose: PurposeWAN, WANTypeV6: strPtr("dhcpv6")})
+	add("wan/wan-type-v6-empty", &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("")})
+	add("wan/wan-type-v6-disabled", &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("disabled")})
+	add("wan/wan-type-v6-dhcpv6", &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("dhcpv6")})
 
 	// The DHCP guard slots ride along unconditionally.
-	add("corporate/dhcpguard", &Network{Purpose: PurposeCorporate, DHCPguardEnabled: true, DHCPDIP1: "10.0.0.5"})
+	add("corporate/dhcpguard", &Network{Purpose: new(PurposeCorporate), DHCPguardEnabled: new(true), DHCPDIP1: new("10.0.0.5")})
 
 	// Site-to-site subnet lists reach the wire as [] when unset and as-is
 	// when set, including an explicit empty.
 	add("site-vpn/subnets", &Network{
-		Purpose:           PurposeSiteVPN,
+		Purpose:           new(PurposeSiteVPN),
 		RemoteVPNSubnets:  []string{"10.1.0.0/24", "10.2.0.0/24"},
 		RemoteSiteSubnets: []string{},
 	})
@@ -171,7 +171,7 @@ func networkEncodeCorpus(t *testing.T) map[string]string {
 func denseCorpusNetwork(purpose string) *Network {
 	var n Network
 	populateNonZero(reflect.ValueOf(&n).Elem(), 10)
-	n.Purpose = purpose
+	n.Purpose = new(purpose)
 	subnet := "10.0.0.0/24"
 	n.IPSubnet = &subnet
 	return &n

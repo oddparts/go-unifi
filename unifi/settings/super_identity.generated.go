@@ -13,8 +13,17 @@ import (
 type SuperIdentity struct {
 	BaseSetting
 
-	Hostname string `json:"hostname,omitempty"`
-	Name     string `json:"name,omitempty"`
+	Hostname *string `json:"hostname,omitempty"`
+	Name     *string `json:"name,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src SuperIdentity) MarshalJSON() ([]byte, error) {
+	type Alias SuperIdentity
+	src.Hostname = nonZero(src.Hostname)
+	src.Name = nonZero(src.Name)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SuperIdentity) UnmarshalJSON(b []byte) error {

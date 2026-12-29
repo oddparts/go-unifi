@@ -30,7 +30,7 @@ func TestClientInfoDeserialization(t *testing.T) {
 				t.Fatalf("Unmarshal error: %v", err)
 			}
 			t.Logf("DisplayName=%q LastUplinkMac=%q LastUplinkRemotePort=%v SwPort=%v Status=%q",
-				ci.DisplayName, ci.LastUplinkMac, ci.LastUplinkRemotePort, ci.SwPort, ci.Status)
+				*ci.DisplayName, *ci.LastUplinkMac, ci.LastUplinkRemotePort, ci.SwPort, *ci.Status)
 
 			if tt.wantPort == nil {
 				if ci.LastUplinkRemotePort != nil {
@@ -44,11 +44,11 @@ func TestClientInfoDeserialization(t *testing.T) {
 				}
 			}
 
-			if ci.LastUplinkMac != tt.wantUplinkMAC {
-				t.Errorf("expected uplink MAC %q, got %q", tt.wantUplinkMAC, ci.LastUplinkMac)
+			if *ci.LastUplinkMac != tt.wantUplinkMAC {
+				t.Errorf("expected uplink MAC %q, got %q", tt.wantUplinkMAC, *ci.LastUplinkMac)
 			}
-			if ci.DisplayName != tt.wantDisplay {
-				t.Errorf("expected display %q, got %q", tt.wantDisplay, ci.DisplayName)
+			if *ci.DisplayName != tt.wantDisplay {
+				t.Errorf("expected display %q, got %q", tt.wantDisplay, *ci.DisplayName)
 			}
 		})
 	}

@@ -22,9 +22,9 @@ import (
 func createFromNetwork(t *testing.T, n *Network) any {
 	t.Helper()
 	var out any
-	switch n.Purpose {
+	switch *n.Purpose {
 	case PurposeCorporate, PurposeGuest:
-		out = &LANCreate{Purpose: n.Purpose}
+		out = &LANCreate{Purpose: *n.Purpose}
 	case PurposeVLANOnly:
 		out = &VLANCreate{}
 	case PurposeWAN:
@@ -36,12 +36,18 @@ func createFromNetwork(t *testing.T, n *Network) any {
 	case PurposeUserVPN:
 		out = &UserVPNCreate{}
 	default:
-		t.Fatalf("no create type for purpose %q", n.Purpose)
+		t.Fatalf("no create type for purpose %q", *n.Purpose)
 	}
 	dst, src := reflect.ValueOf(out).Elem(), reflect.ValueOf(n).Elem()
 	for f, v := range dst.Fields() {
 		if f.Name != "Purpose" {
-			v.Set(src.FieldByName(f.Name))
+			from := src.FieldByName(f.Name)
+			if from.Kind() == reflect.Pointer && v.Kind() != reflect.Pointer {
+				from = reflect.Indirect(from)
+			}
+			if from.IsValid() {
+				v.Set(from)
+			}
 		}
 	}
 	return out
@@ -63,32 +69,32 @@ func TestNetworkCreateMatchesEncoderCorpus(t *testing.T) {
 	inputs := map[string]*Network{}
 	vlan, zero := int64(7), int64(0)
 	for _, purpose := range NetworkPurposes {
-		inputs[purpose+"/zero"] = &Network{Purpose: purpose}
+		inputs[purpose+"/zero"] = &Network{Purpose: new(purpose)}
 		dense := denseCorpusNetwork(purpose)
 		dense.ID, dense.DHCPDStart, dense.DHCPDStop = "", nil, nil
 		inputs[purpose+"/dense-create"] = dense
 		inputs[purpose+"/empty-pointers"] = newPointerStringNetwork(purpose, "")
 		inputs[purpose+"/sentinel-pointers"] = newPointerStringNetwork(purpose, "sentinel")
-		inputs[purpose+"/subnet-create"] = &Network{Purpose: purpose, IPSubnet: strPtr("192.168.7.0/24")}
+		inputs[purpose+"/subnet-create"] = &Network{Purpose: new(purpose), IPSubnet: strPtr("192.168.7.0/24")}
 		inputs[purpose+"/subnet-create-explicit-range"] = &Network{
-			Purpose:    purpose,
+			Purpose:    new(purpose),
 			IPSubnet:   strPtr("192.168.7.0/24"),
 			DHCPDStart: strPtr("192.168.7.10"),
 			DHCPDStop:  strPtr("192.168.7.20"),
 		}
-		inputs[purpose+"/subnet-create-slash29"] = &Network{Purpose: purpose, IPSubnet: strPtr("10.9.9.0/29")}
-		inputs[purpose+"/subnet-create-slash30"] = &Network{Purpose: purpose, IPSubnet: strPtr("10.9.9.0/30")}
+		inputs[purpose+"/subnet-create-slash29"] = &Network{Purpose: new(purpose), IPSubnet: strPtr("10.9.9.0/29")}
+		inputs[purpose+"/subnet-create-slash30"] = &Network{Purpose: new(purpose), IPSubnet: strPtr("10.9.9.0/30")}
 	}
-	inputs["vlan-only/vlan-id-without-flag"] = &Network{Purpose: PurposeVLANOnly, VLAN: &vlan}
-	inputs["vlan-only/vlan-id-with-flag"] = &Network{Purpose: PurposeVLANOnly, VLAN: &vlan, VLANEnabled: true}
-	inputs["vlan-only/vlan-zero"] = &Network{Purpose: PurposeVLANOnly, VLAN: &zero}
-	inputs["corporate/vlan-id-without-flag"] = &Network{Purpose: PurposeCorporate, VLAN: &vlan}
-	inputs["corporate/dhcpguard"] = &Network{Purpose: PurposeCorporate, DHCPguardEnabled: true, DHCPDIP1: "10.0.0.5"}
-	inputs["wan/wan-type-v6-empty"] = &Network{Purpose: PurposeWAN, WANTypeV6: strPtr("")}
-	inputs["wan/wan-type-v6-disabled"] = &Network{Purpose: PurposeWAN, WANTypeV6: strPtr("disabled")}
-	inputs["wan/wan-type-v6-dhcpv6"] = &Network{Purpose: PurposeWAN, WANTypeV6: strPtr("dhcpv6")}
+	inputs["vlan-only/vlan-id-without-flag"] = &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan}
+	inputs["vlan-only/vlan-id-with-flag"] = &Network{Purpose: new(PurposeVLANOnly), VLAN: &vlan, VLANEnabled: new(true)}
+	inputs["vlan-only/vlan-zero"] = &Network{Purpose: new(PurposeVLANOnly), VLAN: &zero}
+	inputs["corporate/vlan-id-without-flag"] = &Network{Purpose: new(PurposeCorporate), VLAN: &vlan}
+	inputs["corporate/dhcpguard"] = &Network{Purpose: new(PurposeCorporate), DHCPguardEnabled: new(true), DHCPDIP1: new("10.0.0.5")}
+	inputs["wan/wan-type-v6-empty"] = &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("")}
+	inputs["wan/wan-type-v6-disabled"] = &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("disabled")}
+	inputs["wan/wan-type-v6-dhcpv6"] = &Network{Purpose: new(PurposeWAN), WANTypeV6: strPtr("dhcpv6")}
 	inputs["site-vpn/subnets"] = &Network{
-		Purpose:           PurposeSiteVPN,
+		Purpose:           new(PurposeSiteVPN),
 		RemoteVPNSubnets:  []string{"10.1.0.0/24", "10.2.0.0/24"},
 		RemoteSiteSubnets: []string{},
 	}

@@ -13,10 +13,18 @@ import (
 type DeviceSupervision struct {
 	BaseSetting
 
-	GlobalSupervisionEnabled bool   `json:"global_supervision_enabled"`
+	GlobalSupervisionEnabled *bool  `json:"global_supervision_enabled"`
 	HeartbeatIntervalSeconds *int64 `json:"heartbeat_interval_seconds,omitempty"` // ^([6-9][0-9]|[1-2][0-9][0-9]|300)$
 	PowerOffDurationSeconds  *int64 `json:"power_off_duration_seconds,omitempty"` // ^([6-9][0-9]|[1-9][0-9]{2}|[1-8][0-9]{3}|9000)$
 	SilenceThresholdSeconds  *int64 `json:"silence_threshold_seconds,omitempty"`  // ^(300|[3-9][0-9][0-9]|[1-8][0-9]{3}|9000)$
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src DeviceSupervision) MarshalJSON() ([]byte, error) {
+	type Alias DeviceSupervision
+	src.GlobalSupervisionEnabled = orZero(src.GlobalSupervisionEnabled)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *DeviceSupervision) UnmarshalJSON(b []byte) error {
@@ -44,24 +52,21 @@ func (dst *DeviceSupervision) UnmarshalJSON(b []byte) error {
 		if val, err := aux.HeartbeatIntervalSeconds.Int64(); err == nil {
 			dst.HeartbeatIntervalSeconds = &val
 		} else if string(*aux.HeartbeatIntervalSeconds) == "" {
-			var zero int64
-			dst.HeartbeatIntervalSeconds = &zero
+			dst.HeartbeatIntervalSeconds = new(int64)
 		}
 	}
 	if aux.PowerOffDurationSeconds != nil {
 		if val, err := aux.PowerOffDurationSeconds.Int64(); err == nil {
 			dst.PowerOffDurationSeconds = &val
 		} else if string(*aux.PowerOffDurationSeconds) == "" {
-			var zero int64
-			dst.PowerOffDurationSeconds = &zero
+			dst.PowerOffDurationSeconds = new(int64)
 		}
 	}
 	if aux.SilenceThresholdSeconds != nil {
 		if val, err := aux.SilenceThresholdSeconds.Int64(); err == nil {
 			dst.SilenceThresholdSeconds = &val
 		} else if string(*aux.SilenceThresholdSeconds) == "" {
-			var zero int64
-			dst.SilenceThresholdSeconds = &zero
+			dst.SilenceThresholdSeconds = new(int64)
 		}
 	}
 

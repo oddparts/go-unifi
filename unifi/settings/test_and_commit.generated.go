@@ -11,10 +11,20 @@ import (
 type TestAndCommit struct {
 	BaseSetting
 
-	DeviceVLANTesting bool                       `json:"device_vlan_testing"`
-	Enabled           bool                       `json:"enabled"`
-	Mode              string                     `json:"mode,omitempty"` // auto|custom
+	DeviceVLANTesting *bool                      `json:"device_vlan_testing"`
+	Enabled           *bool                      `json:"enabled"`
+	Mode              *string                    `json:"mode,omitempty"` // auto|custom
 	Pages             *SettingTestAndCommitPages `json:"pages,omitempty"`
+}
+
+// MarshalJSON sends an unset field and its zero alike, as whichever of the two
+// this section has always sent. A patch tells them apart.
+func (src TestAndCommit) MarshalJSON() ([]byte, error) {
+	type Alias TestAndCommit
+	src.DeviceVLANTesting = orZero(src.DeviceVLANTesting)
+	src.Enabled = orZero(src.Enabled)
+	src.Mode = nonZero(src.Mode)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *TestAndCommit) UnmarshalJSON(b []byte) error {
@@ -39,9 +49,21 @@ func (dst *TestAndCommit) UnmarshalJSON(b []byte) error {
 }
 
 type SettingTestAndCommitPages struct {
-	Internet        bool `json:"internet"`
-	NetworkSettings bool `json:"network_settings"`
-	VPN             bool `json:"vpn"`
+	Internet        *bool `json:"internet"`
+	NetworkSettings *bool `json:"network_settings"`
+	VPN             *bool `json:"vpn"`
+}
+
+// MarshalJSON fixes up the write shape of this type.
+//
+// An unset field and its zero go out alike, as whichever of the two this
+// type has always sent. A patch tells them apart.
+func (src SettingTestAndCommitPages) MarshalJSON() ([]byte, error) {
+	type Alias SettingTestAndCommitPages
+	src.Internet = orZero(src.Internet)
+	src.NetworkSettings = orZero(src.NetworkSettings)
+	src.VPN = orZero(src.VPN)
+	return json.Marshal((*Alias)(&src))
 }
 
 func (dst *SettingTestAndCommitPages) UnmarshalJSON(b []byte) error {

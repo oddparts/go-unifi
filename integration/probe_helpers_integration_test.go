@@ -898,4 +898,12 @@ func putWrite(a *behavior.Artifact, resource string, contract behavior.WriteCont
 
 func strPtr(s string) *string { return &s }
 
+// valueOf reads a field the controller may have left out.
+func valueOf[T any](p *T) (v T) {
+	if p != nil {
+		v = *p
+	}
+	return v
+}
+
 func ptrInt64(v int64) *int64 { return &v }

@@ -17,7 +17,9 @@ on:
       - 'unifi/**'
       - 'meta/**'
       - 'go.mod'
-      - 'go.sum'
+      - 'go.work'
+      - 'cmd/go.mod'
+      - 'cmd/go.sum'
       - '.github/workflows/rebuild.yaml'
       - '.github/scripts/fetch-locked-artifacts.sh'
 
@@ -36,6 +38,7 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
       # Generation reads the captured release's artifact and the floor's.
       # The script fetches both from where their locks name them and checks
       # each against its locked sha256.

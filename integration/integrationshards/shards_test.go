@@ -65,8 +65,8 @@ func TestShardsCoverEveryIntegrationTestOnce(t *testing.T) {
 	}
 
 	listTests := func(tags string) []string {
-		cmd := exec.Command("go", "test", "-tags", tags, "-list", "^TestIntegration", "./integration/")
-		cmd.Dir = root
+		cmd := exec.Command("go", "test", "-tags", tags, "-list", "^TestIntegration", ".")
+		cmd.Dir = filepath.Join(root, "integration")
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("go test -tags %s -list: %v\n%s", tags, err, out)

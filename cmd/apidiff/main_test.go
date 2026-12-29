@@ -12,6 +12,7 @@ import (
 func TestFilterIncompatibilities(t *testing.T) {
 	got := filterIncompatibilities([]string{
 		"- ./cmd/fields: removed",
+		"- package oddparts.dev/go-unifi/cmd/fields: removed",
 		"- ./unifi: HeatMap: removed",
 		"- ./unifi: UnifiVersion: value changed from \"10.4.57\" to \"10.5.67\"",
 		"",

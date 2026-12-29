@@ -178,12 +178,14 @@ func incompatibilities(baseTree string) ([]string, error) {
 	export := filepath.Join(filepath.Dir(baseTree), "base.export")
 	build := exec.Command("go", "run", apidiffModule, "-m", "-w", export, modulePath)
 	build.Dir = baseTree
+	build.Env = sdkModuleOnly()
 	build.Stderr = os.Stderr
 	if err := build.Run(); err != nil {
 		return nil, fmt.Errorf("build baseline export: %w", err)
 	}
 	compare := exec.Command("go", "run", apidiffModule, "-m", "-incompatible", export, modulePath)
 	compare.Stderr = os.Stderr
+	compare.Env = sdkModuleOnly()
 	out, err := compare.Output()
 	if err != nil {
 		return nil, fmt.Errorf("apidiff compare: %w", err)
@@ -191,11 +193,17 @@ func incompatibilities(baseTree string) ([]string, error) {
 	return filterIncompatibilities(strings.Split(string(out), "\n")), nil
 }
 
+// sdkModuleOnly turns the workspace off: with it on, apidiff's module mode
+// takes the nested modules for part of the SDK and reports unifi as removed.
+func sdkModuleOnly() []string { return append(os.Environ(), "GOWORK=off") }
+
 func filterIncompatibilities(lines []string) []string {
 	var kept []string
 	for _, line := range lines {
 		if strings.TrimSpace(line) == "" ||
 			strings.HasPrefix(line, "- ./cmd/") ||
+			// A baseline from before cmd/ was a module of its own.
+			strings.HasPrefix(line, "- package "+modulePath+"/cmd/") ||
 			strings.Contains(line, "UnifiVersion") {
 			continue
 		}

@@ -87,6 +87,7 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
 
       - name: Prepare ephemeral content store
         run: echo "GO_UNIFI_CONTENT_STORE=$RUNNER_TEMP/go-unifi-content-store" >> "$GITHUB_ENV"
@@ -273,6 +274,7 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
 
       # Same tag derivation as the integration suite. Probing the manifest
       # first turns "image not built yet" into a one-line diagnosis instead

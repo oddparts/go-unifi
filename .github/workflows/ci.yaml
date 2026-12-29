@@ -22,6 +22,9 @@ concurrency:
 # a label every runner this repository uses carries, so the workflow names no
 # runner pool of its own.
 
+# `./...` stops at a nested module, so whatever covers the repository loops
+# over ".", cmd and integration.
+
 jobs:
   generate:
     runs-on: ubuntu-24.04
@@ -33,6 +36,7 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
 
       # Public CI cannot read the retained controller artifact. It verifies
       # that the lock names this commit's generator inputs and that every
@@ -59,8 +63,9 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
 
-      - name: Run golangci-lint
+      - name: Install golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           # Pinned rather than latest so a new golangci-lint release cannot
@@ -76,7 +81,13 @@ jobs:
           # it with the toolchain into a single pull request. Delete the marker
           # and this pin quietly stops moving with the toolchain.
           version: v2.15.0 # renovate: datasource=github-releases depName=golangci/golangci-lint
-          args: --timeout=10m
+          install-only: true
+
+      - name: Run golangci-lint
+        run: |
+          for m in . cmd integration; do
+            (cd "$m" && golangci-lint run --timeout=10m ./...)
+          done
 
   test:
     name: Test
@@ -89,10 +100,26 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
+
+      # Importers of the SDK get no dependencies. The workspace would resolve
+      # an import from another module's go.mod, so build without it too.
+      - name: Check the SDK module requires nothing
+        env:
+          GOWORK: 'off'
+        run: |
+          go mod edit -json | jq -e '.Require == null'
+          go vet ./...
+          for m in . cmd integration; do
+            (cd "$m" && go mod tidy -diff)
+          done
 
       # Blocking unit and schema checks.
       - name: Run tests
-        run: go test ./...
+        run: |
+          for m in . cmd integration; do
+            (cd "$m" && go test ./...)
+          done
 
       # Only the shipped packages: cmd/fields takes ten minutes under -race.
       - name: Run the SDK tests under the race detector
@@ -103,7 +130,10 @@ jobs:
       # and every gate stays green. Vet type-checks them without needing a
       # controller.
       - name: Type-check the integration tests
-        run: go vet -tags integration ./...
+        run: |
+          for m in . cmd integration; do
+            (cd "$m" && go vet -tags integration ./...)
+          done
 
   # Report a Go API break or wire-surface move against the pull
   # request's base while it is still under review, so whoever tags the
@@ -126,6 +156,7 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: 'go.mod'
+          cache-dependency-path: '**/go.sum'
 
       - name: Diff the API against the base
         env:

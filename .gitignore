@@ -23,8 +23,7 @@
 /rebuild-manifest
 /schema-capture
 
-# Local Go workspace; per-machine, never committed.
-/go.work
+# go.work is committed for this repository's own builds; nothing needs its sums.
 /go.work.sum
 
 # goreleaser

@@ -3,7 +3,7 @@
 {{ define "field" }}
 	{{- if .Doc }}
 	// {{ .Doc }}{{ end }}
-	{{ .FieldName }} {{ if .IsArray }}[]{{end}}{{ if or .SendZero (and .OmitEmpty .IsPointer) }}*{{ end }}{{ .FieldType }} `json:"{{ .JSONName }}{{ if .OmitEmpty }},omitempty{{ end }}"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }} {{- end }}
+	{{ .FieldName }} {{ if .IsArray }}[]{{end}}{{ if or .SendZero (and .OmitEmpty .IsPointer) }}*{{ end }}{{ .FieldType }} `json:"{{ .JSONName }}{{ if .KeepEmpty }},omitzero{{ else if .OmitEmpty }},omitempty{{ end }}"` {{ if .FieldValidation }}// {{ .FieldValidation }}{{ end }} {{- end }}
 {{ define "field-customUnmarshalType" }}
 	{{- if eq .CustomUnmarshalType "" }}{{else}}
 			{{ .FieldName }} {{ if and .IsArray (not .UnmarshalWhole) }}[]{{ else if not .IsArray }}{{ if eq .CustomUnmarshalType "types.Number" }}*{{ end }}{{ end }}{{ .CustomUnmarshalType }} `json:"{{ .JSONName }}"`{{ end }} {{- end }}

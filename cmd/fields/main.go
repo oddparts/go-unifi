@@ -172,6 +172,8 @@ type FieldInfo struct {
 	// controller rejects null for several of these (measured by
 	// TestIntegrationNullWrites).
 	NilAsEmpty bool
+	// KeepEmpty sends an empty list as [] and leaves a nil one out.
+	KeepEmpty bool
 	// NoPatch keeps the field out of the patch type, and KeyedPatch gives its
 	// element one; see fieldOverride.Patch.
 	NoPatch, KeyedPatch bool

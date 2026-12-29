@@ -35,6 +35,9 @@ type fieldOverride struct {
 	UnmarshalWhole bool   `toml:"unmarshal_whole"`
 	Doc            string `toml:"doc"`
 	NilAsEmpty     bool   `toml:"nil_as_empty"`
+	// KeepEmpty sends an empty list as [] where omitempty would drop it. A
+	// nil list still stays out.
+	KeepEmpty bool `toml:"keep_empty"`
 	// Sensitive marks a field as secret material for the redaction list
 	// and SensitiveFieldsByCollection. The controller's
 	// sensitive_metadata.json is the source for every v1 collection; it
@@ -286,6 +289,9 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 			}
 			if fo.NilAsEmpty {
 				f.NilAsEmpty = true
+			}
+			if fo.KeepEmpty {
+				f.KeepEmpty = true
 			}
 			f.setNetworkFlags(fo)
 		case fo.Add:

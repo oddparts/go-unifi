@@ -95,11 +95,11 @@ func (dst *ACLRule) UnmarshalJSON(b []byte) error {
 }
 
 type ACLRuleTrafficDestination struct {
-	IPsOrSubnets         []string `json:"ips_or_subnets,omitempty"`
+	IPsOrSubnets         []string `json:"ips_or_subnets,omitzero"`
 	MACMask              *string  `json:"mac_mask,omitempty"`
-	NetworkIDs           []string `json:"network_ids,omitempty"`
-	Ports                []int64  `json:"ports,omitempty"`
-	SpecificMACAddresses []string `json:"specific_mac_addresses,omitempty"`
+	NetworkIDs           []string `json:"network_ids,omitzero"`
+	Ports                []int64  `json:"ports,omitzero"`
+	SpecificMACAddresses []string `json:"specific_mac_addresses,omitzero"`
 	Type                 *string  `json:"type,omitempty"`
 }
 
@@ -141,11 +141,11 @@ func (dst *ACLRuleTrafficDestination) UnmarshalJSON(b []byte) error {
 }
 
 type ACLRuleTrafficSource struct {
-	IPsOrSubnets         []string `json:"ips_or_subnets,omitempty"`
+	IPsOrSubnets         []string `json:"ips_or_subnets,omitzero"`
 	MACMask              *string  `json:"mac_mask,omitempty"`
-	NetworkIDs           []string `json:"network_ids,omitempty"`
-	Ports                []int64  `json:"ports,omitempty"`
-	SpecificMACAddresses []string `json:"specific_mac_addresses,omitempty"`
+	NetworkIDs           []string `json:"network_ids,omitzero"`
+	Ports                []int64  `json:"ports,omitzero"`
+	SpecificMACAddresses []string `json:"specific_mac_addresses,omitzero"`
 	Type                 *string  `json:"type,omitempty"`
 }
 

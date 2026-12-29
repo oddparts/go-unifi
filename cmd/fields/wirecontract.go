@@ -211,7 +211,9 @@ func wireTypes(file *ast.File, pkg string, generated bool) []wirecontract.Type {
 			if !tagged || wire == "" || wire == "-" {
 				continue
 			}
-			omitEmpty := slices.Contains(strings.Split(opts, ","), "omitempty")
+			omitEmpty := slices.ContainsFunc(strings.Split(opts, ","), func(o string) bool {
+				return o == "omitempty" || o == "omitzero"
+			})
 			for _, ident := range field.Names {
 				declared.Fields = append(declared.Fields, wirecontract.Field{
 					Wire:      wire,

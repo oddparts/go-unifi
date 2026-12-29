@@ -131,9 +131,9 @@ Allowed:
 - REST path corrections (`path`, `list_path`).
 - Go naming pins (`name`), wire retags (`json`, such as `_id` to `id` on true
   v2 objects) and envelope removals (`remove`).
-- Shape pins: `omitempty`, `pointer`, `readonly`, `nil_as_empty`, and custom
-  unmarshalling for a controller that sends a number where it defines a
-  string.
+- Shape pins: `omitempty`, `pointer`, `readonly`, `nil_as_empty`, `keep_empty`,
+  and custom unmarshalling for a controller that sends a number where it
+  defines a string.
 - `sensitive = true` on a v2 field the controller was measured returning in
   clear text. `sensitive_metadata.json` does not cover v2 objects.
 

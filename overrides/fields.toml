@@ -1452,6 +1452,32 @@ name = "MACACLNetworkID"
 omitempty = false
 nil_as_empty = true
 
+# An empty list matches anything. The controller refuses an enabled rule
+# without the list its type names, so [] must be sent.
+[ACLRuleTrafficSource.field.ips_or_subnets]
+keep_empty = true
+
+[ACLRuleTrafficSource.field.network_ids]
+keep_empty = true
+
+[ACLRuleTrafficSource.field.ports]
+keep_empty = true
+
+[ACLRuleTrafficSource.field.specific_mac_addresses]
+keep_empty = true
+
+[ACLRuleTrafficDestination.field.ips_or_subnets]
+keep_empty = true
+
+[ACLRuleTrafficDestination.field.network_ids]
+keep_empty = true
+
+[ACLRuleTrafficDestination.field.ports]
+keep_empty = true
+
+[ACLRuleTrafficDestination.field.specific_mac_addresses]
+keep_empty = true
+
 [AuthenticationRequest]
 skip = true
 

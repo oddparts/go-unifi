@@ -13,7 +13,10 @@ func TestACLRule(t *testing.T) {
 	c := maskedUpdateClient(t, srv)
 	ctx := t.Context()
 
-	if _, err := c.CreateACLRule(ctx, "default", &ACLRule{Name: new("new"), ACLIndex: new(int64(1))}); err != nil {
+	if _, err := c.CreateACLRule(ctx, "default", &ACLRule{
+		Name: new("new"), ACLIndex: new(int64(1)),
+		TrafficDestination: &ACLRuleTrafficDestination{Type: new("NETWORK"), NetworkIDs: []string{}},
+	}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
 	got, err := c.GetACLRule(ctx, "default", "a1")
@@ -51,6 +54,10 @@ func TestACLRule(t *testing.T) {
 	}
 	if got := string(decodeObject(t, writes[0].Body)["specific_enforcers"]); got != "[]" {
 		t.Errorf("create sent specific_enforcers %q", got)
+	}
+	// An empty list matches any network; the lists left nil are not sent.
+	if got := string(decodeObject(t, writes[0].Body)["traffic_destination"]); got != `{"network_ids":[],"type":"NETWORK"}` {
+		t.Errorf("create sent traffic_destination %s", got)
 	}
 	wantWrite(t, writes[1], `{"_id":"a1","name":"block","type":"IPV4","action":"BLOCK","enabled":true,"acl_index":0,`+
 		`"specific_enforcers":[],"traffic_source":{"type":"NETWORK","network_ids":["n2"],"unmodelled":9007199254740993}}`)

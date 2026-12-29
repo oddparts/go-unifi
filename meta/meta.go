@@ -63,6 +63,16 @@ type ResourceMeasured struct {
 	// CreateRequiredWhen and UpdateRequiredWhen list the fields a write is
 	// refused without on one branch. An empty Fields is a measurement too.
 	CreateRequiredWhen, UpdateRequiredWhen []Requirement
+
+	// Combinations is what creates setting several fields together did.
+	Combinations []Combination
+}
+
+// Combination is one set of values tried together, as comma-separated
+// wire=value pairs. "protocol_number=6" is protocol sent as "6".
+type Combination struct {
+	When     string
+	Accepted bool
 }
 
 // Requirement is the fields a write on one branch needs.

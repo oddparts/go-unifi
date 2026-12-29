@@ -43,6 +43,7 @@ type metaResourceFacts struct {
 	notServed              string
 	branches, populated    uint64
 	createWhen, updateWhen map[string][]string
+	combinations           map[string]behavior.Capability
 }
 
 type metaField struct {
@@ -571,6 +572,10 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 		}
 	}
 
+	for _, key := range slices.Sorted(maps.Keys(m.Capabilities)) {
+		_, f := resourceFacts(key)
+		f.combinations = m.Capabilities[key]
+	}
 	for key, paths := range m.Discarded {
 		for _, path := range paths {
 			set(key, path, func(f *metaFacts) { f.discarded = true })
@@ -794,6 +799,13 @@ func (f metaResourceFacts) body() string {
 			fmt.Fprintf(&out, "{When: %q", branch)
 			writeList(&out, "Fields", slices.Sorted(slices.Values(req.when[branch])))
 			out.WriteString("}, ")
+		}
+		out.WriteString("}")
+	}
+	if len(f.combinations) > 0 {
+		out.WriteString(", Combinations: []Combination{\n")
+		for _, when := range slices.Sorted(maps.Keys(f.combinations)) {
+			fmt.Fprintf(&out, "{%q, %t},\n", when, f.combinations[when].Accepted)
 		}
 		out.WriteString("}")
 	}

@@ -240,6 +240,9 @@ func TestMeasuredFactsMatchTheReleaseTables(t *testing.T) {
 				for _, req := range m.UpdateRequiredWhen {
 					got.add(id, rel, "update_when "+req.When, req.Fields)
 				}
+				for _, c := range m.Combinations {
+					got.add(id, rel, "combination "+c.When, c.Accepted)
+				}
 				for _, b := range branchNames(r, m.Populated) {
 					got.add(id, rel, "measured_populates", b)
 				}
@@ -399,13 +402,18 @@ func TestMeasuredFactsMatchTheReleaseTables(t *testing.T) {
 		}
 	}
 
-	// Three families have no Go table and are read from the artifacts.
+	// Four families have no Go table and are read from the artifacts.
 	for _, r := range unifi.BehaviorByRelease {
 		a, ok, err := behavior.LoadAt("..", r.Artifact)
 		if err != nil || !ok {
 			t.Fatalf("read %s: %v", r.Artifact, err)
 		}
 		each(r.Release, "discarded", a.Discarded)
+		for key, byWhen := range a.Capabilities {
+			for when, c := range byWhen {
+				want.add(tr.ids(key, ""), r.Release, "combination "+when, c.Accepted)
+			}
+		}
 		for key, w := range a.Writes {
 			// Every branch that tried the field refused it, and the sweep
 			// recorded no applicability for it.

@@ -13,7 +13,7 @@
       "description": "Container images pinned as Go string constants in the test harness, opted in with a trailing `// renovate: datasource=...` marker.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^internal/livetest/[^/]+\\.go$/"
+        "/^integration/livetest/[^/]+\\.go$/"
       ],
       "matchStrings": [
         "\"(?<depName>[^\"@:]+):(?<currentValue>[^\"@:]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\"[ \\t]*// renovate: datasource=(?<datasource>[a-z-]+)"

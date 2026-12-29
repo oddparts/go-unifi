@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/livetest"
+	"oddparts.dev/go-unifi/integration/livetest"
 )
 
 // TestIntegrationSeededUOSZoneMigration runs the zone-based-firewall migration

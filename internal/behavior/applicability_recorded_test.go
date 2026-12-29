@@ -9,7 +9,7 @@ import (
 )
 
 // The branches each networkconf applicability probe owns, as the probes in
-// unifi/network_applicability_integration_test.go split them.
+// integration/network_applicability_integration_test.go split them.
 var networkProbeBranches = map[string][]string{
 	"WireGuardClient": {
 		"purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file",

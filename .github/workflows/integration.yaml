@@ -97,13 +97,13 @@ jobs:
     if: github.server_url == 'https://github.com' || github.event_name != 'pull_request'
     name: ${{ matrix.name }}
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
-    # A job may run at most 180m, so a harness whose unifi package outgrew one
+    # A job may run at most 180m, so a harness whose integration package outgrew one
     # job is split into shards by test name, each with limits derived from
     # measurement (see the matrix).
     timeout-minutes: ${{ matrix.job_minutes }}
     strategy:
-      # unifi_run is the shard's -run pattern for the unifi package, and
-      # with_other says whether it also runs internal/livetest and
+      # unifi_run is the shard's -run pattern for the integration package, and
+      # with_other says whether it also runs integration/livetest and
       # cmd/fields. TestShardsCoverEveryIntegrationTestOnce (normal CI) fails
       # if any unifi integration test matches no shard of a harness, or more
       # than one, so a new or renamed test cannot drop out of every lane. It
@@ -115,7 +115,7 @@ jobs:
       # loaded runs included: each sweep's own test times summed over the
       # leg, with a test the sweep did not reach counted at its median time
       # times that job's slowdown. other_measured_minutes is the same for
-      # internal/livetest and cmd/fields on the leg that runs them.
+      # integration/livetest and cmd/fields on the leg that runs them.
       # Each unifi_timeout is at least 1.5x measured_minutes, rounded up to
       # 5m, and at least the package's longest single test budget plus 5m
       # (101m). job_minutes is unifi_timeout plus 15m of setup, plus 1.5x
@@ -165,7 +165,8 @@ jobs:
               - 'overrides/**'
               - 'unifi/**'
               - 'cmd/fields/**'
-              - 'internal/livetest/**'
+              - 'integration/**'
+              - 'internal/probe/**'
               - 'go.mod'
               - 'go.sum'
               - '.github/workflows/**'
@@ -223,7 +224,7 @@ jobs:
           UNIFI_RUN: ${{ matrix.unifi_run }}
           UNIFI_SKIP: ${{ matrix.unifi_skip }}
           UNIFI_TIMEOUT: ${{ matrix.unifi_timeout }}
-          # The -timeout for internal/livetest and cmd/fields, which go
+          # The -timeout for integration/livetest and cmd/fields, which go
           # test applies to each package's binary. It must hold the longest
           # single test budget in either package plus a margin, or a slow boot
           # ends in a timeout panic that names no failure and abandons the
@@ -247,12 +248,12 @@ jobs:
           else
             # The classic harness boots the floor: the newest release with a
             # standalone simulation build. The image is the digest pinned in
-            # internal/livetest, so every run boots the same build.
+            # integration/livetest, so every run boots the same build.
             UNIFI_TEST_EXPECT_VERSION="$(cat schemas/FLOOR_VERSION 2>/dev/null || cat schemas/VERSION)"
             export UNIFI_TEST_EXPECT_VERSION
           fi
           # -timeout was 40m from 2026-07 (5425979) until 2026-09, when the
-          # unifi package's own TestIntegration* count went 41 -> 90 in five
+          # integration package's own TestIntegration* count went 41 -> 90 in five
           # days and started tripping this to the second on every nightly
           # run instead of clearing it: see the job's timeout-minutes above
           # for the measurements. 90m restores roughly the margin 40m had
@@ -277,7 +278,7 @@ jobs:
           # the same to grep -E as to Go. A pattern naming an applicability
           # sweep runs on the applicability legs only, so on uos, which has
           # none, not at all: uos records into the floor artifact network's
-          # legs already cover. internal/livetest and cmd/fields run
+          # legs already cover. integration/livetest and cmd/fields run
           # the pattern on shard 1 when that leg has with_other,
           # and only when it names a test there. A leg the pattern leaves
           # nothing to run says so and passes.
@@ -291,12 +292,12 @@ jobs:
             fi
             if [ "${with_other}" = true ]; then
               other="$(go test -tags "${tags}" -list "${RUN_PATTERN}" \
-                ./internal/livetest/ ./cmd/fields/)"
+                ./integration/livetest/ ./cmd/fields/)"
               if ! grep -q '^Test' <<<"${other}"; then
                 with_other=false
               fi
             fi
-            listed="$(go test -tags "${tags}" -list "${RUN_PATTERN}" ./unifi/)"
+            listed="$(go test -tags "${tags}" -list "${RUN_PATTERN}" ./integration/)"
             names="$(grep -E '^Test' <<<"${listed}" | grep -E -- "${UNIFI_RUN}" || true)"
             if [ -n "${UNIFI_SKIP}" ] && [ -n "${names}" ]; then
               names="$(grep -vE -- "${UNIFI_SKIP}" <<<"${names}" || true)"
@@ -321,13 +322,13 @@ jobs:
           if [ "${with_other}" = true ]; then
             UNIFI_TEST_REQUIRE=1 \
               go test -count=1 -tags "${tags}" -p 1 -timeout "${OTHER_TIMEOUT}" -v \
-              ./internal/livetest/ ./cmd/fields/ -run "${RUN_PATTERN}" \
+              ./integration/livetest/ ./cmd/fields/ -run "${RUN_PATTERN}" \
               2>&1 | tee -a "$log" || status=1
           fi
           if [ "${run_unifi}" = true ]; then
             UNIFI_TEST_REQUIRE=1 \
               go test -count=1 -tags "${tags}" -timeout "${UNIFI_TIMEOUT}" -v \
-              ./unifi/ -run "${unifi_run}" "${skip[@]}" \
+              ./integration/ -run "${unifi_run}" "${skip[@]}" \
               2>&1 | tee -a "$log" || status=1
           fi
           # A leg where nothing ran proves nothing. Skips are allowed only

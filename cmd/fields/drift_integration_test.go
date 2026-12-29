@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/livetest"
+	"oddparts.dev/go-unifi/integration/livetest"
 )
 
 // v2Probes maps each v2 definition the reader takes from the controller's

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"oddparts.dev/go-unifi/internal/livetest"
+	"oddparts.dev/go-unifi/integration/livetest"
 )
 
 // deviceGateMarkers are the controller error codes that mean "no device here

@@ -13255,6 +13255,24 @@
           "omit_empty": true
         },
         {
+          "wire": "ipsec_ike_dh_group",
+          "go_name": "IPSecIkeDhGroup",
+          "go_type": "*int64",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_ike_encryption",
+          "go_name": "IPSecIkeEncryption",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
+          "wire": "ipsec_ike_hash",
+          "go_name": "IPSecIkeHash",
+          "go_type": "*string",
+          "omit_empty": true
+        },
+        {
           "wire": "ipsec_ike_lifetime",
           "go_name": "IPSecIkeLifetime",
           "go_type": "*int64",

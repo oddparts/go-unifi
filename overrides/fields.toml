@@ -433,9 +433,9 @@ fields = [
   "wan_provider_capabilities",
 ]
 
-# SiteVPN lists what a site-to-site IPsec VPN network sends. The
-# IKE phase-1 parameters go under the legacy names ipsec_encryption /
-# ipsec_hash / ipsec_dh_group, not the newer ipsec_ike_* spellings.
+# SiteVPN lists what a site-to-site IPsec VPN network sends. UniFi OS
+# gateways take the IKE phase-1 parameters from ipsec_ike_*, the USG from
+# ipsec_encryption / ipsec_hash / ipsec_dh_group.
 [[Network.purpose]]
 name = "SiteVPN"
 type = "SiteVPN"
@@ -445,7 +445,8 @@ fields = [
   "ipsec_key_exchange", "x_ipsec_pre_shared_key", "ipsec_profile",
 
   # IKE (phase 1)
-  "ipsec_encryption", "ipsec_hash", "ipsec_dh_group", "ipsec_ike_lifetime",
+  "ipsec_encryption", "ipsec_hash", "ipsec_dh_group",
+  "ipsec_ike_encryption", "ipsec_ike_hash", "ipsec_ike_dh_group", "ipsec_ike_lifetime",
 
   # IKE peer identifiers and per-child-SA networks (policy-based mode)
   "ipsec_local_identifier", "ipsec_local_identifier_enabled",

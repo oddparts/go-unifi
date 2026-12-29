@@ -84,13 +84,6 @@ func buildNetworkEncoderAllowlist() map[string]bool {
 		"wireguard_public_key": true, // derived by the controller from x_wireguard_private_key
 		"wan_sla":              true, // WAN SLA/monitoring data reported by the controller
 
-		// Legacy IKE phase-1 field aliases. marshalSiteVPN sends phase-1
-		// parameters under the legacy names ipsec_encryption / ipsec_hash /
-		// ipsec_dh_group instead of these newer ipsec_ike_* spellings.
-		"ipsec_ike_dh_group":   true,
-		"ipsec_ike_encryption": true,
-		"ipsec_ike_hash":       true,
-
 		// Legacy PPTP VPN client. Deprecated by UniFi and not a vpn_type the
 		// encoder's vpn-client marshaler (WireGuard only) supports.
 		"pptpc_require_mppe":   true,

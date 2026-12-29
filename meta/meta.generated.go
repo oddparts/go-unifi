@@ -1086,6 +1086,13 @@ var Resources = []ResourceMeta{
 				{Wire: "zone_id", GoName: "ZoneID", Type: "string", Measured: []Measured{{Releases: 1, RequiredOnCreate: true, Swept: true, StoredOn: 0x1ff00}, {Releases: 2, RequiredOnCreate: true, Swept: true, StoredOn: 0x3ff00}}},
 			}},
 		}},
+	{Package: "unifi", GoType: "FirewallPolicyOrder", Name: "FirewallPolicyOrder",
+		Fields: []FieldMeta{
+			{Wire: "after_predefined_ids", GoName: "AfterPredefinedIDs", Type: "array<string>"},
+			{Wire: "before_predefined_ids", GoName: "BeforePredefinedIDs", Type: "array<string>"},
+			{Wire: "destination_zone_id", GoName: "DestinationZoneID", Type: "string"},
+			{Wire: "source_zone_id", GoName: "SourceZoneID", Type: "string"},
+		}},
 	{Package: "unifi", GoType: "FirewallRule", Name: "FirewallRule", Collection: "firewallrule", Path: "firewallrule", Measured: []ResourceMeasured{{Releases: 2, NotServed: "known-good create answered HTTP 200 with no _id and stored nothing"}},
 		Fields: []FieldMeta{
 			{Wire: "_id", GoName: "ID", Type: "string", Envelope: true},

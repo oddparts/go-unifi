@@ -6377,6 +6377,37 @@
         }
       ]
     },
+    "unifi.FirewallPolicyOrder": {
+      "package": "unifi",
+      "go_name": "FirewallPolicyOrder",
+      "generated": false,
+      "fields": [
+        {
+          "wire": "source_zone_id",
+          "go_name": "SourceZoneID",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "destination_zone_id",
+          "go_name": "DestinationZoneID",
+          "go_type": "string",
+          "omit_empty": false
+        },
+        {
+          "wire": "before_predefined_ids",
+          "go_name": "BeforePredefinedIDs",
+          "go_type": "[]string",
+          "omit_empty": false
+        },
+        {
+          "wire": "after_predefined_ids",
+          "go_name": "AfterPredefinedIDs",
+          "go_type": "[]string",
+          "omit_empty": false
+        }
+      ]
+    },
     "unifi.FirewallPolicySchedule": {
       "package": "unifi",
       "go_name": "FirewallPolicySchedule",

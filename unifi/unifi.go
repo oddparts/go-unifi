@@ -2,15 +2,13 @@ package unifi
 
 import (
 	"bytes"
+	"cmp"
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/cookiejar"
 	"net/url"
 	"path"
 	"reflect"
@@ -26,6 +24,9 @@ import (
 const (
 	loginPath    = "/api/login"
 	loginPathNew = "/api/auth/login"
+
+	// maxResponseBytes is far above any real answer; it stops an endless one.
+	maxResponseBytes = 128 << 20
 )
 
 // errLoginNotEstablished is returned by login when the controller answers with a
@@ -55,75 +56,38 @@ var (
 	loginRetryMaxWait = 2 * time.Minute
 )
 
-// Config holds all configuration for creating a new ApiClient.
-type Config struct {
-	BaseURL       string
-	APIKey        string
-	Username      string
-	Password      string
-	AllowInsecure bool
-	// CABundle is PEM roots that replace the system's for verification. With
-	// CloudConnector the server they must cover is api.ui.com.
-	CABundle       []byte
-	CloudConnector bool
-	HardwareID     string
-	Logger         any
-	TimeoutSeconds *int
-	RetryMax       *int
-
-	// IncludeRequestBodyInErrors appends the request body to the error
-	// returned for a non-2xx response. It is off by default and should stay
-	// off outside debugging.
-	//
-	// The body is redacted against the field names the controller marks
-	// sensitive, but that list cannot cover a secret the controller never
-	// declared, and the failure mode is silent: the value simply appears in
-	// an error string, which callers put into logs, diagnostics and issue
-	// reports. Defaulting to off makes leaking a deliberate choice by the
-	// caller rather than the consequence of a name the redactor did not
-	// anticipate.
-	IncludeRequestBodyInErrors bool
-}
-
 // New creates a fully initialized ApiClient from the provided configuration.
 // For cloud connector mode, set CloudConnector=true and optionally HardwareID.
 // For direct connection, provide BaseURL and either APIKey or Username/Password.
 func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
-	c := newRetryClient()
-	timeoutSeconds := 30
-	if cfg.TimeoutSeconds != nil {
-		timeoutSeconds = *cfg.TimeoutSeconds
+	httpClient, err := newHTTPClient(cfg)
+	if err != nil {
+		return nil, err
 	}
-	c.http.Timeout = time.Duration(timeoutSeconds) * time.Second
+	c := newRetryClient(httpClient)
 	c.logger = cfg.Logger
-
 	if cfg.RetryMax != nil {
 		c.retryMax = *cfg.RetryMax
 	}
 
-	transport := c.http.Transport.(*http.Transport)
-	switch {
-	case cfg.AllowInsecure && len(cfg.CABundle) > 0:
-		return nil, errors.New("CABundle and AllowInsecure are mutually exclusive")
-	case cfg.AllowInsecure:
-		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec
-	case len(cfg.CABundle) > 0:
-		roots := x509.NewCertPool()
-		if !roots.AppendCertsFromPEM(cfg.CABundle) {
-			return nil, errors.New("no certificate found in CABundle")
-		}
-		transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
-	}
-
-	jar, _ := cookiejar.New(nil)
-	c.http.Jar = jar
-
 	client := &ApiClient{
 		c:                          c,
+		session:                    newSession(),
 		apiKey:                     cfg.APIKey,
 		username:                   cfg.Username,
 		password:                   cfg.Password,
+		userAgent:                  cmp.Or(cfg.UserAgent, defaultUserAgent),
 		includeRequestBodyInErrors: cfg.IncludeRequestBodyInErrors,
+		maxBody:                    maxResponseBytes,
+	}
+	kind := cfg.ControllerKind
+	switch kind {
+	case ControllerAuto, ControllerUniFiOS, ControllerStandalone:
+	default:
+		return nil, fmt.Errorf("unknown ControllerKind %q", kind)
+	}
+	if cfg.CloudConnector && kind == ControllerStandalone {
+		return nil, errors.New("CloudConnector reaches UniFi OS consoles only")
 	}
 
 	if cfg.CloudConnector {
@@ -142,11 +106,21 @@ func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
 		}
 	}
 
-	// setAPIUrlStyle is best-effort; API key connections pre-configure the path.
-	_ = client.setAPIUrlStyle(ctx)
+	// Newer UniFi OS firmware can answer the probe with the 302 a standalone
+	// controller sends, and API keys were only ever used with UniFi OS here.
+	if kind == ControllerAuto && client.apiKey != "" {
+		kind = ControllerUniFiOS
+	}
+	if kind == ControllerAuto {
+		if kind, err = client.probeKind(ctx); err != nil {
+			return nil, fmt.Errorf("unable to tell what kind of controller this is: %w", err)
+		}
+	}
+	client.setKind(kind)
 
-	if cfg.Username != "" && cfg.Password != "" && client.apiKey == "" {
-		if err := client.loginWithRetry(ctx); err != nil {
+	// Not shared with anyone yet, so this login runs on the caller's context.
+	if client.usesPassword() {
+		if client.session, err = client.loginWithRetry(ctx); err != nil {
 			return nil, fmt.Errorf("unable to login: %w", err)
 		}
 	}
@@ -159,25 +133,25 @@ func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
 }
 
 type ApiClient struct {
-	loginMu sync.RWMutex // serializes non-apiKey requests for CSRF token propagation
-
 	c       *retryClient
 	baseURL *url.URL
 
 	includeRequestBodyInErrors bool
+	maxBody                    int64
 
 	apiKey    string
 	username  string
 	password  string
+	userAgent string
 	loginPath string
 	apiPath   string // path to API, e.g. "proxy/network" for new style API, "/api" for old style API
 
-	// sessionMu guards csrf and tokenExpiry, which any response may update while
-	// loginMu is only read-locked. Never held across a request.
-	sessionMu   sync.Mutex
-	csrf        string
-	tokenExpiry time.Time
-	loginErr    error // cached login error to prevent retry storms
+	// sessionMu guards the fields below it. Never held across a request.
+	sessionMu  sync.Mutex
+	session    *session
+	login      *loginCall // the login in progress, if any
+	loginErr   error      // the controller's last refusal of a login
+	loginErrAt time.Time
 
 	version        string
 	versionErr     error
@@ -185,6 +159,16 @@ type ApiClient struct {
 
 	// Cloud Connector support
 	cloudConsoleID string // Console ID for Cloud Connector API proxy
+}
+
+// Format implements fmt.Formatter, so that printing a client never prints its
+// credentials.
+func (c *ApiClient) Format(f fmt.State, _ rune) {
+	if c == nil || c.baseURL == nil {
+		fmt.Fprint(f, "unifi.ApiClient")
+		return
+	}
+	fmt.Fprintf(f, "unifi.ApiClient(%s)", c.baseURL.Redacted())
 }
 
 func (c *ApiClient) Version() string {
@@ -204,61 +188,20 @@ func (c *ApiClient) ControllerUUID() string {
 	return c.controllerUUID
 }
 
-// isNewStyle returns true if the client is configured for UniFi OS authentication
-// (TOKEN cookie + X-CSRF-Token via /api/auth/login). Returns false for standalone
-// Network Application authentication (unifises cookie via /api/login).
-func (c *ApiClient) isNewStyle() bool {
-	return c.loginPath == loginPathNew
-}
-
-// isLoggedIn checks whether the client has a valid authentication session.
-// For UniFi OS (new-style): checks for a non-empty CSRF token.
-// For standalone (old-style): checks the cookiejar for a unifises session cookie.
-func (c *ApiClient) isLoggedIn() bool {
-	if c.isNewStyle() {
-		return c.csrfToken() != ""
-	}
-	return c.hasCookie("unifises")
-}
-
-func (c *ApiClient) csrfToken() string {
-	c.sessionMu.Lock()
-	defer c.sessionMu.Unlock()
-	return c.csrf
-}
-
-func (c *ApiClient) setCSRFToken(token string) {
-	c.sessionMu.Lock()
-	defer c.sessionMu.Unlock()
-	c.csrf = token
-}
-
-func (c *ApiClient) sessionExpired() bool {
-	c.sessionMu.Lock()
-	defer c.sessionMu.Unlock()
-	return !c.tokenExpiry.IsZero() && time.Now().After(c.tokenExpiry)
-}
-
-// hasCookie checks if the cookiejar contains a cookie with the given name.
-func (c *ApiClient) hasCookie(name string) bool {
-	if c.baseURL == nil {
-		return false
-	}
-	return slices.ContainsFunc(c.c.http.Jar.Cookies(c.baseURL), func(cookie *http.Cookie) bool {
-		return cookie.Name == name
-	})
-}
-
 func (c *ApiClient) setBaseURL(base string) error {
 	var err error
 	c.baseURL, err = url.Parse(base)
 	if err != nil {
+		// The *url.Error around the cause quotes the URL, password and all.
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			err = urlErr.Err
+		}
 		return err
 	}
 
 	// error for people who are still passing hard coded old paths
 	if path := strings.TrimSuffix(c.baseURL.Path, "/"); path == "/api" {
-		return fmt.Errorf("expected a base URL without the `/api`, got: %q", c.baseURL)
+		return fmt.Errorf("expected a base URL without the `/api`, got: %q", c.baseURL.Redacted())
 	}
 
 	return nil
@@ -365,167 +308,47 @@ func findOwnerHost(hostList *UnifiHostList) *UnifiHost {
 	return nil
 }
 
-func (c *ApiClient) setAPIUrlStyle(ctx context.Context) error {
-	// API keys are a UniFi OS-only feature and only work with the new-style
-	// /proxy/network path. Skip the unauthenticated HTTP probe for API key
-	// connections because newer UniFi OS firmware returns 302 for GET /,
-	// which would otherwise cause the probe to incorrectly set the old-style
-	// apiPath ("/") instead of "/proxy/network".
-	// This also covers cloud connector mode, which requires an API key and
-	// has paths already configured by setCloudConsoleID.
-	if c.apiKey != "" {
-		c.apiPath = "/proxy/network"
-		c.loginPath = loginPathNew
-		return nil
+func (c *ApiClient) setKind(kind ControllerKind) {
+	c.apiPath, c.loginPath = "/proxy/network", loginPathNew
+	if kind == ControllerStandalone {
+		c.apiPath, c.loginPath = "/", loginPath
 	}
+}
 
-	// check if new style API
-	// this is modified from the unifi-poller (https://github.com/unifi-poller/unifi) implementation.
-	// see https://github.com/unifi-poller/unifi/blob/4dc44f11f61a2e08bf7ec5b20c71d5bced837b5d/unifi.go#L101-L104
-	// and https://github.com/unifi-poller/unifi/commit/43a6b225031a28f2b358f52d03a7217c7b524143
-
+// probeKind asks for / without following the answer: UniFi OS serves a page
+// there and a standalone controller redirects to /manage.
+//
+// Modified from the unifi-poller (https://github.com/unifi-poller/unifi) implementation.
+// See https://github.com/unifi-poller/unifi/blob/4dc44f11f61a2e08bf7ec5b20c71d5bced837b5d/unifi.go#L101-L104
+// and https://github.com/unifi-poller/unifi/commit/43a6b225031a28f2b358f52d03a7217c7b524143
+func (c *ApiClient) probeKind(ctx context.Context) (ControllerKind, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL.String(), nil)
 	if err != nil {
-		return err
+		return "", err
 	}
+	req.Header.Set("User-Agent", c.userAgent)
 
-	// We can't share these cookies with other requests, so make a new client.
-	// Checking the return code on the first request so don't follow a redirect.
-	client := newRetryClient()
-	client.logger = c.c.logger
-
-	client.http.Timeout = c.c.http.Timeout
-	client.http.Transport = c.c.http.Transport
-	client.http.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+	httpClient := *c.c.http
+	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
-
-	resp, err := client.do(req)
+	probe := *c.c
+	probe.http = &httpClient
+	// Its cookies must not reach other requests, so it gets no jar.
+	resp, err := probe.do(req, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
+	drain(resp)
 
-	if resp.StatusCode == http.StatusOK {
-		// the new API returns a 200 for a / request
-		c.apiPath = "/proxy/network"
-		c.loginPath = loginPathNew
-		return nil
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return ControllerUniFiOS, nil
+	case http.StatusFound:
+		return ControllerStandalone, nil
 	}
-
-	if resp.StatusCode == http.StatusFound {
-		// The old version returns a "302" (to /manage) for a / request
-		c.apiPath = "/"
-		c.loginPath = loginPath
-		return nil
-	}
-
-	return errors.New("failed to get api url style")
-}
-
-func (c *ApiClient) login(ctx context.Context) error {
-	// Clear stale session cookies before login; sending them causes errors.
-	if c.baseURL != nil {
-		c.c.http.Jar.SetCookies(c.baseURL, []*http.Cookie{
-			{Name: "TOKEN", MaxAge: -1},
-			{Name: "unifises", MaxAge: -1},
-		})
-	}
-	c.setCSRFToken("")
-
-	// Call doRequest directly to avoid login-check recursion and deadlock on loginMu.
-	err := c.doRequest(ctx, http.MethodPost, c.loginPath, &struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}{
-		Username: c.username,
-		Password: c.password,
-	}, nil)
-	if err != nil {
-		c.loginErr = err
-		return err
-	}
-
-	// A 2xx with no session (empty body / missing CSRF cookie) happens when the
-	// controller throttles login without a clear error status. Treat it as a
-	// retryable failure instead of a silent "logged-in but broken" state.
-	if !c.isLoggedIn() {
-		c.loginErr = errLoginNotEstablished
-		return errLoginNotEstablished
-	}
-
-	c.loginErr = nil
-	return nil
-}
-
-// loginWithRetry performs login, retrying on controller rate-limiting (HTTP 429)
-// and on success-without-session responses. It honors the controller's
-// Retry-After hint (capped by loginRetryMaxWait) so a normal Terraform workflow
-// survives the login rate-limit instead of failing with a confusing error.
-func (c *ApiClient) loginWithRetry(ctx context.Context) error {
-	var lastErr error
-	for attempt := 0; attempt < loginRetryMax; attempt++ {
-		err := c.login(ctx)
-		if err == nil {
-			return nil
-		}
-		lastErr = err
-
-		var rle *RateLimitError
-		isRateLimit := errors.As(err, &rle)
-		if !isRateLimit && !errors.Is(err, errLoginNotEstablished) {
-			return err // not a transient rate-limit condition
-		}
-
-		if attempt == loginRetryMax-1 {
-			break // don't sleep after the final attempt
-		}
-
-		var wait time.Duration
-		if isRateLimit && rle.RetryAfter > 0 {
-			// Honor the controller's Retry-After hint, capped.
-			wait = rle.RetryAfter
-			if wait > loginRetryMaxWait {
-				wait = loginRetryMaxWait
-			}
-		} else {
-			// No usable Retry-After (UniFi's login 429 sends none): back off
-			// exponentially from the base so a single run rides out the window.
-			wait = loginRetryBackoff << attempt
-			if wait <= 0 || wait > loginRetryBackoffCap {
-				wait = loginRetryBackoffCap
-			}
-		}
-
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(wait):
-		}
-	}
-	return lastErr
-}
-
-// ensureLoggedIn acquires an exclusive lock and performs login if needed.
-// Only one goroutine will attempt login; others wait and reuse the result.
-func (c *ApiClient) ensureLoggedIn(ctx context.Context) error {
-	c.loginMu.Lock()
-	defer c.loginMu.Unlock()
-
-	// Double-check: another goroutine may have already logged in while we waited.
-	if c.isLoggedIn() && !c.sessionExpired() {
-		return nil
-	}
-
-	// If not logged in and a previous login already failed, don't retry.
-	if !c.isLoggedIn() && c.loginErr != nil {
-		return c.loginErr
-	}
-
-	// Clear any stale loginErr before attempting (e.g. token-expiry refresh).
-	c.loginErr = nil
-	return c.loginWithRetry(ctx)
+	return "", fmt.Errorf("GET %s answered %s; set ControllerKind if this is a controller",
+		c.baseURL.Redacted(), strings.TrimSpace(resp.Status))
 }
 
 func (c *ApiClient) setServerVersion(ctx context.Context) error {
@@ -607,46 +430,11 @@ func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) 
 	return c.do(ctx, method, c.baseURL.ResolveReference(ref).String(), body, out)
 }
 
-func (c *ApiClient) do(
-	ctx context.Context,
-	method, relativeURL string,
-	reqBody any,
-	respBody any,
-	query ...map[string]string,
-) error {
-	// For username/password auth (no API key), ensure we are logged in before making requests.
-	if c.apiKey == "" && c.username != "" && c.password != "" {
-		// Wait for any in-progress login to complete, then check if we need to login.
-		c.loginMu.RLock()
-		needsLogin := !c.isLoggedIn() || c.sessionExpired()
-		c.loginMu.RUnlock()
-
-		if needsLogin {
-			if err := c.ensureLoggedIn(ctx); err != nil {
-				return err
-			}
-		}
-
-		// Acquire read lock for the duration of the request (blocks while login is in progress).
-		c.loginMu.RLock()
-		defer c.loginMu.RUnlock()
-
-		// Verify authentication after awaiting the login semaphore.
-		if !c.isLoggedIn() {
-			if c.loginErr != nil {
-				return fmt.Errorf("login failed: %w", c.loginErr)
-			}
-			return &LoginRequiredError{}
-		}
-	}
-
-	return c.doRequest(ctx, method, relativeURL, reqBody, respBody, query...)
-}
-
-// doRequest performs the actual HTTP request. It is separated from do so that
+// doRequest sends one request in session s. It is separated from do so that
 // login can call it directly without triggering login-check recursion.
 func (c *ApiClient) doRequest(
 	ctx context.Context,
+	s *session,
 	method, relativeURL string,
 	reqBody any,
 	respBody any,
@@ -669,6 +457,7 @@ func (c *ApiClient) doRequest(
 	if err != nil {
 		return fmt.Errorf("unable to parse URL: %s %s %w", method, relativeURL, err)
 	}
+	target := reqURL.Redacted() // for errors: Do passes a whole URL
 
 	if len(query) > 0 {
 		queryValues := reqURL.Query()
@@ -692,162 +481,95 @@ func (c *ApiClient) doRequest(
 		reqURL.Path = path.Join(c.apiPath, reqURL.Path)
 	}
 
-	url := c.baseURL.ResolveReference(reqURL)
-	req, err := http.NewRequestWithContext(ctx, method, url.String(), reqReader)
+	reqURL = c.baseURL.ResolveReference(reqURL)
+	req, err := http.NewRequestWithContext(ctx, method, reqURL.String(), reqReader)
 	if err != nil {
-		return fmt.Errorf("unable to create request: %s %s %w", method, relativeURL, err)
+		return fmt.Errorf("unable to create request: %s %s %w", method, target, err)
 	}
 
-	req.Header.Set("User-Agent", "terraform-provider-unifi/0.1")
+	req.Header.Set("User-Agent", c.userAgent)
 	req.Header.Add("Accept", "application/json")
 	req.Header.Add("Content-Type", "application/json; charset=utf-8")
 
 	if c.apiKey != "" {
 		req.Header.Set("X-Api-Key", c.apiKey)
 	}
-	if csrf := c.csrfToken(); csrf != "" {
+	c.sessionMu.Lock()
+	csrf := s.csrf
+	c.sessionMu.Unlock()
+	if csrf != "" {
 		req.Header.Set("X-Csrf-Token", csrf)
 	}
 
-	resp, err := c.c.do(req)
+	resp, err := c.c.do(req, s.jar)
 	if err != nil {
-		return fmt.Errorf("unable to perform request: %s %s %w", method, relativeURL, err)
+		return fmt.Errorf("unable to perform request: %s %s %w", method, target, err)
 	}
 	defer resp.Body.Close()
+	c.updateSession(s, resp.Header)
 
-	if resp.StatusCode == http.StatusNotFound {
-		var typeName string
-		if t := reflect.TypeOf(respBody); t != nil {
-			typeName = t.String()
-		}
-		return &NotFoundError{
-			Type: typeName,
-		}
-	}
-
-	// Surface controller rate-limiting (HTTP 429) as a typed error so callers
-	// (notably login) can back off honoring Retry-After instead of failing with
-	// an opaque error.
-	if resp.StatusCode == http.StatusTooManyRequests {
-		return &RateLimitError{RetryAfter: parseRetryAfter(resp)}
-	}
-
-	if csrf := resp.Header.Get("X-Updated-Csrf-Token"); csrf != "" {
-		c.setCSRFToken(csrf)
-	} else if csrf := resp.Header.Get("X-Csrf-Token"); csrf != "" {
-		c.setCSRFToken(csrf)
-	}
-	if exp := resp.Header.Get("X-Token-Expire-Time"); exp != "" {
-		if ms, err := strconv.ParseInt(exp, 10, 64); err == nil {
-			c.sessionMu.Lock()
-			c.tokenExpiry = time.UnixMilli(ms)
-			c.sessionMu.Unlock()
-		}
-	}
-
+	body, readErr := readBody(resp.Body, c.maxBody)
 	successCodes := []int{http.StatusOK, http.StatusCreated, http.StatusAccepted, http.StatusNoContent}
-	if !slices.Contains(successCodes, resp.StatusCode) {
-		if resp.StatusCode == http.StatusUnauthorized {
-			return &LoginRequiredError{APIKey: c.apiKey != ""}
-		}
-		errBytes, _ := io.ReadAll(resp.Body)
-		errBody := struct {
-			Meta meta `json:"meta"`
-			Data []struct {
-				// Measured on 10.4.57: the per-failure detail sits
-				// directly on the data element, not under data[].meta.
-				// Both are decoded because only the former is confirmed.
-				RC         string           `json:"rc"`
-				Message    string           `json:"msg"`
-				Validation *ValidationError `json:"validationError"`
-				Meta       meta             `json:"meta"`
-			} `json:"data"`
-			// Some responses carry the validation detail beside the
-			// envelope rather than inside meta; take it from either.
-			Validation *ValidationError `json:"validationError"`
-		}{}
-		if err = json.Unmarshal(errBytes, &errBody); err != nil {
-			return fmt.Errorf("error answer is not JSON: %w (%s) for %s %s",
-				err, strings.TrimSpace(resp.Status), method, url.String())
-		}
-		// data[] carries the specific failure -- which field, and what it
-		// had to match -- while meta carries only a generic code. On a bad
-		// enum value meta says api.err.InvalidPayload and data says
-		// api.err.InvalidValue plus the field name and pattern, so prefer
-		// data whenever it reports anything.
-		var apiErr error
-		for _, d := range errBody.Data {
-			detail := meta{RC: d.RC, Message: d.Message, Validation: d.Validation}
-			if detail.RC != "error" {
-				detail = d.Meta
-			}
-			if detail.RC == "error" {
-				apiErr = detail.error()
-				break
-			}
-		}
-		if apiErr == nil {
-			apiErr = errBody.Meta.error()
-		}
-		// The v2 API reports errors with a different shape
-		// ({"code","message","errorCode"}) that the v1 meta decoder above leaves
-		// empty. Fall back to it so callers get the controller's actual message
-		// (e.g. api.err.PurePoeRequiresUplinkException) instead of a bare HTTP 400.
-		var ae *APIError
-		if !errors.As(apiErr, &ae) || ae == nil || ae.Message == "" {
-			v2 := struct {
-				Code    string `json:"code"`
-				Message string `json:"message"`
-			}{}
-			if json.Unmarshal(errBytes, &v2) == nil && (v2.Message != "" || v2.Code != "") {
-				msg := v2.Message
-				switch {
-				case msg == "":
-					msg = v2.Code
-				case v2.Code != "":
-					msg = v2.Code + ": " + msg
-				}
-				apiErr = &APIError{RC: v2.Code, Message: msg}
-			}
-		}
-		// Whichever decoder produced the error, give it the controller's
-		// field-level detail if that arrived outside meta.
-		if errBody.Validation != nil {
-			if errors.As(apiErr, &ae) && ae != nil && ae.Validation == nil {
-				ae.Validation = errBody.Validation
-			}
-		}
-		if c.includeRequestBodyInErrors {
-			return fmt.Errorf(
-				"%w (%s) for %s %s\npayload: %s",
-				apiErr,
-				strings.TrimSpace(resp.Status),
-				method,
-				url.String(),
-				redactSensitivePayload(reqBytes),
-			)
-		}
-		return fmt.Errorf(
-			"%w (%s) for %s %s",
-			apiErr,
-			strings.TrimSpace(resp.Status),
-			method,
-			url.String(),
-		)
+	refused := !slices.Contains(successCodes, resp.StatusCode)
+	if !refused && readErr != nil {
+		return fmt.Errorf("unable to read body: %s %s %w", method, target, readErr)
+	}
+	// The v1 API can refuse a request and still answer 200.
+	if refused || envelopeRefuses(body) {
+		apiErr := decodeAPIError(body, append(c.secrets(resp), payloadSecrets(reqBytes)...))
+		apiErr.Status, apiErr.Method, apiErr.Path = resp.StatusCode, method, reqURL.EscapedPath()
+		return c.requestError(apiErr, resp, respBody, reqBytes, reqURL.Redacted())
 	}
 
 	if respBody == nil || resp.ContentLength == 0 {
 		return nil
 	}
-
-	// TODO: check rc in addition to status code?
-
-	err = json.NewDecoder(resp.Body).Decode(respBody)
-	if err != nil {
-		return fmt.Errorf("unable to decode body: %s %s %w", method, relativeURL, err)
+	if err := json.NewDecoder(bytes.NewReader(body)).Decode(respBody); err != nil {
+		return fmt.Errorf("unable to decode body: %s %s %w", method, target, err)
 	}
-
 	return nil
+}
+
+func (c *ApiClient) updateSession(s *session, h http.Header) {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	if csrf := cmp.Or(h.Get("X-Updated-Csrf-Token"), h.Get("X-Csrf-Token")); csrf != "" {
+		s.csrf = csrf
+	}
+	if ms, err := strconv.ParseInt(h.Get("X-Token-Expire-Time"), 10, 64); err == nil {
+		s.expiry = time.UnixMilli(ms)
+	}
+}
+
+// readBody reads all of r, and fails rather than return the start of a body
+// longer than limit.
+func readBody(r io.Reader, limit int64) ([]byte, error) {
+	body, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if int64(len(body)) > limit {
+		return body[:limit], fmt.Errorf("the answer is longer than %d bytes", limit)
+	}
+	return body, err
+}
+
+// requestError picks the type callers match for a status and adds the request.
+func (c *ApiClient) requestError(apiErr *APIError, resp *http.Response, respBody any, reqBytes []byte, target string) error {
+	switch {
+	case apiErr.Status == http.StatusNotFound:
+		var typeName string
+		if t := reflect.TypeOf(respBody); t != nil {
+			typeName = t.String()
+		}
+		return &NotFoundError{Type: typeName, api: apiErr}
+	case apiErr.Status == http.StatusTooManyRequests:
+		return &RateLimitError{RetryAfter: parseRetryAfter(resp), api: apiErr}
+	case errors.Is(apiErr, ErrLoginRequired):
+		return &LoginRequiredError{APIKey: c.apiKey != "", api: apiErr}
+	}
+	err := fmt.Errorf("%w (%s) for %s %s", apiErr, strings.TrimSpace(resp.Status), apiErr.Method, target)
+	if c.includeRequestBodyInErrors {
+		err = fmt.Errorf("%w\npayload: %s", err, redactSensitivePayload(reqBytes))
+	}
+	return err
 }
 
 type meta struct {
@@ -964,6 +686,51 @@ func isSensitiveKey(k string) bool {
 		}
 	}
 	return false
+}
+
+// payloadSecrets returns the values a request body holds under secret names, as
+// the controller may repeat one in an error.
+func payloadSecrets(b []byte) []string {
+	var out []string
+	var walk func(v any)
+	walk = func(v any) {
+		switch t := v.(type) {
+		case map[string]any:
+			for k, val := range t {
+				// Not isSensitiveKey: the controller's list has plain names too.
+				if s, ok := val.(string); ok && (sensitiveNamePattern.MatchString(k) || strings.Contains(strings.ToLower(k), "pre_shared_key")) {
+					out = append(out, s)
+				}
+				walk(val)
+			}
+		case []any:
+			for _, item := range t {
+				walk(item)
+			}
+		}
+	}
+	var v any
+	if json.Unmarshal(b, &v) == nil {
+		walk(v)
+	}
+	return out
+}
+
+const redactedText = "[redacted]"
+
+// scrub blots secrets out of text. It leaves one under five characters, which
+// would take ordinary words and error codes with it.
+func scrub(text string, secrets []string) string {
+	for _, secret := range secrets {
+		if len(secret) < 5 {
+			continue
+		}
+		text = strings.ReplaceAll(text, secret, redactedText)
+		if quoted, err := json.Marshal(secret); err == nil {
+			text = strings.ReplaceAll(text, string(quoted[1:len(quoted)-1]), redactedText)
+		}
+	}
+	return text
 }
 
 func Ptr[T any](in T) *T {

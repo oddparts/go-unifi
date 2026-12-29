@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -56,21 +58,25 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-func newRetryClient() *retryClient {
+func newTransport() *http.Transport {
+	return &http.Transport{
+		Proxy: http.ProxyFromEnvironment,
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   runtime.GOMAXPROCS(0) + 1,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: time.Second,
+	}
+}
+
+func newRetryClient(client *http.Client) *retryClient {
 	return &retryClient{
-		http: &http.Client{CheckRedirect: checkRedirect, Transport: &http.Transport{
-			Proxy: http.ProxyFromEnvironment,
-			DialContext: (&net.Dialer{
-				Timeout:   30 * time.Second,
-				KeepAlive: 30 * time.Second,
-			}).DialContext,
-			ForceAttemptHTTP2:     true,
-			MaxIdleConns:          100,
-			MaxIdleConnsPerHost:   runtime.GOMAXPROCS(0) + 1,
-			IdleConnTimeout:       90 * time.Second,
-			TLSHandshakeTimeout:   10 * time.Second,
-			ExpectContinueTimeout: time.Second,
-		}},
+		http:     client,
 		retryMax: 4,
 		waitMin:  time.Second,
 		waitMax:  30 * time.Second,
@@ -78,9 +84,11 @@ func newRetryClient() *retryClient {
 	}
 }
 
-// do sends req, retrying up to retryMax times. A final 429 is returned as a
-// response so the caller can read its Retry-After.
-func (c *retryClient) do(req *http.Request) (*http.Response, error) {
+// do sends req with jar's cookies, retrying up to retryMax times. The last
+// response is returned whatever its status, for the caller to decode.
+func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response, error) {
+	client := *c.http
+	client.Jar = jar
 	ctx := req.Context()
 	target := req.URL.Redacted()
 	switch l := c.logger.(type) {
@@ -101,7 +109,7 @@ func (c *retryClient) do(req *http.Request) (*http.Response, error) {
 			try.Body = body
 		}
 
-		resp, err := c.http.Do(try)
+		resp, err := client.Do(try)
 		retry, ctxErr := shouldRetry(ctx, req.Method, resp, err)
 		if err != nil {
 			switch l := c.logger.(type) {
@@ -136,24 +144,35 @@ func (c *retryClient) do(req *http.Request) (*http.Response, error) {
 			continue
 		}
 
-		if !retry && ctxErr == nil && err == nil {
-			return resp, nil
-		}
-		defer c.http.CloseIdleConnections()
 		if ctxErr != nil {
+			if err == nil {
+				drain(resp)
+			}
 			err = ctxErr
 		}
-		if resp != nil {
-			if resp.StatusCode == http.StatusTooManyRequests && err == nil {
-				return resp, nil
-			}
-			drain(resp)
+		if err != nil {
+			c.http.CloseIdleConnections()
+			return nil, err
 		}
-		if err == nil {
-			err = fmt.Errorf("%s, giving up after %d attempt(s)", strings.TrimSpace(resp.Status), attempt+1)
-		}
-		return nil, err
+		return resp, nil
 	}
+}
+
+func idempotent(method string) bool {
+	return slices.Contains([]string{
+		http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete, http.MethodOptions,
+	}, method)
+}
+
+// reportsCode looks for the controller's own error code in a response, and
+// leaves the body readable.
+func reportsCode(resp *http.Response) bool {
+	head, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	resp.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(bytes.NewReader(head), resp.Body), resp.Body}
+	return bytes.Contains(head, []byte("api.err."))
 }
 
 // shouldRetry reports whether the attempt may be sent again. The error is set
@@ -170,7 +189,7 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 	}
 	// Measured on 10.6.101: a create answered 500 can still persist, so a POST is
 	// replayed only after a dial failure. PUT replaces the whole document.
-	if method == http.MethodPost {
+	if !idempotent(method) {
 		var opErr *net.OpError
 		if resp != nil || !errors.As(err, &opErr) || opErr.Op != "dial" {
 			return false, nil
@@ -188,8 +207,8 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 		return !permanentErrorRe.MatchString(urlErr.Error()) && !errors.As(urlErr.Err, &certErr) &&
 			!errors.Is(urlErr.Err, errUnsafeRedirect), nil
 	}
-	return resp.StatusCode == 0 ||
-		resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented, nil
+	// A coded refusal is the controller's decision, not an outage.
+	return resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented && !reportsCode(resp), nil
 }
 
 // backoff honours Retry-After on 429 and 503, uncapped, and otherwise doubles

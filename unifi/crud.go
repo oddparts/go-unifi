@@ -15,8 +15,8 @@ import (
 // answer the value itself.
 
 // envelope is the v1 response body. Meta carries the controller's own status,
-// which the readers below ignore: a request that failed has already been
-// turned into an error by do.
+// which the readers below ignore: do has already turned a refusal into an
+// error, whatever its HTTP status.
 type envelope[T any] struct {
 	Meta meta `json:"meta"`
 	Data []T  `json:"data"`

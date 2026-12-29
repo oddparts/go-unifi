@@ -71,7 +71,7 @@ func TestTransportDefaultRetryBudgetResendsBody(t *testing.T) {
 				body, want = map[string]string{"name": "x"}, `{"name":"x"}`
 			}
 			err := c.do(context.Background(), method, "api/thing", body, nil)
-			if err == nil || !strings.HasSuffix(err.Error(), "giving up after 5 attempt(s)") {
+			if err == nil || !strings.Contains(err.Error(), "502 Bad Gateway") {
 				t.Fatalf("err = %v", err)
 			}
 			if !slices.Equal(bodies, []string{want, want, want, want, want}) {
@@ -310,7 +310,7 @@ func TestLoginExpiredSessionLogsInOnce(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	logins.Store(0)
-	c.tokenExpiry = time.Now().Add(-time.Minute)
+	c.session.expiry = time.Now().Add(-time.Minute)
 
 	var wg sync.WaitGroup
 	for range 8 {

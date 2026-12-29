@@ -213,16 +213,7 @@ func (c *ApiClient) adoptDevice(ctx context.Context, site, mac string) error {
 		Cmd: "adopt",
 		MAC: mac,
 	}
-	var respBody struct {
-		Meta meta `json:"meta"`
-	}
-	if err := c.siteCommand(ctx, site, "devmgr", reqBody, &respBody); err != nil {
-		return err
-	}
-	if respBody.Meta.RC == "" {
-		return nil
-	}
-	return respBody.Meta.error()
+	return c.siteCommand(ctx, site, "devmgr", reqBody, nil)
 }
 
 // adoptNotReady reports the refusals a controller gives an adopt that came

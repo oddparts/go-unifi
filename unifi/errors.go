@@ -1,9 +1,23 @@
 package unifi
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"strings"
 	"time"
 )
+
+// Match these with errors.Is. The typed errors below carry more, and each one
+// that came from an HTTP answer also yields its *APIError to errors.As.
+var (
+	ErrNotFound      = errors.New("not found")
+	ErrLoginRequired = errors.New("login required")
+)
+
+const codeLoginRequired = "api.err.LoginRequired"
 
 // RateLimitError indicates the controller rejected a request with HTTP 429
 // (Too Many Requests). UniFi rate-limits POST /api/auth/login in particular, so
@@ -13,7 +27,11 @@ import (
 // entirely.
 type RateLimitError struct {
 	RetryAfter time.Duration
+
+	api *APIError
 }
+
+func (err *RateLimitError) Unwrap() error { return err.api.orNil() }
 
 func (err *RateLimitError) Error() string {
 	if err.RetryAfter > 0 {
@@ -27,7 +45,13 @@ func (err *RateLimitError) Error() string {
 
 type LoginRequiredError struct {
 	APIKey bool // true when the rejection is for an API-key request
+
+	api *APIError
 }
+
+func (err *LoginRequiredError) Is(target error) bool { return target == ErrLoginRequired }
+
+func (err *LoginRequiredError) Unwrap() error { return err.api.orNil() }
 
 func (err *LoginRequiredError) Error() string {
 	if err.APIKey {
@@ -40,7 +64,13 @@ type NotFoundError struct {
 	Type  string
 	Attr  string
 	Value string
+
+	api *APIError
 }
+
+func (err *NotFoundError) Is(target error) bool { return target == ErrNotFound }
+
+func (err *NotFoundError) Unwrap() error { return err.api.orNil() }
 
 func (err *NotFoundError) Error() string {
 	if err.Attr != "" && err.Value != "" {
@@ -60,9 +90,9 @@ type ValidationError struct {
 	Pattern string `json:"pattern"`
 }
 
-// APIError is an error the controller reported in its response envelope. RC
-// and Message carry the controller's own code and message; Validation is set
-// only when the controller named a specific field.
+// APIError is any answer in which the controller refused a request. RC and
+// Message carry the controller's own code and message; Validation is set only
+// when the controller named a specific field.
 type APIError struct {
 	RC      string
 	Message string
@@ -70,10 +100,41 @@ type APIError struct {
 	// Reach it with errors.As on *APIError to map the failure back onto the
 	// field that caused it.
 	Validation *ValidationError
+
+	// Code is the controller's error code, such as api.err.InvalidPayload,
+	// whichever API answered.
+	Code string
+	// Status is the HTTP status. The v1 API can refuse with a 200.
+	Status int
+	Method string
+	Path   string // as sent, without host or query
+	// Body is the start of an answer that held no code or message. Credentials
+	// in it are redacted.
+	Body string
+}
+
+func (err *APIError) Is(target error) bool {
+	switch target {
+	case ErrNotFound:
+		return err.Status == http.StatusNotFound
+	case ErrLoginRequired:
+		return err.Status == http.StatusUnauthorized || err.Code == codeLoginRequired
+	}
+	return false
+}
+
+func (err *APIError) orNil() error {
+	if err == nil {
+		return nil
+	}
+	return err
 }
 
 func (err *APIError) Error() string {
 	if err.Validation == nil || err.Validation.Field == "" {
+		if err.Message == "" {
+			return "the controller gave no reason"
+		}
 		return err.Message
 	}
 
@@ -87,4 +148,81 @@ func (err *APIError) Error() string {
 		return detail
 	}
 	return fmt.Sprintf("%s: %s", err.Message, detail)
+}
+
+// envelopeRefuses reports whether body is a v1 envelope with meta.rc "error".
+func envelopeRefuses(body []byte) bool {
+	var envelope struct {
+		Meta struct {
+			RC string `json:"rc"`
+		} `json:"meta"`
+	}
+	// A v2 body of another shape fails to decode, and is no refusal.
+	_ = json.Unmarshal(body, &envelope)
+	return envelope.Meta.RC == "error"
+}
+
+// decodeAPIError reads the refusal in body, whichever API sent it, and blots
+// secrets out of what it keeps.
+func decodeAPIError(body []byte, secrets []string) *APIError {
+	var answer struct {
+		Meta meta `json:"meta"`
+		Data []struct {
+			// Measured on 10.4.57: the per-failure detail sits
+			// directly on the data element, not under data[].meta.
+			// Both are decoded because only the former is confirmed.
+			RC         string           `json:"rc"`
+			Message    string           `json:"msg"`
+			Validation *ValidationError `json:"validationError"`
+			Meta       meta             `json:"meta"`
+		} `json:"data"`
+		// Some responses carry the validation detail beside the
+		// envelope rather than inside meta; take it from either.
+		Validation *ValidationError `json:"validationError"`
+		// The v2 API and UniFi OS answer without an envelope.
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}
+	// Members of an unexpected type are skipped, and the rest still decoded.
+	_ = json.Unmarshal(body, &answer)
+
+	// data[] carries the specific failure -- which field, and what it
+	// had to match -- while meta carries only a generic code. On a bad
+	// enum value meta says api.err.InvalidPayload and data says
+	// api.err.InvalidValue plus the field name and pattern, so prefer
+	// data whenever it reports anything.
+	found := answer.Meta
+	for _, d := range answer.Data {
+		detail := meta{RC: d.RC, Message: d.Message, Validation: d.Validation}
+		if detail.RC != "error" {
+			detail = d.Meta
+		}
+		if detail.RC == "error" {
+			found = detail
+			break
+		}
+	}
+	err := &APIError{RC: found.RC, Message: found.Message, Code: found.Message, Validation: found.Validation}
+	if err.Message == "" && (answer.Code != "" || answer.Message != "") {
+		err.RC, err.Code, err.Message = answer.Code, answer.Code, answer.Message
+		switch {
+		case err.Message == "":
+			err.Message = err.Code
+		case err.Code != "":
+			err.Message = err.Code + ": " + err.Message
+		}
+	}
+	if err.Validation == nil {
+		err.Validation = answer.Validation
+	}
+	if err.Message == "" {
+		text := string(bytes.TrimSpace(body))
+		if json.Valid(body) {
+			text = redactSensitivePayload(body)
+		}
+		text = scrub(text, secrets)
+		err.Body = strings.ToValidUTF8(text[:min(len(text), 1024)], "")
+	}
+	err.Message, err.Code, err.RC = scrub(err.Message, secrets), scrub(err.Code, secrets), scrub(err.RC, secrets)
+	return err
 }

@@ -57,15 +57,5 @@ func (c *ApiClient) deviceCommand(ctx context.Context, site string, cmd deviceCo
 	}
 	cmd.MAC = types.NormalizeMAC(cmd.MAC)
 
-	var resp struct {
-		Meta meta `json:"meta"`
-	}
-	if err := c.siteCommand(ctx, site, "devmgr", cmd, &resp); err != nil {
-		return err
-	}
-	// The controller can refuse a command with HTTP 200.
-	if resp.Meta.RC == "" {
-		return nil
-	}
-	return resp.Meta.error()
+	return c.siteCommand(ctx, site, "devmgr", cmd, nil)
 }

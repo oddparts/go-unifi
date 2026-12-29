@@ -65,3 +65,22 @@ What differs:
 
 - `LANPatch.Purpose` moves a network between corporate, guest and vlan-only.
 - `PatchSite` changes a site's description.
+
+## The client reports more failures
+
+- A v1 answer with `meta.rc` `"error"` is an error even when its status is 200.
+  Most calls used to return an empty result, or success for a delete.
+- `New` fails when it cannot tell what kind of controller it reached. Set
+  `Config.ControllerKind` to skip the check.
+- A 404, 401 or 429 now also matches `*APIError`, which has the status, method,
+  path and code. Test for `*NotFoundError`, `*LoginRequiredError` or
+  `*RateLimitError` first if you handle both. `errors.Is` with `ErrNotFound` or
+  `ErrLoginRequired` works too.
+- An answer that is not JSON is an `*APIError` with the text in `Body`.
+- A 5xx is no longer retried when it carries an `api.err` code, or for a `PATCH`
+  sent through `Do`.
+
+With a username and password, the client logs in again when its session ends. A
+`POST` is repeated afterwards only when the 401 shows it was never handled.
+
+The default `User-Agent` is `go-unifi`. Set `Config.UserAgent` to your own.

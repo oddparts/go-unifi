@@ -1,0 +1,170 @@
+package unifi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// The controller repeats every credential a request carried, in each kind of
+// answer.
+func TestErrorsNeverCarryCredentials(t *testing.T) {
+	const password, passphrase, urlPassword = `synthetic"pw`, "synthetic-psk", "synthetic-url-pw"
+	const token, cookie, apiKey = "synthetic-token", "synthetic-cookie", "synthetic-key"
+
+	var status int
+	var body string
+	refuseLogin := false
+	srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == loginPathNew && !refuseLogin {
+			w.Header().Set("X-Csrf-Token", token)
+			http.SetCookie(w, &http.Cookie{Name: "TOKEN", Value: cookie, Path: "/"})
+			return
+		}
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
+	})
+	base := strings.Replace(srv.URL, "http://", "http://user:"+urlPassword+"@", 1)
+	check := func(what string, err error) {
+		t.Helper()
+		if err == nil {
+			t.Errorf("%s: no error", what)
+			return
+		}
+		text := err.Error()
+		if apiErr, ok := errors.AsType[*APIError](err); ok {
+			text += fmt.Sprint(apiErr.RC, apiErr.Code, apiErr.Message, apiErr.Body, apiErr.Path)
+		}
+		if strings.Contains(text, "synthetic") {
+			t.Errorf("%s leaks: %s", what, text)
+		}
+	}
+	answers := func(secrets ...string) map[string]string {
+		quoted, _ := json.Marshal(strings.Join(secrets, " "))
+		return map[string]string{
+			"v1":    fmt.Sprintf(`{"meta":{"rc":"error","msg":%s}}`, quoted),
+			"v2":    fmt.Sprintf(`{"code":%s,"message":%[1]s}`, quoted),
+			"JSON":  fmt.Sprintf(`{"detail":%s}`, quoted),
+			"plain": strings.Join(secrets, " "),
+		}
+	}
+
+	withPassword := &Config{BaseURL: base, Username: "admin", Password: password, IncludeRequestBodyInErrors: true}
+	withKey := &Config{BaseURL: base, APIKey: apiKey, IncludeRequestBodyInErrors: true}
+	for _, tc := range []struct {
+		cfg     *Config
+		secrets []string
+	}{
+		{withPassword, []string{password, passphrase, urlPassword, token, cookie}},
+		{withKey, []string{passphrase, urlPassword, apiKey}},
+	} {
+		status = http.StatusOK
+		c, err := New(context.Background(), tc.cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var what string
+		for what, body = range answers(tc.secrets...) {
+			for _, status = range []int{http.StatusBadRequest, http.StatusNotFound, http.StatusUnauthorized} {
+				err := c.Do(context.Background(), http.MethodPost, "api/thing", map[string]string{"x_passphrase": passphrase}, nil)
+				check(fmt.Sprint(what, " ", status), err)
+			}
+		}
+	}
+	refuseLogin = true
+	var what string
+	for what, body = range answers(password, urlPassword) {
+		_, err := New(context.Background(), withPassword)
+		check("login "+what, err)
+	}
+
+	status, body = http.StatusOK, "not JSON"
+	c, err := New(context.Background(), withKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out any
+	check("decode", c.Do(context.Background(), http.MethodGet, "api/thing", nil, &out))
+	c.c.retryMax = 0
+	srv.Close()
+	check("transport", c.Do(context.Background(), http.MethodGet, "api/thing", nil, nil))
+
+	for _, bad := range []string{
+		"http://user:" + urlPassword + "@host:port",
+		"http://user:" + urlPassword + "@host/api",
+	} {
+		_, err := New(context.Background(), &Config{BaseURL: bad, APIKey: apiKey})
+		check(bad, err)
+	}
+	c, err = New(context.Background(), &Config{BaseURL: srv.URL, APIKey: apiKey + "\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("unsendable key", c.VersionErr())
+}
+
+func TestErrorsHideRotatedCredentials(t *testing.T) {
+	n := 0
+	srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+		n++
+		token, cookie := fmt.Sprint("synthetic-token-", n), fmt.Sprint("synthetic-cookie-", n)
+		w.Header().Set("X-Csrf-Token", token)
+		http.SetCookie(w, &http.Cookie{Name: "TOKEN", Value: cookie, Path: "/"})
+		if r.URL.Path != loginPathNew {
+			w.WriteHeader(http.StatusForbidden)
+			fmt.Fprint(w, token, " ", cookie, r.Header)
+		}
+	})
+	c, err := New(context.Background(), &Config{BaseURL: srv.URL, Username: "admin", Password: "synthetic-pw"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var apiErr *APIError
+	err = c.Do(context.Background(), http.MethodGet, "api/thing", nil, nil)
+	if !errors.As(err, &apiErr) || !strings.Contains(apiErr.Body, "Csrf") || strings.Contains(apiErr.Body, "synthetic") {
+		t.Errorf("err = %v, body = %s", err, apiErr.Body)
+	}
+}
+
+func TestPrintingHidesCredentials(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !handleNewStyleSetup(w, r) {
+			w.Header().Set("X-Csrf-Token", "synthetic-token")
+		}
+	}))
+	defer srv.Close()
+	cfg := Config{
+		BaseURL:  strings.Replace(srv.URL, "http://", "http://user:synthetic-url-pw@", 1),
+		Username: "admin", Password: "synthetic-pw",
+	}
+	c, err := New(context.Background(), &cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.APIKey = "synthetic-key"
+
+	encoded, err := json.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	printed := []string{string(encoded)}
+	for _, v := range []any{cfg, &cfg, c, struct{ *ApiClient }{c}} {
+		for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x", "%d"} {
+			printed = append(printed, fmt.Sprintf(verb, v))
+		}
+	}
+	for _, text := range printed {
+		if strings.Contains(text, "synthetic") {
+			t.Errorf("leaks: %s", text)
+		}
+	}
+	if !strings.Contains(string(encoded), `"Username":"admin"`) || cfg.Password != "synthetic-pw" {
+		t.Errorf("encoded = %s, password = %q", encoded, cfg.Password)
+	}
+}

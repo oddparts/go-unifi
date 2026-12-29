@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/netip"
 	"reflect"
 	"slices"
@@ -160,11 +159,8 @@ func (n *Network) networkPurposeOverrides() map[string]func() (any, bool) {
 		// exactly what the mask names.
 		var defaultStart, defaultEnd string
 		if n.ID == "" && n.IPSubnet != nil {
-			var err error
-			defaultStart, defaultEnd, err = dhcpRange(*n.IPSubnet)
-			if err != nil {
-				log.Default().Printf("error calculating DHCP range: %s", err)
-			}
+			// The controller refuses a subnet this cannot read.
+			defaultStart, defaultEnd, _ = dhcpRange(*n.IPSubnet)
 		}
 		rangeBound := func(caller *string, derived string) func() (any, bool) {
 			return func() (any, bool) {

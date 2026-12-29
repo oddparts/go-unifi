@@ -1,0 +1,270 @@
+package unifi
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/cookiejar"
+	"slices"
+	"time"
+)
+
+const (
+	// loginTimeout bounds a login shared between callers. It leaves room for
+	// loginWithRetry to sit out a rate limit.
+	loginTimeout = 5 * time.Minute
+	// loginPause is how long the client waits before logging in again after the
+	// controller refused the login, or refused a request despite a new session.
+	loginPause = time.Minute
+)
+
+// session is what one login earned. Each login makes a new one, so a late answer
+// to an old request cannot change it. ApiClient.sessionMu guards csrf, expiry
+// and refused.
+type session struct {
+	jar     http.CookieJar
+	csrf    string
+	expiry  time.Time
+	refused time.Time // when a request got a 401 although the session was new
+}
+
+// loginCall is a login that every caller needing one waits for. session and err
+// are set before done is closed.
+type loginCall struct {
+	done    chan struct{}
+	session *session
+	err     error
+}
+
+func newSession() *session {
+	jar, _ := cookiejar.New(nil) // never fails without options
+	return &session{jar: jar}
+}
+
+// isNewStyle returns true if the client is configured for UniFi OS authentication
+// (TOKEN cookie + X-CSRF-Token via /api/auth/login). Returns false for standalone
+// Network Application authentication (unifises cookie via /api/login).
+func (c *ApiClient) isNewStyle() bool {
+	return c.loginPath == loginPathNew
+}
+
+// isLoggedIn reports whether s holds a login: a CSRF token on UniFi OS, a
+// unifises cookie on a standalone controller. The caller holds sessionMu.
+func (c *ApiClient) isLoggedIn(s *session) bool {
+	if c.isNewStyle() {
+		return s.csrf != ""
+	}
+	return slices.ContainsFunc(s.jar.Cookies(c.baseURL), func(cookie *http.Cookie) bool {
+		return cookie.Name == "unifises"
+	})
+}
+
+func (c *ApiClient) usesPassword() bool {
+	return c.apiKey == "" && c.username != "" && c.password != ""
+}
+
+// currentSession returns a session to send with. It logs in when there is none,
+// it expired, or it is the one the controller rejected. Callers share one login,
+// and each waits no longer than its own context allows.
+func (c *ApiClient) currentSession(ctx context.Context, rejected *session) (*session, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	c.sessionMu.Lock()
+	if s := c.session; s != rejected && c.isLoggedIn(s) && (s.expiry.IsZero() || time.Now().Before(s.expiry)) {
+		c.sessionMu.Unlock()
+		return s, nil
+	}
+	call := c.login
+	if call == nil {
+		if c.loginErr != nil && time.Since(c.loginErrAt) < loginPause {
+			defer c.sessionMu.Unlock()
+			return nil, fmt.Errorf("login failed: %w", c.loginErr)
+		}
+		call = &loginCall{done: make(chan struct{})}
+		c.login = call
+		go c.sharedLogin(context.WithoutCancel(ctx), call)
+	}
+	c.sessionMu.Unlock()
+
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-call.done:
+	}
+	if call.err != nil {
+		return nil, fmt.Errorf("login failed: %w", call.err)
+	}
+	return call.session, nil
+}
+
+func (c *ApiClient) sharedLogin(ctx context.Context, call *loginCall) {
+	ctx, cancel := context.WithTimeout(ctx, loginTimeout)
+	defer cancel()
+	s, err := c.loginWithRetry(ctx)
+
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	call.session, call.err = s, err
+	c.login, c.loginErr = nil, nil
+	if err == nil {
+		c.session = s
+	} else if loginRefused(err) {
+		c.loginErr, c.loginErrAt = err, time.Now()
+	}
+	close(call.done)
+}
+
+// loginRefused reports whether the controller itself turned the login down.
+// Anything else, such as a lost connection, may work on the next try.
+func loginRefused(err error) bool {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+	var apiErr *APIError
+	return errors.Is(err, errLoginNotEstablished) || errors.As(err, &apiErr) && apiErr.Status < 500
+}
+
+// doLogin logs in once, into a session of its own.
+func (c *ApiClient) doLogin(ctx context.Context) (*session, error) {
+	s := newSession()
+	err := c.doRequest(ctx, s, http.MethodPost, c.loginPath, &struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}{
+		Username: c.username,
+		Password: c.password,
+	}, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	// A 2xx with no session (empty body / missing CSRF cookie) happens when the
+	// controller throttles login without a clear error status. Treat it as a
+	// retryable failure instead of a silent "logged-in but broken" state.
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	if !c.isLoggedIn(s) {
+		return nil, errLoginNotEstablished
+	}
+	return s, nil
+}
+
+// loginWithRetry performs login, retrying on controller rate-limiting (HTTP 429)
+// and on success-without-session responses. It honors the controller's
+// Retry-After hint (capped by loginRetryMaxWait) so a normal Terraform workflow
+// survives the login rate-limit instead of failing with a confusing error.
+func (c *ApiClient) loginWithRetry(ctx context.Context) (*session, error) {
+	var lastErr error
+	for attempt := 0; attempt < loginRetryMax; attempt++ {
+		s, err := c.doLogin(ctx)
+		if err == nil {
+			return s, nil
+		}
+		lastErr = err
+
+		var rle *RateLimitError
+		isRateLimit := errors.As(err, &rle)
+		if !isRateLimit && !errors.Is(err, errLoginNotEstablished) {
+			return nil, err // not a transient rate-limit condition
+		}
+
+		if attempt == loginRetryMax-1 {
+			break // don't sleep after the final attempt
+		}
+
+		var wait time.Duration
+		if isRateLimit && rle.RetryAfter > 0 {
+			// Honor the controller's Retry-After hint, capped.
+			wait = min(rle.RetryAfter, loginRetryMaxWait)
+		} else {
+			// No usable Retry-After (UniFi's login 429 sends none): back off
+			// exponentially from the base so a single run rides out the window.
+			wait = loginRetryBackoff << attempt
+			if wait <= 0 || wait > loginRetryBackoffCap {
+				wait = loginRetryBackoffCap
+			}
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("%w, waiting to repeat a login: %w", ctx.Err(), lastErr)
+		case <-time.After(wait):
+		}
+	}
+	return nil, lastErr
+}
+
+// do sends one request. Under username and password it logs in first when
+// needed, and once more when the controller no longer accepts the session.
+func (c *ApiClient) do(
+	ctx context.Context,
+	method, relativeURL string,
+	reqBody any,
+	respBody any,
+	query ...map[string]string,
+) error {
+	if !c.usesPassword() {
+		return c.doRequest(ctx, c.session, method, relativeURL, reqBody, respBody, query...)
+	}
+
+	s, err := c.currentSession(ctx, nil)
+	if err != nil {
+		return err
+	}
+	err = c.doRequest(ctx, s, method, relativeURL, reqBody, respBody, query...)
+	if !errors.Is(err, ErrLoginRequired) || c.recentlyRefused(s) {
+		return err
+	}
+
+	next, loginErr := c.currentSession(ctx, s)
+	if loginErr != nil {
+		return fmt.Errorf("%w; %w", err, loginErr)
+	}
+	if !idempotent(method) && !refusedUnprocessed(err) {
+		return err
+	}
+	err = c.doRequest(ctx, next, method, relativeURL, reqBody, respBody, query...)
+	if errors.Is(err, ErrLoginRequired) {
+		c.sessionMu.Lock()
+		next.refused = time.Now()
+		c.sessionMu.Unlock()
+	}
+	return err
+}
+
+// recentlyRefused reports whether a login lately did not help. A controller also
+// answers 401 for a site the account cannot see, and logins are rate-limited.
+func (c *ApiClient) recentlyRefused(s *session) bool {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	return time.Since(s.refused) < loginPause
+}
+
+// refusedUnprocessed reports whether a 401 came from the login check that runs
+// before a request is handled: Network's own code, or UniFi OS's plain text.
+func refusedUnprocessed(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) &&
+		(apiErr.Code == codeLoginRequired || apiErr.Status == http.StatusUnauthorized && apiErr.Body == "Unauthorized")
+}
+
+// secrets returns every credential that went out with resp's request or came
+// back in its headers. Either can be rotated by the answer that repeats it.
+func (c *ApiClient) secrets(resp *http.Response) []string {
+	sent := resp.Request
+	out := []string{
+		c.apiKey, c.password, sent.Header.Get("X-Csrf-Token"),
+		resp.Header.Get("X-Csrf-Token"), resp.Header.Get("X-Updated-Csrf-Token"),
+	}
+	if c.baseURL != nil { // nil while the cloud connector looks for its console
+		p, _ := c.baseURL.User.Password()
+		out = append(out, p)
+	}
+	for _, cookie := range append(sent.Cookies(), resp.Cookies()...) {
+		out = append(out, cookie.Value)
+	}
+	return out
+}

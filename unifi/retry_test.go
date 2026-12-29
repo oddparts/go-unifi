@@ -96,7 +96,6 @@ func TestTransportRetriesIdempotentMethodsOn500(t *testing.T) {
 				if r.Method == method && strings.HasSuffix(r.URL.Path, "/rest/networkconf/abc") {
 					atomic.AddInt32(&hits, 1)
 					w.WriteHeader(http.StatusInternalServerError)
-					_, _ = w.Write([]byte(`{"meta":{"rc":"error","msg":"api.err.Boom"},"data":[]}`))
 					return
 				}
 				w.WriteHeader(http.StatusOK)

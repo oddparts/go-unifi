@@ -837,6 +837,492 @@
       }
     }
   },
+  "unset": {
+    "SettingMgmt": {
+      "x_ssh_password": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "account": {
+      "networkconf_id": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "tunnel_config_type": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "vlan": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "dhcpoption": {
+      "width": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "dynamicdns": {
+      "login": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "server": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "x_password": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "hotspotop": {
+      "note": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "hotspotpackage": {
+      "index": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "limit_down": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "limit_quota": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "limit_up": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "trial_reset": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "networkconf": {
+      "dhcp_relay_servers": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "dhcpd_dns_1": {
+        "empty": "EMPTY-VARIES (corporate: EMPTY-CLEARS (stored \"\"); vpn-client: EMPTY-REJECTED (400 api.err.WireguardMissingInterfaceDns); vpn-server: EMPTY-CLEARS (stored \"\"))",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_dns_2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_dns_3": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_dns_4": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_ip_1": {
+        "empty": "EMPTY-REJECTED (400 api.err.MissingIPAddress)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_ip_2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-CLEARS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_ip_3": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-CLEARS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_ntp_1": {
+        "empty": "EMPTY-REJECTED (400 api.err.NtpAddressInvalid)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_ntp_2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_tftp_server": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_unifi_controller": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_wins_1": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_wins_2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_wins_enabled": {
+        "empty": "EMPTY-CLEARS (stored false)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpd_wpad_url": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpdv6_dns_1": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpdv6_dns_2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpdv6_dns_3": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpdv6_dns_4": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dhcpdv6_leasetime": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "ip_subnet": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "radiusprofile_id": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidRadiusProfile)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "vlan": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "vlan_enabled": {
+        "empty": "EMPTY-REJECTED (400 api.err.VlanUsed)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wan_dhcp_options": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "wan_dhcpv6_options": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "wan_dns1": {
+        "empty": "EMPTY-REJECTED (400 api.err.MissingDnsServer)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wan_dns2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wan_ip_aliases": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "wan_ipv6_dns1": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wan_ipv6_dns2": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wan_smartq_down_rate": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wan_smartq_up_rate": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wireguard_client_mode": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wireguard_client_peer_ip": {
+        "empty": "EMPTY-REJECTED (400 api.err.WireguardMissingPeerData)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wireguard_client_peer_port": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wireguard_client_peer_public_key": {
+        "empty": "EMPTY-REJECTED (400 api.err.WireguardMissingPeerData)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "wireguard_client_preshared_key": {
+        "empty": "EMPTY-REJECTED (400 api.err.WireguardInvalidKey)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "x_ipsec_pre_shared_key": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "x_wireguard_private_key": {
+        "empty": "EMPTY-REJECTED (400 api.err.WireguardMissingPrivateKey)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "portconf": {
+      "egress_rate_limit_kbps": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "lldpmed_notify_enabled": {
+        "empty": "EMPTY-CLEARS (stored false)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "name": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "poe_mode": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "port_security_mac_address": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "priority_queue1_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "priority_queue2_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "priority_queue3_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "priority_queue4_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "speed": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_bcast_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_bcast_rate": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_mcast_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_mcast_rate": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_type": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_ucast_level": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "stormctrl_ucast_rate": {
+        "empty": "EMPTY-CLEARS (stored 0)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "voice_networkconf_id": {
+        "empty": "EMPTY-CLEARS",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "portforward": {
+      "destination_ip": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "destination_ips": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "destination_ips.destination_ip": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-CLEARS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "destination_ips.interface": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-CLEARS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "dst_port": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "fwd": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "fwd_port": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "name": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "pfwd_interface": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "src_firewall_group_id": {
+        "empty": "EMPTY-REJECTED (400 api.err.MissingFirewallGroupId)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "radiusprofile": {
+      "acct_servers.ip": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-REJECTED (400 api.err.CannotBeEmpty)",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "auth_servers.ip": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-REJECTED (400 api.err.CannotBeEmpty)",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "routing": {
+      "gateway_device": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "static-route_interface": {
+        "empty": "EMPTY-REJECTED (400 api.err.RouteInterfaceRequired)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "static-route_nexthop": {
+        "empty": "EMPTY-REJECTED (400 api.err.NexthopRequired)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    },
+    "wlanconf": {
+      "mac_filter_list": {
+        "empty": "EMPTY-CLEARS (stored [])",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "private_preshared_keys": {
+        "empty": "EMPTY-REJECTED (400 api.err.EmptyPrivatePreSharedKeys)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidPayload)"
+      },
+      "schedule_with_duration.name": {
+        "empty": "EMPTY-CLEARS (stored \"\")",
+        "omit": "OMIT-CLEARS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      },
+      "x_passphrase": {
+        "empty": "EMPTY-REJECTED (400 api.err.InvalidValue)",
+        "omit": "OMIT-KEEPS",
+        "null": "NULL-REJECTED (400 api.err.InvalidValue)"
+      }
+    }
+  },
   "coercions": {
     "HotspotPackage": {
       "trial_reset": {

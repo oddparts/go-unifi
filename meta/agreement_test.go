@@ -446,10 +446,18 @@ func TestMeasuredFactsMatchTheReleaseTables(t *testing.T) {
 			}
 			return key
 		}
-		for key, byPath := range a.Empty {
-			for p, v := range byPath {
-				want.add(tr.ids(typeOf(key), p), r.Release, "empty", v.Empty+" "+v.Omit+" "+v.Null)
+		empty := map[string]behavior.EmptySemantics{}
+		for _, section := range []map[string]map[string]behavior.EmptySemantics{a.Empty, a.Unset} {
+			for key, byPath := range section {
+				for p, v := range byPath {
+					empty[typeOf(key)+" "+p] = v
+				}
 			}
+		}
+		word := func(s string) string { w, _, _ := strings.Cut(s, " ("); return w }
+		for key, v := range empty {
+			typ, p, _ := strings.Cut(key, " ")
+			want.add(tr.ids(typ, p), r.Release, "empty", word(v.Empty)+" "+word(v.Omit)+" "+word(v.Null))
 		}
 		for key, byPath := range a.EmptyWhen {
 			for p, cases := range byPath {

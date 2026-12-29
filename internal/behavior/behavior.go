@@ -93,6 +93,10 @@ type Artifact struct {
 	// map for the rest.
 	EmptyWhen map[string]map[string]map[string]EmptySemantics `json:"empty_when,omitempty"`
 
+	// Unset: by collection and wire path, how a stored attribute is removed;
+	// Empty writes the type's zero. Apart, so no record run replaces it.
+	Unset map[string]map[string]EmptySemantics `json:"unset,omitempty"`
+
 	// Coercions: per resource, per field, a below-range value that was
 	// written and the value the controller floored/clamped it to -- the
 	// conntrack timeout floors and their kin.

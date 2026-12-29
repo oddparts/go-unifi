@@ -581,6 +581,16 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) { f.empty, f.omit, f.null = v.Empty, v.Omit, v.Null })
 		}
 	}
+	// Set after Empty: Unset wrote the zero value the SDK sends, where an
+	// Empty entry for a number may have written "".
+	for key, byPath := range m.Unset {
+		for path, v := range byPath {
+			word := func(s string) string { w, _, _ := strings.Cut(s, " ("); return w }
+			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) {
+				f.empty, f.omit, f.null = word(v.Empty), word(v.Omit), word(v.Null)
+			})
+		}
+	}
 	for key, byPath := range m.EmptyWhen {
 		for path, v := range byPath {
 			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) { f.emptyWhen = v })
@@ -734,6 +744,8 @@ func writeMetaFields(out *bytes.Buffer, fields []*metaField) {
 	out.WriteString("}")
 }
 
+func unsetVaries(verdict string) bool { return strings.HasSuffix(verdict, "-VARIES") }
+
 // clearStrategy is what every release that measured the field agrees clears
 // it. A clearable slot with no measurement here was measured to clear on "".
 func (f *metaField) clearStrategy() string {
@@ -749,6 +761,8 @@ func (f *metaField) clearStrategy() string {
 			s = "ClearByOmitting"
 		case m.null == "NULL-CLEARS":
 			s = "ClearWithNull"
+		case slices.ContainsFunc([]string{m.empty, m.omit, m.null}, unsetVaries):
+			continue // depends on the kind of object
 		default:
 			s = "ClearNotPossible"
 		}

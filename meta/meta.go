@@ -196,8 +196,8 @@ type Measured struct {
 	// one also changes, as comma-separated "<GoType>.<wire>", or "none".
 	Mirrors, SideEffects string
 
-	// Empty, Omit and Null record what a write of "", of nothing and of null
-	// did, and EmptyWhen the same where it depends on another field.
+	// Empty, Omit and Null record what a write of "" (or the type's zero), of
+	// nothing and of null did, and EmptyWhen where it depends on another field.
 	Empty, Omit, Null string
 	EmptyWhen         []EmptyCase
 }

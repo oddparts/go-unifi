@@ -5,6 +5,7 @@ import (
 	"cmp"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"go/ast"
@@ -585,9 +586,12 @@ func handWrittenTypes(dir string) map[string]string {
 
 	decls := map[string]string{}
 	entries, err := os.ReadDir(dir)
-	if err != nil {
+	if errors.Is(err, os.ErrNotExist) {
 		handWrittenTypesCache[dir] = decls
 		return decls
+	}
+	if err != nil {
+		panic(fmt.Sprintf("unable to read %s for the type-collision check: %v", dir, err))
 	}
 
 	fset := token.NewFileSet()
@@ -883,8 +887,7 @@ func main() {
 		fieldsFilePath := filepath.Join(genFieldsDir, fieldsFile.Name())
 		b, err := os.ReadFile(fieldsFilePath)
 		if err != nil {
-			fmt.Printf("skipping file %s: %s", fieldsFile.Name(), err)
-			continue
+			panic(err)
 		}
 
 		resource := NewResource(structName, urlPath)
@@ -1044,10 +1047,8 @@ func main() {
 		// serves every controller; see sharedWriteContracts.
 		applyWriteContract(resource, sharedWrites[resource.StructName])
 
-		err = resource.processJSON(b)
-		if err != nil {
-			fmt.Printf("skipping file %s: %s", fieldsFile.Name(), err)
-			continue
+		if err := resource.processJSON(b); err != nil {
+			panic(fmt.Errorf("%s: %w", fieldsFile.Name(), err))
 		}
 
 		// Add fields not present in the JAR schema to nested types.
@@ -1061,9 +1062,6 @@ func main() {
 			panic(err)
 		}
 		resource.pointToScalars()
-		if sensitive == nil {
-			sensitive = sensitiveIndex{}
-		}
 		if err := addSensitiveOverrides(sensitive, resource); err != nil {
 			panic(err)
 		}
@@ -1228,8 +1226,11 @@ const (
 	var orphans []string
 	for _, dir := range []string{outDir, filepath.Join(outDir, "settings")} {
 		entries, err := os.ReadDir(dir)
+		if errors.Is(err, os.ErrNotExist) {
+			continue // no settings resources, no settings directory
+		}
 		if err != nil {
-			continue
+			panic(err)
 		}
 		for _, entry := range entries {
 			name := entry.Name()
@@ -1554,7 +1555,7 @@ func (r *ResourceInfo) processJSON(b []byte) error {
 	for name, validation := range fields {
 		fieldInfo, err := r.fieldInfoFromValidation(name, validation)
 		if err != nil {
-			continue
+			return fmt.Errorf("%s.%s: %w", r.StructName, name, err)
 		}
 		if l, ok := r.Lifecycle[name]; ok {
 			fieldInfo.Doc = lifecycleDoc(l)

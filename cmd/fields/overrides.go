@@ -269,7 +269,7 @@ func (r *ResourceInfo) applyOverrideToType(typeName string, override resourceOve
 			base.Fields[f.FieldName] = f
 			keysByJSON[jsonName] = f.FieldName
 		default:
-			fmt.Printf("warning: override %s.%s matches no schema field (set add = true to create it)\n", typeName, jsonName)
+			return fmt.Errorf("override %s.%s matches no schema field (set add = true to create it)", typeName, jsonName)
 		}
 	}
 

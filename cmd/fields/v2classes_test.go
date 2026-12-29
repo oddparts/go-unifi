@@ -119,7 +119,7 @@ func TestExtractV2DefinitionsNeedsRoutes(t *testing.T) {
 	minFieldFiles = 1
 	t.Cleanup(func() { minFieldFiles = restoreMin })
 
-	jar := writeTempArtifact(t, buildZip(t, map[string][]byte{"api/fields/User.json": fieldsUserJSON()}))
+	jar := writeTempArtifact(t, buildZip(t, defsJarFiles()))
 	dir := t.TempDir()
 	err := extractSchemas(jar, filepath.Join(dir, "fields"), filepath.Join(dir, "metadata"), t.TempDir(),
 		[]v2Resource{{Document: "Nat", Route: "/api/site/{site}/nat"}})

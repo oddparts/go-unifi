@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -15,14 +14,10 @@ import (
 type sensitiveIndex map[string]map[string]bool
 
 // loadSensitiveMetadata builds a sensitiveIndex from the controller's
-// sensitive_metadata.json. A missing file yields a nil index, and the
-// redaction list the generator emits from it is then empty -- the client
-// falls back to its substring guesses, which is the state this replaced.
+// sensitive_metadata.json. A missing or empty one is an error: it would
+// publish an empty redaction list.
 func loadSensitiveMetadata(path string) (sensitiveIndex, error) {
 	b, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -69,6 +64,9 @@ func loadSensitiveMetadata(path string) (sensitiveIndex, error) {
 		}
 	}
 
+	if len(index) == 0 {
+		return nil, fmt.Errorf("%s lists no sensitive fields", path)
+	}
 	return index, nil
 }
 

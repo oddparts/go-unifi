@@ -196,9 +196,7 @@ func readFieldDocs(dir string) (map[string]map[string]any, error) {
 		}
 		var doc map[string]any
 		if err := json.Unmarshal(raw, &doc); err != nil {
-			// Not a field document (the extraction manifest, for one);
-			// it has no fields to merge.
-			continue
+			return nil, fmt.Errorf("parse %s: %w", filepath.Join(dir, e.Name()), err)
 		}
 		docs[e.Name()] = doc
 	}

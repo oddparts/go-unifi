@@ -41,10 +41,12 @@ func TestLoadSensitiveMetadata(t *testing.T) {
 	require.False(t, index["setting"]["x_wan_password"])
 }
 
-func TestLoadSensitiveMetadataMissingFile(t *testing.T) {
-	index, err := loadSensitiveMetadata(filepath.Join(t.TempDir(), "nope.json"))
-	require.NoError(t, err)
-	require.Nil(t, index)
+func TestLoadSensitiveMetadataRefusesWhatWouldRedactNothing(t *testing.T) {
+	_, err := loadSensitiveMetadata(filepath.Join(t.TempDir(), "nope.json"))
+	require.ErrorIs(t, err, os.ErrNotExist)
+
+	_, err = loadSensitiveMetadata(writeSensitiveMetadata(t, `{"renamed_section": {}}`))
+	require.ErrorContains(t, err, "lists no sensitive fields")
 }
 
 // TestSecretNameRe pins the line between secret material and the

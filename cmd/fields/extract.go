@@ -253,9 +253,11 @@ func extractFromInstaller(f *os.File, workDir string) (*artifacts, error) {
 			layerReader = gz
 		}
 
-		// Errors mean the blob is not a (complete) tar layer; keep whatever
-		// was captured before the error and move on to the next blob.
-		_ = captureTarMembers(tar.NewReader(layerReader), workDir, found)
+		// Not a (complete) tar layer: keep what was captured and go on. A
+		// member that could not be written is a failure.
+		if err := captureTarMembers(tar.NewReader(layerReader), workDir, found); err != nil && !errors.Is(err, errNotTar) {
+			return nil, err
+		}
 	}
 
 	if found.aceJar == "" && found.internalJar == "" {
@@ -269,6 +271,8 @@ func (a *artifacts) complete() bool {
 	return a.aceJar != "" && a.internalJar != "" && a.uiDir != ""
 }
 
+var errNotTar = errors.New("in tar next")
+
 // captureTarMembers streams a tar archive, writing any controller jars it
 // contains, and the UI bundle's .js files, into workDir and recording them in
 // found. It reads to the end of the archive: the UI files have no fixed
@@ -280,7 +284,7 @@ func captureTarMembers(tr *tar.Reader, workDir string, found *artifacts) error {
 			break
 		}
 		if err != nil {
-			return fmt.Errorf("in tar next: %w", err)
+			return fmt.Errorf("%w: %w", errNotTar, err)
 		}
 		if header.Typeflag != tar.TypeReg {
 			continue
@@ -469,7 +473,7 @@ func extractSchemas(defsJar, fieldsDir, metadataDir, customDir string, v2 []v2Re
 	}
 	for _, name := range metadataFiles {
 		if _, err := os.Stat(filepath.Join(metadataDir, name)); err != nil {
-			fmt.Printf("warning: %s not found in definitions jar\n", name)
+			return fmt.Errorf("%s not found in definitions jar: %w", name, err)
 		}
 	}
 
@@ -582,6 +586,9 @@ func syncCustom(customDir, fieldsDir string) error {
 
 	keep := map[string]bool{}
 	manifest, err := os.ReadFile(filepath.Join(fieldsDir, extractedManifest))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("unable to read the extraction manifest: %w", err)
+	}
 	hasManifest := err == nil
 	if hasManifest {
 		for name := range strings.SplitSeq(strings.TrimSpace(string(manifest)), "\n") {

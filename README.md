@@ -8,11 +8,57 @@ Built primarily for my [Terraform provider for Unifi](https://github.com/ubiquit
 go get oddparts.dev/go-unifi
 ```
 
+The module has no dependencies outside the standard library.
+
+## Quick start
+
+Turn off a wireless network, leaving its other settings alone:
+
 ```go
-import "oddparts.dev/go-unifi/unifi"
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+
+	"oddparts.dev/go-unifi/unifi"
+)
+
+func main() {
+	ctx := context.Background()
+	client, err := unifi.New(ctx, &unifi.Config{
+		BaseURL: os.Getenv("UNIFI_API"), // https://192.168.1.1
+		APIKey:  os.Getenv("UNIFI_API_KEY"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	wlans, err := client.ListWLAN(ctx, "default")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, wlan := range wlans {
+		if wlan.Name == nil || *wlan.Name != "guest" {
+			continue
+		}
+		// Only the fields set here are sent. The controller keeps the rest.
+		_, err := client.PatchWLAN(ctx, "default", wlan.ID, &unifi.WLANPatch{
+			Enabled:         unifi.Set(false),
+			ScheduleEnabled: unifi.Set(false),
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+}
 ```
 
-The module has no dependencies outside the standard library.
+`Config` also takes a username and password, a CA bundle for a console with its
+own certificate, and your own `*http.Client`. Match errors with
+`errors.Is(err, unifi.ErrNotFound)`, or read the controller's code from
+`*unifi.APIError`. `client.Do` reaches endpoints the SDK does not model.
 
 ## Versioning
 

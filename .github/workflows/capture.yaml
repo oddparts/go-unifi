@@ -26,6 +26,10 @@ concurrency:
   group: capture
   cancel-in-progress: false
 
+env:
+  # A repository variable that points the image tests at a registry mirror.
+  UNIFI_TEST_REGISTRY_MIRROR: ${{ vars.UNIFI_TEST_REGISTRY_MIRROR }}
+
 jobs:
   capture:
     if: ${{ !inputs.measure_only }}

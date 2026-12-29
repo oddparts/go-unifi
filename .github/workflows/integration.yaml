@@ -61,6 +61,10 @@ concurrency:
   group: integration-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # A repository variable that points the image tests at a registry mirror.
+  UNIFI_TEST_REGISTRY_MIRROR: ${{ vars.UNIFI_TEST_REGISTRY_MIRROR }}
+
 jobs:
   # The legs run in three lanes, one leg at a time in each. The CI runners'
   # Docker builders are shared by every repository, and eleven legs of one

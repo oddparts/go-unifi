@@ -1,13 +1,3 @@
-// Command wirecontract records what the generated client puts on the wire into
-// wirecontract/wire_contract.json.
-//
-// It runs as the second half of `go generate ./...`, after cmd/fields has
-// rewritten unifi/: the directive lives in package wirecontract, which sorts
-// after unifi, and this command imports the generated packages. Reading the
-// finished tree is the point -- the constraint tables are published as the Go
-// values the SDK enforces, not re-derived alongside them -- and the types come
-// from the source rather than a hand-kept list, which would need updating at the
-// moment it is easiest to forget: a new resource.
 package main
 
 import (
@@ -26,33 +16,19 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/BurntSushi/toml"
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/capturelock"
-	internalfields "oddparts.dev/go-unifi/internal/fields"
-	"oddparts.dev/go-unifi/internal/rebuild"
-	"oddparts.dev/go-unifi/unifi"
-	"oddparts.dev/go-unifi/unifi/settings"
 	"oddparts.dev/go-unifi/wirecontract"
 )
 
-func main() {
-	if err := run(); err != nil {
-		fmt.Fprintf(os.Stderr, "wirecontract: %v\n", err)
-		os.Exit(1)
-	}
-}
-
-func run() error {
-	// go generate runs this from the declaring package's directory.
-	root := internalfields.ModuleRoot()
-	if root == "" {
-		return fmt.Errorf("no go.mod above the working directory")
-	}
-	lock, err := capturelock.LoadFile(filepath.Join(root, "schemas", "capture.lock.json"))
-	if err != nil {
-		return err
-	}
+// writeWireContract writes wirecontract.Path from the source just written and
+// the run's own tables: the generator cannot import the package it writes.
+func writeWireContract(
+	root string,
+	lock capturelock.Lock,
+	validation map[string][]validationEntry,
+	resources map[string]resourceIndexEntry,
+) error {
 	contract := wirecontract.Contract{
 		FormatVersion: wirecontract.FormatVersion,
 		Provenance: wirecontract.Provenance{
@@ -67,17 +43,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	// One place names the packages the artifact covers. Each contributes its
-	// types and its constraint table, the latter published as its own JSON so the
-	// rules consumers validate against are the bytes this SDK enforces.
-	for pkg, table := range map[string]any{
-		"unifi":          unifi.FieldConstraints,
-		"unifi/settings": settings.FieldConstraints,
-	} {
-		if contract.Constraints[pkg], err = json.Marshal(table); err != nil {
+	// Each package contributes its types and its constraint table, the latter
+	// published as its own JSON.
+	for _, pkg := range []string{"unifi", "unifi/settings"} {
+		if contract.Constraints[pkg], err = json.Marshal(constraintTable(validation[pkg])); err != nil {
 			return err
 		}
-		if err := addPackage(&contract, root, pkg, sources[pkg]); err != nil {
+		if err := addPackage(&contract, root, pkg, sources[pkg], resources); err != nil {
 			return fmt.Errorf("%s: %w", pkg, err)
 		}
 	}
@@ -92,16 +64,7 @@ func run() error {
 		return err
 	}
 	path := filepath.Join(root, filepath.FromSlash(wirecontract.Path))
-	if err := os.WriteFile(path, append(encoded, '\n'), 0o644); err != nil {
-		return err
-	}
-	// cmd/fields stamped the generated-output digest before this file reached its
-	// final form, and the digest covers it, so re-stamp it here.
-	digest, err := rebuild.OutputDigest(root)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(root, "schemas", "GENERATED_SHA256"), []byte(digest+"\n"), 0o644)
+	return os.WriteFile(path, append(encoded, '\n'), 0o644)
 }
 
 // segmentPattern matches the collection a request path the generated client
@@ -127,14 +90,8 @@ const (
 // ships nothing for. Both are unifi-package resources; every settings
 // document is split from the controller's own Setting definition.
 func schemaSources(root string) (map[string]map[string]string, error) {
-	var overrides map[string]struct {
-		V2Route string `toml:"v2_route"`
-	}
-	if _, err := toml.DecodeFile(filepath.Join(root, "overrides", "fields.toml"), &overrides); err != nil {
-		return nil, err
-	}
 	unifiSources := map[string]string{}
-	for resource, o := range overrides {
+	for resource, o := range resourceOverrides() {
 		if o.V2Route != "" {
 			unifiSources[resource] = sourceClasses
 		}
@@ -160,7 +117,12 @@ func schemaSources(root string) (map[string]map[string]string, error) {
 // required nor sufficient. A hand-written type the generated code embeds is on
 // the wire just as much -- every settings document sends BaseSetting.key -- while
 // a generated struct with no tagged field sends nothing.
-func addPackage(contract *wirecontract.Contract, root, pkg string, sources map[string]string) error {
+func addPackage(
+	contract *wirecontract.Contract,
+	root, pkg string,
+	sources map[string]string,
+	resources map[string]resourceIndexEntry,
+) error {
 	dir := filepath.Join(root, filepath.FromSlash(pkg))
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -207,7 +169,7 @@ func addPackage(contract *wirecontract.Contract, root, pkg string, sources map[s
 		}
 		for _, declaredType := range declared {
 			if pkg == "unifi" {
-				markResource(&declaredType)
+				markResource(&declaredType, resources)
 			}
 			contract.Types[pkg+"."+declaredType.GoName] = declaredType
 		}
@@ -375,16 +337,15 @@ func projectBehavior(
 	return out, controller, nil
 }
 
-// markResource copies a generated unifi resource's collection and envelope
-// from the tables the generator wrote beside it, so both have one source.
-func markResource(t *wirecontract.Type) {
-	collection, ok := unifi.ResourceCollections[t.GoName]
+// markResource copies a generated unifi resource's collection and envelope,
+// which the run also publishes as ResourceCollections and EnvelopeFields.
+func markResource(t *wirecontract.Type, resources map[string]resourceIndexEntry) {
+	r, ok := resources[t.GoName]
 	if !ok {
 		return
 	}
-	t.Collection = collection
-	envelope := unifi.EnvelopeFields[t.GoName]
+	t.Collection = r.Collection
 	for i := range t.Fields {
-		t.Fields[i].Envelope = slices.Contains(envelope, t.Fields[i].Wire)
+		t.Fields[i].Envelope = slices.Contains(r.Envelope, t.Fields[i].Wire)
 	}
 }

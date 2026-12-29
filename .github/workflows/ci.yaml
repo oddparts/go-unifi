@@ -45,7 +45,7 @@ jobs:
       - name: Verify capture lock and generated output
         run: |
           go run ./cmd/fields -verify-lock-only
-          generated="$(go run ./cmd/rebuild-manifest -root=.)"
+          generated="$(go run ./cmd/fields -digest)"
           accepted="$(cat schemas/GENERATED_SHA256)"
           if [ "$generated" != "$accepted" ]; then
             echo "generated output digest is $generated; expected $accepted" >&2

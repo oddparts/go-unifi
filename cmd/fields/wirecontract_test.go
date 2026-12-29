@@ -21,7 +21,7 @@ func TestAddPackageReadsTheRealTree(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, pkg := range []string{"unifi", "unifi/settings"} {
-		if err := addPackage(&contract, "../..", pkg, sources[pkg]); err != nil {
+		if err := addPackage(&contract, "../..", pkg, sources[pkg], nil); err != nil {
 			t.Fatalf("addPackage(%s): %v", pkg, err)
 		}
 	}
@@ -74,7 +74,7 @@ type Shapes struct {
 	}
 
 	contract := wirecontract.Contract{Types: map[string]wirecontract.Type{}}
-	if err := addPackage(&contract, root, "pkg", nil); err != nil {
+	if err := addPackage(&contract, root, "pkg", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	got := map[string]string{}
@@ -100,7 +100,7 @@ func TestSchemaSourceNamesWhereEachTypeCameFrom(t *testing.T) {
 	}
 	contract := wirecontract.Contract{Types: map[string]wirecontract.Type{}}
 	for _, pkg := range []string{"unifi", "unifi/settings"} {
-		if err := addPackage(&contract, "../..", pkg, sources[pkg]); err != nil {
+		if err := addPackage(&contract, "../..", pkg, sources[pkg], nil); err != nil {
 			t.Fatalf("addPackage(%s): %v", pkg, err)
 		}
 	}
@@ -135,7 +135,13 @@ func TestResourcesCarryCollectionAndEnvelope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := addPackage(&contract, "../..", "unifi", sources["unifi"]); err != nil {
+	// The entries a run builds, for the three cases below.
+	resources := map[string]resourceIndexEntry{
+		"WireGuardPeer":       {Collection: "wireguardpeer", Envelope: []string{"_id"}},
+		"Network":             resourceIndex(NewResource("Network", "networkconf")),
+		"NetworkMembersGroup": {Collection: "networkmembersgroup", Envelope: []string{}},
+	}
+	if err := addPackage(&contract, "../..", "unifi", sources["unifi"], resources); err != nil {
 		t.Fatal(err)
 	}
 	envelope := func(name string) []string {

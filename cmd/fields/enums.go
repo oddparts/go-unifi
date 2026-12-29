@@ -209,23 +209,70 @@ var FieldConstraints = map[string]map[string]FieldConstraint{
 	buf.WriteString("}\n")
 }
 
-// constraintBody renders e's rule as the fields of a constraint literal. It
-// takes numeric bounds from rangeCache.
-func constraintBody(e validationEntry, rangeCache map[string]bounds) string {
-	body := fmt.Sprintf("Pattern: %q", e.Pattern)
+// constraint is one field's rule, laid out as the generated FieldConstraint so
+// the two encode alike.
+type constraint struct {
+	Pattern              string
+	Values               []string
+	Int64Values          []int64
+	Min, Max             int64
+	HasBounds            bool
+	MinLength, MaxLength int64
+	HasLength            bool
+}
+
+// constraintFor resolves e's rule, caching numeric bounds in rangeCache.
+func constraintFor(e validationEntry, rangeCache map[string]bounds) constraint {
+	c := constraint{Pattern: e.Pattern}
 	switch e.FieldType {
 	case fields.Int:
-		if vs := enumInt64Values(e.Pattern); vs != nil {
-			body += fmt.Sprintf(", Int64Values: []int64{%s}", int64List(vs))
-		} else if b := rangeCache[e.Pattern]; b.ok {
-			body += fmt.Sprintf(", Min: %d, Max: %d, HasBounds: true", b.low, b.high)
+		if c.Int64Values = enumInt64Values(e.Pattern); c.Int64Values != nil {
+			break
+		}
+		b, cached := rangeCache[e.Pattern]
+		if !cached {
+			b.low, b.high, b.ok = numericRange(e.Pattern)
+			rangeCache[e.Pattern] = b
+		}
+		if b.ok {
+			c.Min, c.Max, c.HasBounds = b.low, b.high, true
 		}
 	default:
-		if vs := enumValues(e.Pattern); vs != nil {
-			body += fmt.Sprintf(", Values: []string{%s}", quotedList(vs))
-		} else if low, high, ok := lengthBounds(e.Pattern); ok {
-			body += fmt.Sprintf(", MinLength: %d, MaxLength: %d, HasLength: true", low, high)
+		if c.Values = enumValues(e.Pattern); c.Values != nil {
+			break
 		}
+		if low, high, ok := lengthBounds(e.Pattern); ok {
+			c.MinLength, c.MaxLength, c.HasLength = low, high, true
+		}
+	}
+	return c
+}
+
+// constraintTable is a package's FieldConstraints as a value.
+func constraintTable(entries []validationEntry) map[string]map[string]constraint {
+	table, rangeCache := map[string]map[string]constraint{}, map[string]bounds{}
+	for _, e := range entries {
+		if table[e.TypeName] == nil {
+			table[e.TypeName] = map[string]constraint{}
+		}
+		table[e.TypeName][e.JSONName] = constraintFor(e, rangeCache)
+	}
+	return table
+}
+
+// constraintBody renders e's rule as the fields of a constraint literal.
+func constraintBody(e validationEntry, rangeCache map[string]bounds) string {
+	c := constraintFor(e, rangeCache)
+	body := fmt.Sprintf("Pattern: %q", c.Pattern)
+	switch {
+	case c.Int64Values != nil:
+		body += fmt.Sprintf(", Int64Values: []int64{%s}", int64List(c.Int64Values))
+	case c.HasBounds:
+		body += fmt.Sprintf(", Min: %d, Max: %d, HasBounds: true", c.Min, c.Max)
+	case c.Values != nil:
+		body += fmt.Sprintf(", Values: []string{%s}", quotedList(c.Values))
+	case c.HasLength:
+		body += fmt.Sprintf(", MinLength: %d, MaxLength: %d, HasLength: true", c.MinLength, c.MaxLength)
 	}
 	return body
 }

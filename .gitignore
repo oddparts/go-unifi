@@ -20,7 +20,6 @@
 # command's own name, so every command needs an entry here.
 /apidiff
 /fields
-/rebuild-manifest
 /schema-capture
 
 # go.work is committed for this repository's own builds; nothing needs its sums.

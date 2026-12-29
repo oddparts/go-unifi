@@ -15,7 +15,7 @@ controller artifact (.deb from Ubiquiti's CDN)
 schemas/capture.lock.json — artifact digest, extracted-schema digests,
         │                   generator-input digests
         ▼
-        │  go generate ./...  (cmd/fields, then cmd/wirecontract; offline)
+        │  go generate ./...  (cmd/fields; offline)
         ▼
 unifi/*.generated.go
 meta/meta.generated.go — the same facts as plain Go data
@@ -32,21 +32,20 @@ lock's input digests and `schemas/GENERATED_SHA256`, so `go generate`
 leaves the tree consistent. A dependency bump touches nothing but
 go.mod/go.sum. The `rebuild` workflow is what proves dependency-caused drift.
 
-`cmd/wirecontract` runs second, over the tree `cmd/fields` just wrote, and
-records `wirecontract/wire_contract.json`: every wire object, its fields in
-declaration order with their Go declarations and omitempty, the generated
-constraint tables re-serialized, and the measured behaviour from
-`schemas/behavior.json` rekeyed onto the same type keys. It runs second
-because it reads the constraint tables as Go values rather than re-deriving
-them. That keeps the artifact from drifting apart from the tables consumers
-already use. Package `wirecontract` embeds the result, so a consumer
+The same run then records `wirecontract/wire_contract.json`: every wire
+object, its fields in declaration order with their Go declarations and
+omitempty, the constraint tables it generated, and the measured behaviour from
+`schemas/behavior.json` rekeyed onto the same type keys. It reads the types
+from the source just written, and takes the tables from the same data it wrote
+them from, so the two cannot drift apart. Package `wirecontract` embeds the
+result, so a consumer
 imports it instead of walking this SDK's source.
 
 The artifact comes from Ubiquiti's public CDN but cannot be redistributed,
 so git carries the lock, not the bytes. Anyone can re-run capture against
 the URL in `schemas/ARTIFACT` and verify the digest. CI verifies the lock
 without the bytes (`-verify-lock-only`) and independently recomputes the
-output digest (`cmd/rebuild-manifest`) against the accepted one. The
+output digest (`cmd/fields -digest`) against the accepted one. The
 `rebuild` workflow proves the whole pipeline reproduces from public
 inputs alone: on a stock runner, it fetches the locked artifact from its
 public URL, regenerates from scratch, and diffs the result against the

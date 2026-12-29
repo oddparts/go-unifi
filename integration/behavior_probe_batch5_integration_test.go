@@ -25,7 +25,7 @@ import (
 //
 // DeviceTag joins this batch once WireGuardPeer's own generated form lands:
 // all three of Site, WireGuardPeer and DeviceTag were hand-written types
-// cmd/wirecontract could not assign a resource key to, and DeviceTag's own
+// the wire contract could not assign a resource key to, and DeviceTag's own
 // probe below records nothing into the artifact either -- not because it
 // was never tried, but because the create path it measures is a confirmed
 // no-op, not an unmeasured one.
@@ -133,7 +133,7 @@ func TestIntegrationBGPConfigWriteContract(t *testing.T) {
 		// The Empty section keys on the wire contract's own api_paths alias
 		// for this type ("bgp/config", the literal path segment), not a
 		// shorthand -- a mismatched key here fails go generate outright
-		// (cmd/wirecontract has no type registered under a bare "bgp").
+		// (the wire contract has no type registered under a bare "bgp").
 		recordWrite(t, root, captured, "BGPConfig", "bgp/config", contract, nil, measured)
 		return
 	}

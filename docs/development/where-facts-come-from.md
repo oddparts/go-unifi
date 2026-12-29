@@ -178,7 +178,6 @@ verbatim, or a different value of some length), never its value.
 
 ```sh
 GO_UNIFI_CONTENT_STORE=<store> go generate ./...
-go run ./cmd/rebuild-manifest -root=. > schemas/GENERATED_SHA256
 ```
 
 The store holds the locked controller artifacts by SHA-256. They are not

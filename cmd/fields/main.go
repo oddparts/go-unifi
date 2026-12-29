@@ -661,6 +661,11 @@ func main() {
 		"",
 		"Capture helper: inspect a draft lock and write snapshot digests without updating the lock",
 	)
+	digestOnly := flag.Bool(
+		"digest",
+		false,
+		"Only print the digest of the generated output, to compare with schemas/GENERATED_SHA256",
+	)
 	flag.Parse()
 	if flag.NArg() != 0 {
 		fmt.Print("error: generation accepts no version argument; capture a new lock separately\n\n")
@@ -676,6 +681,15 @@ func main() {
 	moduleRoot := findModuleRoot(wd)
 	if moduleRoot == "" {
 		panic("unable to locate the module root (go.mod)")
+	}
+
+	if *digestOnly {
+		digest, err := rebuild.OutputDigest(moduleRoot)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(digest)
+		return
 	}
 
 	schemasDir := filepath.Join(moduleRoot, "schemas")
@@ -1057,7 +1071,7 @@ const (
 	}
 	writeGenerated(filepath.Join(outDir, "sensitive.generated.go"), sensitiveGo)
 
-	// Each resource's collection and envelope, which cmd/wirecontract
+	// Each resource's collection and envelope, which the wire contract
 	// publishes, so a consumer need not rebuild either from the Go types.
 	resourcesGo, err := renderResourcesFile("unifi", unifiResources)
 	if err != nil {
@@ -1124,6 +1138,13 @@ const (
 		panic(err)
 	}
 	writeGenerated(filepath.Join(moduleRoot, "meta", "meta.generated.go"), metaGo)
+
+	// After every file the run writes, which it reads.
+	if err := writeWireContract(moduleRoot, lock,
+		map[string][]validationEntry{"unifi": unifiValidation, "unifi/settings": settingsValidation},
+		unifiResources); err != nil {
+		panic(fmt.Errorf("write the wire contract: %w", err))
+	}
 
 	// A successful run leaves the tree consistent, so an input edit is
 	// committed together with its regenerate and nothing else.

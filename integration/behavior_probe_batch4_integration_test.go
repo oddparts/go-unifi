@@ -360,7 +360,7 @@ func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
 		// already owns that list, and this probe measures the write
 		// contract and empty/omit facts alongside it.
 		// The Empty section is keyed "DevicePortOverrides" (the Go type
-		// name), not a lowercase collection alias: cmd/wirecontract only
+		// name), not a lowercase collection alias: the wire contract only
 		// registers an api_paths alias for a type when one comes from the
 		// schema capture, and this nested type carries none.
 		recordWrite(t, root, captured, "DevicePortOverrides", "DevicePortOverrides", contract, nil, measured)

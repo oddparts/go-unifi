@@ -23,8 +23,6 @@ import (
 	"fmt"
 )
 
-//go:generate go run ../cmd/wirecontract/
-
 // FormatVersion is the layout version of the embedded artifact. A reader that
 // finds a version it does not know is reading a different shape.
 const FormatVersion = 1

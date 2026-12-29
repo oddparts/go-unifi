@@ -32,10 +32,9 @@ projections, `meta/meta.generated.go`, and
 ## What the input digest covers
 
 The lock's generator-input digest covers the generators themselves
-(`cmd/fields`, `cmd/wirecontract`, `internal/behavior`,
-`internal/capturelock`, `internal/fields`), `overrides/`, both generate
-directives (`unifi/unifi.go` and `wirecontract/wirecontract.go`, the latter
-also carrying the published artifact layout), and `behavior.json`. A
+(`cmd/fields`, `internal/behavior`, `internal/capturelock`,
+`internal/fields`), `overrides/`, the generate directive (`unifi/unifi.go`),
+the wire contract's published layout (`wirecontract/`), and `behavior.json`. A
 re-measure therefore moves the digest exactly as an override edit does.
 
 Two inputs are deliberately not digested. `go.mod`/`go.sum` are left out

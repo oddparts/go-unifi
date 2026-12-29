@@ -21,7 +21,7 @@ type patchField struct {
 func (r *ResourceInfo) Patches() bool {
 	switch p := resourceOverrides()[r.StructName].Patch; p {
 	case nil:
-		return r.Exports("Update")
+		return r.Exports("Update") || r.PatchOnly()
 	case false:
 		return false
 	case "type":

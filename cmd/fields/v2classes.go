@@ -972,9 +972,10 @@ func (m *dtoMapper) typeOf(t string, anns, elemAnns []annotation, path string, s
 	switch name {
 	case "java/lang/Boolean":
 		return &v2Type{kind: kindBool}, nil
-	case "java/lang/Integer", "java/lang/Long", "java/lang/Short", "java/lang/Byte", "java/math/BigInteger":
+	case "java/lang/Integer", "java/lang/Long", "java/lang/Short", "java/lang/Byte", "java/math/BigInteger",
+		"java/util/OptionalInt", "java/util/OptionalLong":
 		return &v2Type{kind: kindInt}, nil
-	case "java/lang/Double", "java/lang/Float", "java/math/BigDecimal":
+	case "java/lang/Double", "java/lang/Float", "java/math/BigDecimal", "java/util/OptionalDouble":
 		return &v2Type{kind: kindFloat}, nil
 	case "java/lang/String", "java/lang/Character", "java/util/UUID":
 		p, err := stringConstraint(anns, path)

@@ -75,8 +75,11 @@ type resourceOverride struct {
 	V2Document string `toml:"v2_document"`
 	// Patch false withholds the patch type and PatchX method. "type" emits
 	// the type alone, for a resource whose client is hand-written.
-	Patch any                      `toml:"patch"`
-	Field map[string]fieldOverride `toml:"field"`
+	Patch any `toml:"patch"`
+	// PatchOnly publishes PatchX without UpdateX and UpdateXFields, for a
+	// resource the SDK never wrote whole.
+	PatchOnly bool                     `toml:"patch_only"`
+	Field     map[string]fieldOverride `toml:"field"`
 	// The per-purpose field lists; only Network has them.
 	CommonFields []string                    `toml:"common_fields"`
 	Purpose      []networkPurpose            `toml:"purpose"`

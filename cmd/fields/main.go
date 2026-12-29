@@ -1271,7 +1271,12 @@ func (r *ResourceInfo) IsSetting() bool {
 // IsV2 reports whether the generated client targets the v2 API surface.
 // Derived from the measured write contract; see isV2 in behavior.go.
 func (r *ResourceInfo) IsV2() bool {
-	return isV2(r.StructName, writeContracts()[r.StructName])
+	w := writeContracts()[r.StructName]
+	// A new class-read resource has no measured create path yet.
+	if w.CreatePath == "" && r.PatchOnly() && resourceOverrides()[r.StructName].V2Route != "" {
+		return true
+	}
+	return isV2(r.StructName, w)
 }
 
 // handWrittenCRUD names the CRUD methods whose exported form the
@@ -1379,8 +1384,16 @@ var handWrittenCRUD = map[string]map[string]bool{
 // Exports reports whether the generator publishes the exported form of a CRUD
 // verb, rather than leaving that name to the hand-written client.
 func (r *ResourceInfo) Exports(verb string) bool {
+	if verb == "Update" && r.PatchOnly() {
+		return false
+	}
 	_, handWritten := handWrittenCRUD[r.StructName][verb]
 	return !handWritten
+}
+
+// PatchOnly reports overrides/fields.toml's patch_only.
+func (r *ResourceInfo) PatchOnly() bool {
+	return resourceOverrides()[r.StructName].PatchOnly
 }
 
 // Emits reports whether the generator emits the verb at all: a hand-written

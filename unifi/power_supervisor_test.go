@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"oddparts.dev/go-unifi/unifi"
 )
 
@@ -25,7 +24,7 @@ func TestPowerSupervisorMarshalJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assert.JSONEq(t,
+	assertJSONEq(t,
 		`{"client_mac":"00:11:22:33:44:55","enabled":true,`+
 			`"settings":{"heartbeat_interval":60,"silence_threshold":900,"power_off_duration":120},`+
 			`"power_sources":[]}`,

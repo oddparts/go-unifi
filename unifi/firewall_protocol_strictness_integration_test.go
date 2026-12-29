@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"fmt"

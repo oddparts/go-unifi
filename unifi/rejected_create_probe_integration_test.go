@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/rejected_create_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"testing"
@@ -9,6 +9,7 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // rejectedCreateProbe is one endpoint and a create the controller rejects,

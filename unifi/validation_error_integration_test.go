@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/validation_error_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"encoding/json"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationValidationErrorShape pins the controller's field-level

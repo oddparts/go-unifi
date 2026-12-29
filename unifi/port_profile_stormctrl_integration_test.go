@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/port_profile_stormctrl_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"fmt"

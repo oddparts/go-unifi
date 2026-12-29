@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/null_write_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -123,7 +123,7 @@ func nullWriteCases(zones map[string]string) []nullWriteCase {
 			// The zone write DTO refuses the server-assigned keys a read
 			// carries ("Unrecognized field attr_no_edit"), so the control
 			// write sends the stored zone without them, as the SDK does.
-			prepare: withoutStoredKeys(existingV2Object("firewall/zone"), FirewallZone{}.readOnlyWire()),
+			prepare: withoutStoredKeys(existingV2Object("firewall/zone"), firewallZoneReadOnly),
 		},
 		{
 			// A migrated site with no gateway converts no rules, so the
@@ -236,4 +236,10 @@ func withoutStoredKeys(
 		}
 		return path, stored
 	}
+}
+
+// firewallZoneReadOnly is what the SDK strips from a zone write.
+var firewallZoneReadOnly = []string{
+	"site_id", "attr_hidden", "attr_hidden_id", "attr_no_delete", "attr_no_edit",
+	"cloud_template", "default_zone", "external_id", "zone_key",
 }

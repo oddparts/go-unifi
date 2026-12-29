@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/probe_helpers_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -23,6 +23,7 @@ import (
 	"oddparts.dev/go-unifi/internal/fields"
 	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // The probe primitives live in internal/probe so the capture-time behaviour
@@ -403,7 +404,7 @@ func v2Rejection(body any) string {
 			}
 		}
 	}
-	return hideObfuscatedClasses(v2ErrCode(body))
+	return probe.HideObfuscatedClasses(v2ErrCode(body))
 }
 
 // beanValidationFailureRe matches one field error inside Spring's
@@ -894,3 +895,7 @@ func putWrite(a *behavior.Artifact, resource string, contract behavior.WriteCont
 	contract = contract.KeepFacts(a.Writes[resource])
 	a.Writes[resource] = contract
 }
+
+func strPtr(s string) *string { return &s }
+
+func ptrInt64(v int64) *int64 { return &v }

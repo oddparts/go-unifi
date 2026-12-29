@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"encoding/json"
@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"oddparts.dev/go-unifi/internal/behavior"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // v2DefinitionPath picks a v2 document's definitions for the release

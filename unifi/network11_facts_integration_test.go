@@ -1,6 +1,6 @@
 //go:build integration && probe
 
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // These probes measure the write rules a Terraform provider hit on Network

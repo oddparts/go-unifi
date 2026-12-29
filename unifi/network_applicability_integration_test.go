@@ -1,6 +1,6 @@
 //go:build integration && probe
 
-package unifi
+package unifi_test
 
 import (
 	"bytes"
@@ -19,6 +19,7 @@ import (
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // These probes measure which networkconf fields each branch of a network

@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"slices"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationV2EnumsMatchTheController checks the enum constants the

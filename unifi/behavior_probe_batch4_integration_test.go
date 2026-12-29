@@ -1,7 +1,7 @@
 //go:build integration && probe
 
 // unifi/behavior_probe_batch4_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -649,30 +649,42 @@ func TestIntegrationSettingDashboardWriteContract(t *testing.T) {
 		doc   map[string]any
 		check func(after map[string]any)
 	}{
-		{"set", map[string]any{"key": "dashboard", "layout_preference": "manual", "widgets": widget("cybersecure")},
+		{
+			"set",
+			map[string]any{"key": "dashboard", "layout_preference": "manual", "widgets": widget("cybersecure")},
 			func(after map[string]any) {
 				if !jsonEqual(after["widgets"], widget("cybersecure")) {
 					t.Errorf("widgets did not persist on first manual write: %v", after["widgets"])
 				}
-			}},
-		{"change", map[string]any{"key": "dashboard", "layout_preference": "manual", "widgets": widget("wan_activity")},
+			},
+		},
+		{
+			"change",
+			map[string]any{"key": "dashboard", "layout_preference": "manual", "widgets": widget("wan_activity")},
 			func(after map[string]any) {
 				if !jsonEqual(after["widgets"], widget("wan_activity")) {
 					t.Errorf("widgets did not change on second manual write: %v", after["widgets"])
 				}
-			}},
-		{"resend identical", map[string]any{"key": "dashboard", "layout_preference": "manual", "widgets": widget("wan_activity")},
+			},
+		},
+		{
+			"resend identical",
+			map[string]any{"key": "dashboard", "layout_preference": "manual", "widgets": widget("wan_activity")},
 			func(after map[string]any) {
 				if !jsonEqual(after["widgets"], widget("wan_activity")) {
 					t.Errorf("widgets did not survive an identical resend: %v", after["widgets"])
 				}
-			}},
-		{"omit widgets, still manual", map[string]any{"key": "dashboard", "layout_preference": "manual"},
+			},
+		},
+		{
+			"omit widgets, still manual",
+			map[string]any{"key": "dashboard", "layout_preference": "manual"},
 			func(after map[string]any) {
 				if !jsonEqual(after["widgets"], widget("wan_activity")) {
 					t.Errorf("widgets did not survive omission under layout_preference=manual: %v", after["widgets"])
 				}
-			}},
+			},
+		},
 	}
 	for _, step := range steps {
 		if st := put(step.doc); st/100 != 2 {

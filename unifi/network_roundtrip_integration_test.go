@@ -1,17 +1,20 @@
 //go:build integration
 
 // unifi/network_roundtrip_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sort"
 	"testing"
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationNetworkRoundTrip checks that decoding a controller's own
@@ -49,7 +52,7 @@ func TestIntegrationNetworkRoundTrip(t *testing.T) {
 	ctx, c, s := livetest.MutatingHarness(t, 20*time.Minute)
 
 	known := map[string]bool{}
-	for _, w := range networkWireNames(t) {
+	for _, w := range probe.WireNames(reflect.TypeFor[Network]()) {
 		known[w] = true
 	}
 
@@ -136,13 +139,13 @@ func TestIntegrationNetworkRoundTrip(t *testing.T) {
 
 			lost, mutated := []string{}, []string{}
 			for wire, want := range stored {
-				if !known[wire] || networkEncoderAllowlist[wire] {
+				if !known[wire] || probe.NetworkEncoderAllowlist[wire] {
 					continue // not a Network field, or intentionally never sent
 				}
 				have, emitted := got[wire]
 				switch {
 				case !emitted:
-					if !isZeroJSON(want) {
+					if !probe.IsZeroJSON(want) {
 						lost = append(lost, fmt.Sprintf("%s (stored %v)", wire, want))
 					}
 				case !jsonEqual(have, want):

@@ -1,13 +1,14 @@
 //go:build integration
 
 // unifi/wlan_masked_write_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"testing"
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationMaskedWritePreservesUnnamedFields shows what the masked

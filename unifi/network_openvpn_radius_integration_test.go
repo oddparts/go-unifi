@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/network_openvpn_radius_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // openVPNRadiusCase is one openvpn-server precondition: which RADIUS profile

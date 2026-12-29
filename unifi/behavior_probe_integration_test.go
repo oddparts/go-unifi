@@ -1,7 +1,7 @@
 //go:build integration && probe
 
 // unifi/behavior_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -23,6 +23,7 @@ import (
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // These probes feed schemas/behavior.json, the measured-behaviour artifact.

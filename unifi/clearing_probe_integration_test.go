@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/clearing_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationClearingSemantics answers the question the empty-string rule

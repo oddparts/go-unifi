@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"errors"
@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationAdoptDeviceWithRetry drives the client's adopt helpers

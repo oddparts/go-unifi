@@ -1,7 +1,7 @@
 //go:build integration && probe
 
 // unifi/behavior_probe_shared_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"

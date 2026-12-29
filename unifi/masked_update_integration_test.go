@@ -1,12 +1,13 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"testing"
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 	"oddparts.dev/go-unifi/unifi/settings"
 )
 

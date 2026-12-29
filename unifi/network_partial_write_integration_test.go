@@ -1,13 +1,14 @@
 //go:build integration
 
 // unifi/network_partial_write_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"testing"
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationPartialWriteMerges pins the controller as merging a PUT

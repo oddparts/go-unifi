@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"encoding/json"
@@ -15,6 +15,7 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationOSPFRouterStoredWhenWritten measures which OSPF router

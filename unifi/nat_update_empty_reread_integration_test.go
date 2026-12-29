@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/nat_update_empty_reread_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"

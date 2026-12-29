@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/network_factory_default_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationNetworkFactoryDefaults measures what the controller fills
@@ -157,7 +158,9 @@ func TestIntegrationNetworkZeroValueReachesTheFactoryDefault(t *testing.T) {
 	if dhcpEnabled != false {
 		t.Fatalf("dhcpd_enabled = %v; expected false from a zero-value DHCPDEnabled bool", dhcpEnabled)
 	}
-	t.Logf("MEASURED: a zero-value DHCPDEnabled bool round-trips as an explicit dhcpd_enabled=false, the same DHCP-disabled state terraform-provider-unifi's hardcoded default block asserts by hand -- no captured default document is needed to reach it")
+	t.Logf(
+		"MEASURED: a zero-value DHCPDEnabled bool round-trips as an explicit dhcpd_enabled=false, the same DHCP-disabled state terraform-provider-unifi's hardcoded default block asserts by hand -- no captured default document is needed to reach it",
+	)
 
 	for _, wire := range []string{"dhcpd_start", "dhcpd_stop", "dhcpd_leasetime", "dhcpd_gateway", "dhcpd_ntp_1", "dhcpd_wins_1"} {
 		if v, present := stored[wire]; present {

@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/preference_ownership_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // preferenceProbe is one auto|manual mode field and a payload rich enough to

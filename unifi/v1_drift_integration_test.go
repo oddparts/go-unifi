@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // v1DriftAllowlist names wire fields a live controller returns that the
@@ -186,16 +187,23 @@ var v1DriftProbes = []struct {
 	seed  func(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) map[string]any
 }{
 	{label: "networkconf", path: "/rest/networkconf", model: &Network{}},
-	{label: "portconf", path: "/rest/portconf", model: &PortProfile{},
+	{
+		label: "portconf", path: "/rest/portconf", model: &PortProfile{},
 		seed: func(context.Context, *testing.T, *livetest.Controller, *livetest.Session) map[string]any {
 			return map[string]any{"name": "drift-probe", "forward": "all", "autoneg": true}
-		}},
-	{label: "firewallgroup", path: "/rest/firewallgroup", model: &FirewallGroup{},
+		},
+	},
+	{
+		label: "firewallgroup", path: "/rest/firewallgroup", model: &FirewallGroup{},
 		seed: func(context.Context, *testing.T, *livetest.Controller, *livetest.Session) map[string]any {
-			return map[string]any{"name": "drift-probe", "group_type": "address-group",
-				"group_members": []string{"10.0.0.1"}}
-		}},
-	{label: "wlanconf", path: "/rest/wlanconf", model: &WLAN{},
+			return map[string]any{
+				"name": "drift-probe", "group_type": "address-group",
+				"group_members": []string{"10.0.0.1"},
+			}
+		},
+	},
+	{
+		label: "wlanconf", path: "/rest/wlanconf", model: &WLAN{},
 		seed: func(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) map[string]any {
 			return map[string]any{
 				"name": "drift-probe", "enabled": true, "security": "wpapsk",
@@ -203,17 +211,20 @@ var v1DriftProbes = []struct {
 				"usergroup_id": firstObjectID(ctx, t, s, c.Site, "usergroup"),
 				"ap_group_ids": []string{requiredAPGroupID(ctx, t, s, c.Site)},
 			}
-		}},
+		},
+	},
 	// A stat/device document only exists because a device informed its way
 	// in, so this seed adopts an emulated gateway instead of POSTing.
 	// AdoptGateway skips on targets that cannot herd devices (UOS, no
 	// herder binary).
-	{label: "device", path: "/stat/device", model: &Device{},
+	{
+		label: "device", path: "/stat/device", model: &Device{},
 		seed: func(ctx context.Context, t *testing.T, c *livetest.Controller, s *livetest.Session) map[string]any {
 			livetest.AdoptGateway(ctx, t, c, s)
 			awaitDeviceStats(ctx, t, c, s)
 			return nil
-		}},
+		},
+	},
 }
 
 // deviceStatsTimeout bounds the wait for an adopted device's first stats.

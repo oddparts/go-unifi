@@ -1,7 +1,7 @@
 //go:build integration && probe
 
 // unifi/behavior_probe_batch5_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"errors"
@@ -12,6 +12,7 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // Batch 5 of the write-contract re-measurement: BGPConfig, FirewallZone and

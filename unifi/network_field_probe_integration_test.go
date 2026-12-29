@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/network_field_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationNetworkFieldProbe classifies every candidate field by
@@ -98,7 +100,7 @@ func TestIntegrationNetworkFieldProbe(t *testing.T) {
 		return m
 	}
 
-	for i, cand := range networkFieldCandidates {
+	for i, cand := range probe.NetworkFieldCandidates {
 		t.Run(cand.Wire, func(t *testing.T) {
 			// A candidate whose payload names the seeded WAN measures
 			// nothing if the WAN never came up: its ipsec_local_ip would be
@@ -169,7 +171,7 @@ func TestIntegrationNetworkFieldProbe(t *testing.T) {
 	// prerequisite and this fails loudly instead of quietly meaning less.
 	if wanErr == nil {
 		t.Run("control_unrecognized_local_ip", func(t *testing.T) {
-			payload := base(PurposeSiteVPN, len(networkFieldCandidates))
+			payload := base(PurposeSiteVPN, len(probe.NetworkFieldCandidates))
 			for k, v := range mergeRouteBasedPrereq(map[string]any{
 				"ipsec_peer_ip":           "203.0.113.14",
 				"ipsec_tunnel_ip_enabled": true,
@@ -217,7 +219,7 @@ const (
 // candidateUses reports whether placeholder appears anywhere in cand's value
 // or prereq siblings, i.e. whether cand depends on that placeholder resolving
 // to something real.
-func candidateUses(cand fieldCandidate, placeholder string) bool {
+func candidateUses(cand probe.FieldCandidate, placeholder string) bool {
 	if s, ok := cand.Value.(string); ok && s == placeholder {
 		return true
 	}
@@ -590,7 +592,7 @@ var siteVPNBasePrereq = map[string]any{
 // (ensureStaticWAN); ipsec_separate_ikev2_networks is pinned false because
 // dynamic routing and separate IKEv2 child SAs are mutually exclusive.
 func mergeRouteBasedPrereq(extra map[string]any) map[string]any {
-	return mergePrereq(siteVPNBasePrereq, mergePrereq(map[string]any{
+	return probe.MergePrereq(siteVPNBasePrereq, probe.MergePrereq(map[string]any{
 		"ipsec_local_ip":                "@wanlocalip",
 		"ipsec_dynamic_routing":         true,
 		"ipsec_separate_ikev2_networks": false,

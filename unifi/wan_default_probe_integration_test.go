@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/wan_default_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationDefaultWANNetworkIdentity measures what actually marks one
@@ -80,7 +81,11 @@ func TestIntegrationDefaultWANNetworkIdentity(t *testing.T) {
 		t.Fatalf("explicit wan_networkgroup=%q create was refused for a different reason (HTTP %d, %s); "+
 			"re-check whether the collision this test relies on still holds", WANNetworkGroupDefault, status2, reason)
 	}
-	t.Logf("MEASURED: an explicit wan_networkgroup=%q create collided with the omitted-group network (api.err.WanConfigurationForNetworkGroupAlreadyExists), confirming the server treats the omitted key as the %q slot", WANNetworkGroupDefault, WANNetworkGroupDefault)
+	t.Logf(
+		"MEASURED: an explicit wan_networkgroup=%q create collided with the omitted-group network (api.err.WanConfigurationForNetworkGroupAlreadyExists), confirming the server treats the omitted key as the %q slot",
+		WANNetworkGroupDefault,
+		WANNetworkGroupDefault,
+	)
 
 	// Step 3: WAN2 must coexist with everything above -- multi-WAN slots are
 	// independent of the WAN slot's state.

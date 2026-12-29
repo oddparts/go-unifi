@@ -2,8 +2,11 @@ package unifi
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
 	"testing"
+
+	"oddparts.dev/go-unifi/internal/probe"
 )
 
 // TestNetworkEncoderPerPurposeRequiredKeys pins wire keys that a SPECIFIC
@@ -111,7 +114,7 @@ func TestNetworkEncoderPerPurposeRequiredKeys(t *testing.T) {
 // behind.
 func TestPerPurposeRequiredKeysAreGenerated(t *testing.T) {
 	generated := map[string]bool{}
-	for _, name := range networkWireNames(t) {
+	for _, name := range probe.WireNames(reflect.TypeFor[Network]()) {
 		generated[name] = true
 	}
 

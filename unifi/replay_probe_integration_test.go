@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/replay_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"fmt"
@@ -13,6 +13,7 @@ import (
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationWriteReplay measures what re-sending an identical write

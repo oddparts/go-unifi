@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/clearing_client_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationClearingThroughTheClient asks whether a caller holding this

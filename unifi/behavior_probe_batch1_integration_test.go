@@ -1,7 +1,7 @@
 //go:build integration && probe
 
 // unifi/behavior_probe_batch1_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"fmt"
@@ -12,6 +12,7 @@ import (
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
 	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // lanHostIP builds a plausible host address inside cidr (the site's default

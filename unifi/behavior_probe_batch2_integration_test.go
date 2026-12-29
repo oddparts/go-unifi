@@ -1,7 +1,7 @@
 //go:build integration && probe
 
 // unifi/behavior_probe_batch2_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"encoding/json"
@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // Batch 2 of the write-contract re-measurement: Hotspot2Conf, WLANGroup,
@@ -163,8 +164,9 @@ func TestIntegrationDynamicDNSWriteContract(t *testing.T) {
 		// 11.0.104 reads options back as a string ("[a, b]") and refuses
 		// that string on a write; the client decodes it and sends the list.
 		writable: func(doc map[string]any) map[string]any {
-			if raw, err := json.Marshal(doc["options"]); err == nil {
-				doc["options"] = dynamicDNSOptionsFromRaw(raw)
+			var decoded DynamicDNS
+			if raw, err := json.Marshal(map[string]any{"options": doc["options"]}); err == nil && json.Unmarshal(raw, &decoded) == nil {
+				doc["options"] = decoded.Options
 			}
 			return doc
 		},

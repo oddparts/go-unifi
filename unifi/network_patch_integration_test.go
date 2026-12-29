@@ -1,12 +1,13 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"testing"
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // A guarded network rejects a write that names no dhcpd_ip_1; a patch names

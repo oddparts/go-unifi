@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 // The answers the v2 class, enum and validator probes and the WireGuard
 // preshared-key probe recorded, per lane, for checkFacts. They live here

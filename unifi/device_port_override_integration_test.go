@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/device_port_override_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"

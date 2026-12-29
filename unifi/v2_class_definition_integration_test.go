@@ -1,6 +1,6 @@
 //go:build integration
 
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -14,6 +14,8 @@ import (
 
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/livetest"
+	"oddparts.dev/go-unifi/internal/probe"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // These probes measure what changed when the v2 definitions stopped being
@@ -56,7 +58,7 @@ func refusalWithMessage(status int, body any) string {
 	v := verdict(status, body)
 	m, _ := body.(map[string]any)
 	if msg, _ := m["message"].(string); msg != "" {
-		if fields, ok := springValidationFields(msg); ok {
+		if fields, ok := probe.SpringValidationFields(msg); ok {
 			return v + ": validation failed on " + fields
 		}
 		if len(msg) > 240 {

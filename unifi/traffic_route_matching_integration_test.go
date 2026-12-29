@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/traffic_route_matching_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // trafficRouteMatchCase is one traffic route carrying some combination of

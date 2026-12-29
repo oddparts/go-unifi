@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/firewall_rule_index_bucket_probe_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"

@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/firewall_policy_capability_matrix_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"context"

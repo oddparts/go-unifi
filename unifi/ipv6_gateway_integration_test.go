@@ -1,7 +1,7 @@
 //go:build integration
 
 // unifi/ipv6_gateway_integration_test.go
-package unifi
+package unifi_test
 
 import (
 	"encoding/json"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/livetest"
+	. "oddparts.dev/go-unifi/unifi"
 )
 
 // TestIntegrationIPV6InterfaceTypeWithGateway settles whether the encoder

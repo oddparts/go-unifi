@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"sort"
 	"testing"
+
+	"oddparts.dev/go-unifi/internal/probe"
 )
 
 // networkEncoderJustifiedNonZero lists wire names the encoder is allowed to
@@ -46,28 +48,6 @@ var networkEncoderJustifiedNonZero = map[string]map[string]string{
 	},
 }
 
-// isZeroJSON reports whether v is the JSON rendering of a Go zero value:
-// null, false, "", 0, an empty array or an empty object. Emitting one of
-// these for a field the caller never set is fine -- it says nothing the zero
-// value did not already say. Emitting anything else is the encoder inventing.
-func isZeroJSON(v any) bool {
-	switch t := v.(type) {
-	case nil:
-		return true
-	case bool:
-		return !t
-	case string:
-		return t == ""
-	case float64:
-		return t == 0
-	case []any:
-		return len(t) == 0
-	case map[string]any:
-		return len(t) == 0
-	}
-	return false
-}
-
 // TestNetworkEncoderInventsNothing marshals an otherwise-zero Network for
 // every purpose and fails on any field the encoder filled in by itself.
 //
@@ -90,7 +70,7 @@ func TestNetworkEncoderInventsNothing(t *testing.T) {
 			justified := networkEncoderJustifiedNonZero[purpose]
 			invented := []string{}
 			for k, v := range got {
-				if isZeroJSON(v) {
+				if probe.IsZeroJSON(v) {
 					continue
 				}
 				if _, ok := justified[k]; ok {

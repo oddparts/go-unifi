@@ -123,12 +123,14 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build func() (any, error), reply any) error {
 	once := *c.c
 	once.retryMax = 0
-	renewed, expired := false, false
+	renewed, rebuilds := false, 0
 	attempt := 0
 	var waited time.Duration
 	for {
+		var before *session
 		if c.usesPassword() {
-			if _, err := c.currentSession(ctx, nil); err != nil {
+			var err error
+			if before, err = c.currentSession(ctx, nil); err != nil {
 				return err
 			}
 		}
@@ -136,10 +138,11 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 		if err != nil || body == nil {
 			return err
 		}
-		// Logging in now could take minutes and make the body stale.
+		// A login, in build or now, can take minutes and make the body stale. With a
+		// clock far enough off every session looks expired, so do not insist.
 		s, usable := c.heldSession()
-		if !usable && !expired {
-			expired = true
+		if (!usable || before != nil && s != before) && rebuilds < 2 {
+			rebuilds++
 			continue
 		}
 		err = c.doRequest(ctx, &once, s, method, path, body, reply)

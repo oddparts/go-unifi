@@ -160,6 +160,41 @@ func TestReadModifyWriteBuildsAfterTheLogin(t *testing.T) {
 	wantWrite(t, recordedWrite{Body: []byte(f.writes()[0])}, `{"_id":"id1","description":"new","enabled":false}`)
 }
 
+// The second read of a build can wait for a login while the first one ages.
+func TestDoFreshBuildsAgainAfterALoginInTheBuild(t *testing.T) {
+	var f console
+	c := f.client(t)
+	stored, sent := "old", ""
+	f.onLogin = func(int32, http.ResponseWriter) bool { stored = "changed"; return false }
+	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodPut {
+			body, _ := io.ReadAll(r.Body)
+			sent = string(body)
+			return true
+		}
+		if r.Header.Get("X-Csrf-Token") != f.valid.Load() {
+			return false
+		}
+		_, _ = fmt.Fprintf(w, "%q", stored)
+		return true
+	}
+	builds := 0
+	err := c.DoFresh(context.Background(), http.MethodPut, "x", func() (any, error) {
+		builds++
+		var device, profile string
+		if err := c.Do(context.Background(), http.MethodGet, "device", nil, &device); err != nil {
+			return nil, err
+		}
+		if builds == 1 {
+			f.valid.Store("revoked")
+		}
+		return device, c.Do(context.Background(), http.MethodGet, "profile", nil, &profile)
+	}, nil)
+	if err != nil || sent != `"changed"` || builds != 2 {
+		t.Errorf("err = %v, sent %s after %d builds", err, sent, builds)
+	}
+}
+
 // A console whose clock runs behind hands out sessions that look expired.
 func TestReadModifyWriteToleratesAClockBehind(t *testing.T) {
 	var f refusedWrite

@@ -77,8 +77,8 @@ func (cfg Config) redacted() plainConfig {
 	}
 	if u, err := url.Parse(cfg.BaseURL); err != nil {
 		cfg.BaseURL = redactedText
-	} else if u.User != nil {
-		cfg.BaseURL = u.Redacted()
+	} else {
+		cfg.BaseURL = location(u)
 	}
 	return plainConfig(cfg)
 }

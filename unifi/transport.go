@@ -110,7 +110,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (resp *http.Resp
 	client := *c.http
 	client.Jar = jar
 	ctx := req.Context()
-	target := req.URL.Redacted()
+	target := location(req.URL)
 	switch l := c.logger.(type) {
 	case leveledLogger:
 		l.Debug("performing request", "method", req.Method, "url", target)
@@ -187,6 +187,15 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (resp *http.Resp
 	}
 }
 
+// location spells u without what may be a credential: the user, the query and the
+// fragment. Every log line and error that names a URL uses it.
+func location(u *url.URL) string {
+	return (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path, RawPath: u.RawPath}).String()
+}
+
+// errBadURL replaces the error of url.Parse, which quotes parts of the URL.
+var errBadURL = errors.New("not a valid URL")
+
 // hideTarget takes what may be a credential, such as a login ticket, out of the
 // URL that net/http reports a failure for: after a redirect it is the target.
 func hideTarget(err error) {
@@ -198,7 +207,7 @@ func hideTarget(err error) {
 	if parseErr != nil {
 		urlErr.URL = "an unreadable URL"
 	} else {
-		urlErr.URL = (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path}).String()
+		urlErr.URL = location(u)
 	}
 	if strings.HasPrefix(urlErr.Err.Error(), "failed to parse Location header") {
 		urlErr.Err = errors.New("failed to parse the Location header")

@@ -172,3 +172,58 @@ func TestRedirectErrorHidesTheTarget(t *testing.T) {
 		}
 	}
 }
+
+// recordedLog keeps what a client logs, at every level.
+type recordedLog struct{ strings.Builder }
+
+func (l *recordedLog) add(msg string, kv ...any) { fmt.Fprintln(l, append([]any{msg}, kv...)...) }
+
+func (l *recordedLog) Error(msg string, kv ...any) { l.add(msg, kv...) }
+func (l *recordedLog) Info(msg string, kv ...any)  { l.add(msg, kv...) }
+func (l *recordedLog) Debug(msg string, kv ...any) { l.add(msg, kv...) }
+func (l *recordedLog) Warn(msg string, kv ...any)  { l.add(msg, kv...) }
+
+// A path given to Do and a base URL can carry a credential in any of these parts.
+func TestURLsAreLoggedWithoutCredentials(t *testing.T) {
+	const secret = "synthetic-secret"
+	for name, respond := range map[string]func(http.ResponseWriter){
+		"success": answer(http.StatusOK, "{}"), "refusal": answer(http.StatusBadRequest, "{}"),
+		"outage": answer(http.StatusBadGateway, ""), "not JSON": answer(http.StatusOK, "<html>"), "lost": hangUp,
+	} {
+		srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Get("ticket") != secret {
+				t.Errorf("%s was sent without its query", r.URL.Path)
+			}
+			respond(w)
+		})
+		var log recordedLog
+		c := apiKeyClient(t, Config{BaseURL: srv.URL, Logger: &log})
+		recordWaits(c)
+		err := c.Do(context.Background(), http.MethodGet, "api/thing?ticket="+secret+"#"+secret, nil, nil)
+		if (err == nil) != (name == "success") || !strings.Contains(log.String(), "/api/thing") {
+			t.Errorf("%s: err = %v, logged %s", name, err, log.String())
+		}
+		if out := fmt.Sprint(err, log.String()); strings.Contains(out, secret) {
+			t.Errorf("%s: %s", name, out)
+		}
+	}
+
+	base := "https://" + secret + ":" + secret + "@192.0.2.1/x?ticket=" + secret + "#" + secret
+	c := apiKeyClient(t, Config{BaseURL: "https://192.0.2.1"})
+	raw, _ := json.Marshal(Config{BaseURL: base})
+	prints := []any{Config{BaseURL: base}, string(raw)}
+	for _, bad := range []string{
+		"https://u:" + secret + "/x@192.0.2.1", "https://" + base[8:8+len(secret)] + "%zz/?" + secret,
+		"https://192.0.2.1/api?ticket=" + secret,
+	} {
+		prints = append(prints, c.setBaseURL(bad), c.Do(context.Background(), http.MethodGet, bad, nil, nil),
+			c.do(context.Background(), http.MethodGet, "api/%zz?"+secret, nil, nil))
+	}
+	_ = c.setBaseURL(base)
+	prints = append(prints, c)
+	for i, p := range prints {
+		if out := fmt.Sprint(p); out == "<nil>" || strings.Contains(out, secret) {
+			t.Errorf("%d: %s", i, out)
+		}
+	}
+}

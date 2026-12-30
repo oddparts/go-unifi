@@ -171,7 +171,7 @@ func (c *ApiClient) Format(f fmt.State, _ rune) {
 		fmt.Fprint(f, "unifi.ApiClient")
 		return
 	}
-	fmt.Fprintf(f, "unifi.ApiClient(%s)", c.baseURL.Redacted())
+	fmt.Fprintf(f, "unifi.ApiClient(%s)", location(c.baseURL))
 }
 
 func (c *ApiClient) Version() string {
@@ -195,16 +195,12 @@ func (c *ApiClient) setBaseURL(base string) error {
 	var err error
 	c.baseURL, err = url.Parse(base)
 	if err != nil {
-		// The *url.Error around the cause quotes the URL, password and all.
-		if urlErr, ok := errors.AsType[*url.Error](err); ok {
-			err = urlErr.Err
-		}
-		return err
+		return errBadURL
 	}
 
 	// error for people who are still passing hard coded old paths
 	if path := strings.TrimSuffix(c.baseURL.Path, "/"); path == "/api" {
-		return fmt.Errorf("expected a base URL without the `/api`, got: %q", c.baseURL.Redacted())
+		return fmt.Errorf("expected a base URL without the `/api`, got: %q", location(c.baseURL))
 	}
 
 	return nil
@@ -351,7 +347,7 @@ func (c *ApiClient) probeKind(ctx context.Context) (ControllerKind, error) {
 		return ControllerStandalone, nil
 	}
 	return "", fmt.Errorf("GET %s answered %s; set ControllerKind if this is a controller",
-		c.baseURL.Redacted(), strings.TrimSpace(resp.Status))
+		location(c.baseURL), strings.TrimSpace(resp.Status))
 }
 
 func (c *ApiClient) setServerVersion(ctx context.Context) error {
@@ -433,11 +429,11 @@ func (c *ApiClient) DoFresh(ctx context.Context, method, path string, build func
 func (c *ApiClient) resolve(path string) (string, error) {
 	ref, err := url.Parse(path)
 	if err != nil {
-		return "", fmt.Errorf("unable to parse path: %w", err)
+		return "", fmt.Errorf("unable to parse path: %w", errBadURL)
 	}
 	// The credentials go with the request, so the path may not pick its host.
 	if ref.Scheme != "" || ref.Host != "" {
-		return "", fmt.Errorf("path must not name a scheme or host: %q", ref.Redacted())
+		return "", fmt.Errorf("path must not name a scheme or host: %q", location(ref))
 	}
 
 	// Built here because doRequest's path.Join drops escapes and trailing slashes.
@@ -473,9 +469,9 @@ func (c *ApiClient) doRequest(
 	)
 	reqURL, err := url.Parse(relativeURL)
 	if err != nil {
-		return fmt.Errorf("unable to parse URL: %s %s %w", method, relativeURL, err)
+		return fmt.Errorf("unable to parse URL: %s %w", method, errBadURL)
 	}
-	target := reqURL.Redacted() // for errors: Do passes a whole URL
+	target := location(reqURL) // for errors: Do passes a whole URL
 	fromDo := reqURL.IsAbs()
 	if reqBody != nil {
 		reqBytes, err = json.Marshal(reqBody)
@@ -514,6 +510,7 @@ func (c *ApiClient) doRequest(
 	reqURL = c.baseURL.ResolveReference(reqURL)
 	req, err := http.NewRequestWithContext(ctx, method, reqURL.String(), reqReader)
 	if err != nil {
+		hideTarget(err)
 		return fmt.Errorf("unable to create request: %s %s %w", method, target, err)
 	}
 
@@ -564,7 +561,7 @@ func (c *ApiClient) doRequest(
 		if notJSON {
 			apiErr.Message = "the answer is not JSON"
 		}
-		return c.requestError(apiErr, resp, respBody, reqBytes, reqURL.Redacted())
+		return c.requestError(apiErr, resp, respBody, reqBytes, location(reqURL))
 	}
 
 	if respBody == nil || resp.ContentLength == 0 {

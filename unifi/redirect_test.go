@@ -58,20 +58,38 @@ func TestRedirectKeepsCredentialsWithTheirService(t *testing.T) {
 	}
 }
 
-func TestRedirectWithinTheControllerIsFollowed(t *testing.T) {
-	for _, method := range []string{http.MethodGet, http.MethodPost} {
-		srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != "/moved" {
-				http.Redirect(w, r, "/moved", http.StatusTemporaryRedirect)
-				return
+func TestReadIsRedirectedWithinTheController(t *testing.T) {
+	srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/moved" {
+			http.Redirect(w, r, "/moved", http.StatusTemporaryRedirect)
+			return
+		}
+		_, _ = fmt.Fprintf(w, "[%q]", r.Header.Get("X-Api-Key"))
+	})
+	var got json.RawMessage
+	err := apiKeyClient(t, Config{BaseURL: srv.URL}).Do(context.Background(), http.MethodGet, "x", nil, &got)
+	if err != nil || string(got) != `["test-key"]` {
+		t.Errorf("got %s, %v", got, err)
+	}
+}
+
+// A 307 and a 308 keep the method and the body.
+func TestWriteIsNotSentToARedirect(t *testing.T) {
+	for _, status := range []int{http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		for _, method := range []string{http.MethodPost, http.MethodPut} {
+			first, moved := 0, 0
+			srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/login" {
+					moved++
+					return
+				}
+				first++
+				http.Redirect(w, r, "/login", status)
+			})
+			err := apiKeyClient(t, Config{BaseURL: srv.URL}).Do(context.Background(), method, "x", "body", nil)
+			if !errors.Is(err, errRedirectedWrite) || !errors.Is(err, ErrOutcomeUnknown) || first != 1 || moved != 0 {
+				t.Errorf("%s %d: err = %v after %d requests and %d at the destination", method, status, err, first, moved)
 			}
-			body, _ := io.ReadAll(r.Body)
-			_, _ = fmt.Fprintf(w, "[%q,%s]", r.Header.Get("X-Api-Key"), body)
-		})
-		var got json.RawMessage
-		err := apiKeyClient(t, Config{BaseURL: srv.URL}).Do(context.Background(), method, "x", "body", &got)
-		if err != nil || string(got) != `["test-key","body"]` {
-			t.Errorf("%s: got %s, %v", method, got, err)
 		}
 	}
 }

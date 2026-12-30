@@ -123,10 +123,6 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build func() (any, error), reply any) error {
 	once := *c.c
 	once.retryMax = 0
-	client := *once.http
-	// Following a 307 or 308 would send the old body a second time.
-	client.CheckRedirect = func(*http.Request, []*http.Request) error { return errRedirectedWrite }
-	once.http = &client
 	renewed, expired := false, false
 	attempt := 0
 	var waited time.Duration

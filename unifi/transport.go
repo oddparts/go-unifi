@@ -62,7 +62,8 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	if origin(req.URL) != origin(via[0].URL) {
 		return errUnsafeRedirect
 	}
-	if req.Method != via[0].Method {
+	// Any status can send the write a second time, or to a page that says yes.
+	if !readOnly(via[0].Method) {
 		return errRedirectedWrite
 	}
 	if len(via) >= 10 {

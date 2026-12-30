@@ -134,7 +134,6 @@ facts imports `oddparts.dev/go-unifi/meta`.
   refused it for its login or rate limit, the client reads again and reapplies the
   patch. If it may have been stored, as after a 5xx or a lost connection, the
   error matches `ErrOutcomeUnknown`: read the object before you repeat the patch.
-  A redirect of such a write is not followed and is reported the same way.
   `DoFresh` gives a write to an endpoint the SDK does not model the same rules.
 - `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
   `matching_target` of `EXTERNAL_SOURCE` on Network 10 and 11, where one such
@@ -148,8 +147,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
 - A redirect to another scheme, host or port is an error, because the credentials
   would go along. If your controller redirects `http` to `https`, set `BaseURL` to
   the `https` address.
-- A redirect that would turn a write into a `GET` is an error. The `GET`'s answer
-  used to count as the write's.
+- A redirect of a write is never followed and matches `ErrOutcomeUnknown`. The
+  answer of the page it led to used to count as the write's.
 - An answer that is not JSON is an `*APIError` with the text in `Body`, whatever
   its status. A delete or a command answered with a login page used to succeed.
 - A write that may have been carried out is no longer sent again. A `PUT` used to

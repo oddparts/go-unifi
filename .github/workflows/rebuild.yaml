@@ -57,3 +57,7 @@ jobs:
           set -eu
           go generate ./...
           git diff --exit-code
+      # Only here do the definitions exist in full: the metadata tests skip or
+      # loosen their comparison without them.
+      - name: compare the metadata with the fresh definitions
+        run: go test ./cmd/fields/

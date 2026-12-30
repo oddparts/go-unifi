@@ -768,6 +768,8 @@ func (f *metaField) clearStrategy() string {
 			s = "ClearWithNull"
 		case slices.ContainsFunc([]string{m.empty, m.omit, m.null}, unsetVaries):
 			return "" // depends on the kind of object
+		case m.omit == "" || m.null == "":
+			return "" // a write nobody tried might clear it
 		default:
 			s = "ClearNotPossible"
 		}

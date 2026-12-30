@@ -135,12 +135,13 @@ func (f FieldMeta) SecretCandidate() bool {
 type ClearStrategy uint8
 
 const (
-	// ClearUnmeasured also covers releases that disagree.
+	// ClearUnmeasured also covers releases that disagree, and fields that some
+	// way of clearing was not tried on.
 	ClearUnmeasured  ClearStrategy = iota
 	ClearWithEmpty                 // writing "" clears
 	ClearByOmitting                // leaving the field out clears
 	ClearWithNull                  // writing null clears
-	ClearNotPossible               // measured, and nothing above clears
+	ClearNotPossible               // all three were tried, and none clears
 )
 
 // Constraint is the controller's validation rule for a field.

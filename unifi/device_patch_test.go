@@ -2,7 +2,10 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 )
@@ -53,7 +56,7 @@ func TestPatchDevicePorts(t *testing.T) {
 			ports(nil, 1, 7),
 			`{"_id":"dev1","port_overrides":[` + port2 + `]}`,
 		},
-		{"removing every port writes an empty list", ports(nil, 1, 2), `{"_id":"dev1","port_overrides":[]}`},
+		{"removing every port leaves a bare one", ports(nil, 1, 2), `{"_id":"dev1","port_overrides":[{"port_idx":1}]}`},
 		{"no entries", ports(nil), ""},
 		{"a value already stored", ports([]DevicePortOverridesPatch{{PortIDX: port(2), Name: Set("desk")}}), ""},
 		{"removing an absent port", ports(nil, 7), ""},
@@ -227,4 +230,38 @@ func TestPatchDevicePortsRefusesAPortHeldOrNamedTwice(t *testing.T) {
 		t.Fatalf("remove: err = %v after %d writes", err, len(*seen))
 	}
 	wantWrite(t, (*seen)[0], `{"_id":"dev1","port_overrides":[{"port_idx":1}]}`)
+}
+
+// Network 11 answers ok to an empty list and keeps what it has.
+func TestPatchDevicePortsRemovesTheLastOverride(t *testing.T) {
+	overrides := `[{"port_idx":4,"name":"desk","poe_mode":"off"}]`
+	writes := 0
+	srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			writes++
+			var body struct {
+				Overrides json.RawMessage `json:"port_overrides"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			if string(body.Overrides) != "[]" {
+				overrides = string(body.Overrides)
+			}
+		}
+		fmt.Fprintf(w, `{"meta":{"rc":"ok"},"data":[{"_id":"dev1","port_overrides":%s}]}`, overrides)
+	})
+	c := recordingClient(t, srv)
+	for range 2 { // the second time there is nothing left to do
+		got, err := c.PatchDevicePorts(t.Context(), "default", "dev1", nil, []int64{4})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.PortOverrides) != 1 || got.PortOverrides[0].Name != nil || got.PortOverrides[0].PoeMode != nil {
+			t.Errorf("the settings stayed: %s", overrides)
+		}
+	}
+	if writes != 1 {
+		t.Errorf("writes = %d, want 1", writes)
+	}
 }

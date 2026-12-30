@@ -138,4 +138,25 @@ func TestIntegrationPatchDevicePorts(t *testing.T) {
 	if _, ok := added["1"]; !ok {
 		t.Error("adding port 5 dropped port 1")
 	}
+
+	// Removing them all must clear their settings on every release. An entry
+	// that sets nothing may stay, and the controller fills it with defaults.
+	if _, err := client.PatchDevicePorts(ctx, c.Site, device.ID, nil, []int64{1, 2, 5}); err != nil {
+		t.Fatalf("removing every override: %v", err)
+	}
+	var left map[string]map[string]any
+	for range 10 {
+		if left = stored(); len(left) < len(added) {
+			break
+		}
+		time.Sleep(3 * time.Second)
+	}
+	if len(left) > 1 {
+		t.Errorf("overrides left after removing every one: %v", left)
+	}
+	for port, entry := range left {
+		if entry["name"] == "probe-one" || entry["name"] == "probe-two" || entry["poe_mode"] == "off" {
+			t.Errorf("port %s kept its settings: %v", port, entry)
+		}
+	}
 }

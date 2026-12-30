@@ -18,6 +18,9 @@ const (
 // PatchDevicePorts merges entries into the overrides by port_idx, adding new ones,
 // and drops remove. Other ports go back as stored; no change means no write.
 //
+// Removing the last override leaves its port_idx alone, which sets nothing:
+// Network 11 ignores an empty array.
+//
 // The controller replaces the array and each entry in it, so an entry sent with
 // some of its members, or an array with some of its ports, would lose the rest.
 func (c *ApiClient) PatchDevicePorts(ctx context.Context, site, id string, entries []DevicePortOverridesPatch, remove []int64) (*Device, error) {
@@ -51,6 +54,13 @@ func (c *ApiClient) PatchDevicePorts(ctx context.Context, site, id string, entri
 		merged, err := overlayKeyed(stored, portOverridesKey, declared, remove)
 		if err != nil {
 			return nil, err
+		}
+		if len(merged) == 0 && len(stored) > 0 {
+			var last DevicePortOverrides
+			if err := json.Unmarshal(stored[0], &last); err != nil {
+				return nil, fmt.Errorf("unable to read a stored port override: %w", err)
+			}
+			merged = append(merged, fmt.Appendf(nil, `{"port_idx":%d}`, value(last.PortIDX)))
 		}
 		same, err := sameEntries(stored, merged)
 		if err != nil {

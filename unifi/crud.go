@@ -145,10 +145,11 @@ func envelopeUpdate[T any](
 }
 
 // afterWrite marks a failure to read what a write stored. The write was carried
-// out, so the caller must not take the object to be as before.
+// out, so the caller must not take the object to be as before, even if the read
+// says that there is none: a list can lag behind.
 func afterWrite(err error) error {
-	if err == nil || errors.Is(err, ErrNotFound) {
-		return err
+	if err == nil {
+		return nil
 	}
 	return fmt.Errorf("%w, as its result cannot be read: %w", ErrOutcomeUnknown, err)
 }

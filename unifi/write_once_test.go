@@ -157,7 +157,11 @@ func TestWriteThatCannotBeReadBackIsUncertain(t *testing.T) {
 			return err
 		}},
 	} {
-		for after, missing := range map[string]bool{`{"meta":{"rc":"error","msg":"api.err.Broken"}}`: false, tc.none: true} {
+		reads := map[string]bool{`{"meta":{"rc":"error","msg":"api.err.Broken"}}`: false, tc.none: true}
+		if name == "batch" {
+			reads[`{"code":"api.err.CannotFindNetworkBySiteAndId"}`] = true
+		}
+		for after, missing := range reads {
 			written := false
 			c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
 				switch {
@@ -170,7 +174,10 @@ func TestWriteThatCannotBeReadBackIsUncertain(t *testing.T) {
 				case !written:
 					_, _ = io.WriteString(w, tc.stored)
 				default:
-					if !missing {
+					switch {
+					case strings.Contains(after, "CannotFind"):
+						w.WriteHeader(http.StatusNotFound)
+					case !missing:
 						w.WriteHeader(http.StatusInternalServerError)
 					}
 					_, _ = io.WriteString(w, after)
@@ -178,7 +185,7 @@ func TestWriteThatCannotBeReadBackIsUncertain(t *testing.T) {
 			}).URL})
 			err := tc.write(c)
 			var api *APIError
-			if !written || errors.Is(err, ErrOutcomeUnknown) == missing || errors.Is(err, ErrNotFound) != missing || errors.As(err, &api) == missing {
+			if !written || !errors.Is(err, ErrOutcomeUnknown) || errors.Is(err, ErrNotFound) != missing || !missing && !errors.As(err, &api) {
 				t.Errorf("%s, then %s: err = %v", name, after, err)
 			}
 		}

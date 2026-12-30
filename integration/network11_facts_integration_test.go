@@ -212,6 +212,7 @@ func TestIntegrationLocaleWrite(t *testing.T) {
 	if st == 0 {
 		t.Fatalf("transport: %v", err)
 	}
+	mustJudge(t, "timezone", st, reply)
 	got := map[string]string{
 		"attr_no_edit":   fmt.Sprint(original["attr_no_edit"]),
 		"timezone write": verdict(st, reply),
@@ -308,6 +309,7 @@ func TestIntegrationSiteVPNDynamicRoutingLocalIP(t *testing.T) {
 		if status == 0 {
 			t.Fatalf("transport: %v", err)
 		}
+		mustJudge(t, "ipsec_local_ip", status, body)
 		got[tc.name] = verdict(status, body)
 		sources[tc.source] = strings.TrimPrefix(got[tc.name], "rejected ")
 		if status/100 == 2 {
@@ -520,6 +522,7 @@ func TestIntegrationNatRuleIndexRange(t *testing.T) {
 		if status == 0 {
 			t.Fatalf("transport: %v", err)
 		}
+		mustJudge(t, "rule_index", status, body)
 		v := verdict(status, body)
 		if status/100 != 2 {
 			t.Logf("rule_index %d refused: %s", index, jsonText(body))
@@ -802,6 +805,7 @@ func TestIntegrationBGPConfigGate(t *testing.T) {
 		if status == 0 {
 			t.Fatalf("transport: %v", err)
 		}
+		mustJudge(t, "the BGP config", status, body)
 		return verdict(status, body)
 	}
 

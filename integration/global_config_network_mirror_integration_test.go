@@ -85,6 +85,9 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 	served := status == 200 && original != nil
 	facts := map[string]string{"served": fmt.Sprintf("GET answered HTTP %d", status)}
 	if !served {
+		if status != 200 && status != 404 {
+			t.Fatalf("GET %s answered HTTP %d, which measures nothing", v2Path, status)
+		}
 		recordGlobalConfigNetwork(t, root, running, facts["served"], globalConfigNetworkMeasured{}, facts)
 		return
 	}
@@ -92,7 +95,7 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 		body, status, err := s.GetJSON(ctx, v1Get(section))
 		mustTransport(t, err)
 		if status != 200 {
-			return nil
+			t.Fatalf("read setting %s: HTTP %d", section, status)
 		}
 		return firstData(t, body)
 	}

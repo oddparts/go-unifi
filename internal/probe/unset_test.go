@@ -255,3 +255,15 @@ func TestJudgedWantsAnAnswerAboutTheWrite(t *testing.T) {
 		}
 	}
 }
+
+func TestNotServedWantsAnAnswerAboutTheType(t *testing.T) {
+	for _, tc := range []struct {
+		resource string
+		status   int
+		ok       bool
+	}{{"Account", 502, false}, {"Account", 500, false}, {"ChannelPlan", 500, true}, {"DpiGroup", 400, true}, {"DpiApp", 200, true}} {
+		if err := NotServed(tc.resource, tc.status, ""); (err == nil) != tc.ok {
+			t.Errorf("%s HTTP %d: %v", tc.resource, tc.status, err)
+		}
+	}
+}

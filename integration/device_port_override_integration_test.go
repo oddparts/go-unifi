@@ -75,6 +75,7 @@ func TestIntegrationDevicePortOverridePreference(t *testing.T) {
 		t.Helper()
 		resp, status, err := s.PutJSON(ctx, writePath, body)
 		if err != nil || status != 200 {
+			mustJudge(t, "port_overrides", status, resp)
 			t.Logf("write rejected (HTTP %d): %v %v", status, resp, err)
 			return nil, false
 		}

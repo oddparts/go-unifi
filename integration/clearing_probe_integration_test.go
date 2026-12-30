@@ -169,7 +169,7 @@ func TestIntegrationClearingSemantics(t *testing.T) {
 				}
 				measured[res.path][field] = sem
 				if artifactFound && !recording {
-					if prev, ok := artifact.Empty[res.path][field]; ok && prev != sem {
+					if prev, ok := artifact.Empty[res.path][field]; ok && !prev.Agrees(sem) {
 						t.Errorf("%s.%s: measured empty=%s omit=%s but %s records empty=%s omit=%s; "+
 							"re-measure with BEHAVIOR_WRITE=1 once the change is understood",
 							res.path, field, sem.Empty, sem.Omit, behavior.Path, prev.Empty, prev.Omit)

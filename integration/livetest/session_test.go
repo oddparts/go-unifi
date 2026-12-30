@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -361,5 +362,25 @@ func TestSessionWithoutLoginDoesNotRetry(t *testing.T) {
 	_, status, _ := s.GetJSON(context.Background(), "/api/s/default/stat/sysinfo")
 	if status != http.StatusUnauthorized || e.logins != 0 {
 		t.Fatalf("status %d after %d logins; want 401 and none", status, e.logins)
+	}
+}
+
+func TestRecordingGetsNoStatusForAFailedRequest(t *testing.T) {
+	status := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		io.WriteString(w, `{}`) //nolint:errcheck
+	}))
+	defer srv.Close()
+	for _, tc := range []struct {
+		write        string
+		status, want int
+	}{{"1", 502, 0}, {"1", 429, 0}, {"1", 401, 0}, {"1", 400, 400}, {"1", 500, 500}, {"", 502, 502}} {
+		t.Setenv("BEHAVIOR_WRITE", tc.write)
+		status = tc.status
+		_, got, err := NewSession(srv.URL).PostJSON(t.Context(), "/x", nil)
+		if got != tc.want || (got == 0) != (err != nil) {
+			t.Errorf("BEHAVIOR_WRITE=%q, HTTP %d: status %d, %v", tc.write, tc.status, got, err)
+		}
 	}
 }

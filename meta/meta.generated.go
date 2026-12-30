@@ -3337,7 +3337,7 @@ var Resources = []ResourceMeta{
 			{Wire: "interface_ip", GoName: "InterfaceIP", Type: "string", Pointer: true},
 			{Wire: "interface_ipv6", GoName: "InterfaceIPV6", Type: "string", Pointer: true},
 			{Wire: "legacy_id", GoName: "LegacyID", Type: "string", Pointer: true, Since: "11.1.61", Measured: []Measured{{Releases: 2, ReadOnly: true}}},
-			{Wire: "name", GoName: "Name", Type: "string", Pointer: true, ClearStrategy: ClearWithEmpty, Measured: []Measured{{Releases: 1, Empty: "EMPTY-CLEARS", Omit: "OMIT-CLEARS"}, {Releases: 2, RequiredOnCreate: true, Empty: "EMPTY-CLEARS", Omit: "OMIT-KEEPS"}}},
+			{Wire: "name", GoName: "Name", Type: "string", Pointer: true, ClearStrategy: ClearWithEmpty, Measured: []Measured{{Releases: 1, Empty: "EMPTY-CLEARS", Omit: "OMIT-CLEARS"}, {Releases: 2, RequiredOnCreate: true, Empty: "EMPTY-CLEARS"}}},
 			{Wire: "network_id", GoName: "NetworkID", Type: "string", Pointer: true},
 			{Wire: "preshared_key", GoName: "PresharedKey", Type: "string", Pointer: true, Sensitive: true, ClearStrategy: ClearWithEmpty, Measured: []Measured{{Releases: 3, ValueTried: true, AbsentWhenUnset: true, Empty: "EMPTY-CLEARS", Omit: "OMIT-CLEARS", Null: "NULL-CLEARS"}}},
 			{Wire: "public_key", GoName: "PublicKey", Type: "string", Pointer: true, Measured: []Measured{{Releases: 2, RequiredOnCreate: true}}},

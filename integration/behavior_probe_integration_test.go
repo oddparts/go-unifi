@@ -1413,6 +1413,7 @@ func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
 		if status != 200 {
 			// The rejection is the measurement; its body is the reason.
 			t.Logf("PUT radio_table %v -> HTTP %d: %v", entries, status, body)
+			mustJudge(t, "radio_table", status, body)
 		}
 		return status
 	}
@@ -2052,7 +2053,7 @@ func compareEmptySemantics(t *testing.T, section string, pinned, got map[string]
 				"re-measure with BEHAVIOR_WRITE=1", section, f, got[f].Empty, got[f].Omit)
 			continue
 		}
-		if want != got[f] {
+		if !want.Agrees(got[f]) {
 			t.Errorf("%s.%s: artifact pins empty=%s omit=%s, measured empty=%s omit=%s; "+
 				"re-measure with BEHAVIOR_WRITE=1 once the change is understood",
 				section, f, want.Empty, want.Omit, got[f].Empty, got[f].Omit)
@@ -3679,6 +3680,8 @@ type sweepVerdict struct {
 	accepted bool   // 2xx, and the stored document is in the branch
 	refused  bool   // the controller answered other than 2xx
 	why      string // what it said, or what it stored instead
+	status   int
+	code     string
 }
 
 // attempt sends one candidate body and classifies the answer. The branch
@@ -3698,7 +3701,7 @@ func (c *createSweep) attempt(ctx context.Context, t *testing.T, doc map[string]
 	}
 	status, reason, stored := c.post(ctx, t, body)
 	if status/100 != 2 {
-		return sweepVerdict{refused: true, why: fmt.Sprintf("HTTP %d %s", status, reason)}
+		return sweepVerdict{refused: true, why: fmt.Sprintf("HTTP %d %s", status, reason), status: status, code: reason}
 	}
 	// fmt.Sprint, so a selector on a bool field ("ipsec_dynamic_routing=true")
 	// matches the stored true as well as a string selector matches its value.
@@ -3773,6 +3776,9 @@ func (c *createSweep) reduce(ctx context.Context, t *testing.T, seed map[string]
 	for _, wire := range sortedWireNames(blocked) {
 		v := blocked[wire]
 		if v.refused {
+			if err := probe.Judged(wire, v.status, v.code); err != nil {
+				t.Fatal(err)
+			}
 			required = append(required, wire)
 			t.Logf("%s requires %-32s removing it: %s", branch, wire, v.why)
 			continue

@@ -137,6 +137,7 @@ func TestIntegrationWireGuardPeerPresharedKey(t *testing.T) {
 		var v string
 		switch {
 		case st/100 != 2:
+			mustJudge(t, "preshared_key", st, reply)
 			v = refusal(st, reply)
 			if k.value != "" && bytes.Contains(mustJSON(t, reply), []byte(k.value)) {
 				echoed = "yes"

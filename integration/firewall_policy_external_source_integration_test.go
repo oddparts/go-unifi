@@ -4,6 +4,7 @@ package unifi_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,8 @@ const externalSourceListingKept = behavior.VerdictCollectionKept
 // facts flag it instead.
 func externalSourceVerdict(status int, listingAfter string) (verdict string, ok bool) {
 	switch {
+	case listingAfter != "" && !strings.HasPrefix(listingAfter, "HTTP 500"):
+		return "", false // the listing failed for another reason
 	case listingAfter != "":
 		return behavior.VerdictCollectionBrokenPrefix + listingAfter, true
 	case status/100 == 2:

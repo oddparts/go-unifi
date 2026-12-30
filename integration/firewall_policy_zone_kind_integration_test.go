@@ -197,6 +197,7 @@ func TestIntegrationFirewallPolicyZoneKindSpotCheck(t *testing.T) {
 		mustTransport(t, err)
 		m, _ := body.(map[string]any)
 		if status != 200 && status != 201 {
+			mustJudge(t, "protocol "+protocol, status, body)
 			return behavior.Capability{Accepted: false, Error: v2ErrMessage(m)}
 		}
 		stored := findFirewallPolicyByName(ctx, t, s, path, name)

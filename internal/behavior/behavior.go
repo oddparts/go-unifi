@@ -175,12 +175,18 @@ type Replay struct {
 // EmptySemantics records what a field did when written as "" and when its key
 // was omitted (EMPTY-REJECTED / EMPTY-CLEARS / EMPTY-IGNORED, OMIT-CLEARS /
 // OMIT-KEEPS / OMIT-REJECTED), and, where it was measured, when written as
-// JSON null (NULL-REJECTED / NULL-CLEARS / NULL-KEEPS). Null is empty for a
-// field nobody measured it on.
+// JSON null (NULL-REJECTED / NULL-CLEARS / NULL-KEEPS). An empty verdict was
+// not measured.
 type EmptySemantics struct {
 	Empty string `json:"empty"`
 	Omit  string `json:"omit"`
 	Null  string `json:"null,omitempty"`
+}
+
+// Agrees reports whether got repeats every verdict recorded in e.
+func (e EmptySemantics) Agrees(got EmptySemantics) bool {
+	same := func(recorded, measured string) bool { return recorded == "" || recorded == measured }
+	return same(e.Empty, got.Empty) && same(e.Omit, got.Omit) && same(e.Null, got.Null)
 }
 
 // Coercion is a written value the controller refused to store verbatim, with

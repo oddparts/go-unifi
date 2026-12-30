@@ -59,6 +59,15 @@ func Judged(field string, status int, code string) error {
 	return fmt.Errorf("the write for %s answered HTTP %d %s, which measures nothing", field, status, code)
 }
 
+// NotServed fails unless the answer to a known-good create says that the release
+// does not serve the type. The channel plan's is measured to be HTTP 500.
+func NotServed(resource string, status int, code string) error {
+	if status/100 == 2 || Refused(status, code) || status == 500 && resource == "ChannelPlan" {
+		return nil
+	}
+	return fmt.Errorf("the create of %s answered HTTP %d %s, which measures nothing", resource, status, code)
+}
+
 // Unavailable reports an attribute the controller will not hold as it is set
 // up, as opposed to a measurement that broke. It refuses such a write with 400.
 func Unavailable(err error) bool {

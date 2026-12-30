@@ -339,6 +339,7 @@ func TestIntegrationFirewallPolicyCapabilityMatrix(t *testing.T) {
 	measureOne := func(protocol, ipVersion string, overrides map[string]any) behavior.Capability {
 		status, name, body := create(protocol, ipVersion, overrides)
 		if status != 200 && status != 201 {
+			mustJudge(t, "protocol "+protocol, status, body)
 			return behavior.Capability{Accepted: false, Error: v2ErrMessage(body)}
 		}
 		stored := findFirewallPolicyByName(ctx, t, s, path, name)

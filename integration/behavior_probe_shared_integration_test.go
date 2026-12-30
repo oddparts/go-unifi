@@ -143,6 +143,9 @@ func measureSimpleV1Contract(
 	if status == 0 {
 		t.Fatalf("transport to %s: %v", path, err)
 	}
+	if err := probe.NotServed(spec.resource, status, v1ErrCode(body)); err != nil {
+		t.Fatal(err)
+	}
 	if status/100 != 2 {
 		notServed(ctx, t, s, site, spec.resource, fmt.Sprintf("known-good create refused: HTTP %d %s",
 			status, v1ErrCode(body)))

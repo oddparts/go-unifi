@@ -11,6 +11,8 @@ import (
 	"log"
 	"net/http"
 	"net/http/cookiejar"
+	"os"
+	"slices"
 	"sync"
 	"time"
 )
@@ -205,7 +207,21 @@ func (s *Session) PutJSON(ctx context.Context, path string, body any) (any, int,
 // 10.6.109 with one session shared across a whole test binary -- so do logs
 // in again with the same credentials and retries once. A second
 // LoginRequired is returned as is.
+//
+// A recording run gets no status for an answer that never reached the rule
+// under test, so no probe can take it for a refusal.
 func (s *Session) do(ctx context.Context, method, path string, payload []byte) (any, int, error) {
+	decoded, status, err := s.answer(ctx, method, path, payload)
+	if os.Getenv("BEHAVIOR_WRITE") == "1" && slices.Contains(unanswered, status) {
+		return nil, 0, fmt.Errorf("%s %s answered HTTP %d, which measures nothing", method, path, status)
+	}
+	return decoded, status, err
+}
+
+// unanswered is a lost login, throttling, a timeout and a failed proxy.
+var unanswered = []int{401, 408, 429, 502, 503, 504}
+
+func (s *Session) answer(ctx context.Context, method, path string, payload []byte) (any, int, error) {
 	decoded, status, err := s.send(ctx, method, path, payload)
 	if status != http.StatusUnauthorized || s.username == "" || !loginRequired(decoded) {
 		return decoded, status, err

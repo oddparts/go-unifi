@@ -340,10 +340,12 @@ func TestIntegrationWireGuardPeerWriteContract(t *testing.T) {
 	// 10.6 takes the peer without its name; 11.0.104 answers HTTP 500 with
 	// a body that is not JSON, so on 11 a batch PUT must carry name.
 	wantOmit := forRelease(ctx, t, s, c.Site, 200, 500)
-	if _, st, err := s.PutJSON(ctx, batchPath, []any{omittedDoc}); !statusAsMeasured(st, wantOmit) {
+	_, omitStatus, err := s.PutJSON(ctx, batchPath, []any{omittedDoc})
+	if !statusAsMeasured(omitStatus, wantOmit) {
 		t.Errorf("a full-array PUT omitting name answered HTTP %d (%v), measured HTTP %d on this release",
-			st, err, wantOmit)
+			omitStatus, err, wantOmit)
 	}
+	mustJudge(t, "name", omitStatus, nil)
 	omittedName := read()["name"]
 
 	nameEmpty := "EMPTY-CLEARS"
@@ -351,7 +353,10 @@ func TestIntegrationWireGuardPeerWriteContract(t *testing.T) {
 		nameEmpty = "EMPTY-REPLACED-" + renderAny(emptyName)
 	}
 	nameOmit := "OMIT-CLEARS"
-	if !blankValue(omittedName) {
+	switch {
+	case omitStatus/100 != 2:
+		nameOmit = "OMIT-REJECTED"
+	case !blankValue(omittedName):
 		nameOmit = "OMIT-KEEPS"
 	}
 
@@ -373,7 +378,9 @@ func TestIntegrationWireGuardPeerWriteContract(t *testing.T) {
 		}
 		doc := clone(withKey)
 		mutate(doc)
-		if _, st, _ := s.PutJSON(ctx, batchPath, []any{doc}); st/100 != 2 {
+		reply, st, _ := s.PutJSON(ctx, batchPath, []any{doc})
+		mustJudge(t, "preshared_key", st, reply)
+		if st/100 != 2 {
 			return "REJECTED"
 		}
 		switch shape := keyShape(read(), key); shape {

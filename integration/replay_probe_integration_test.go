@@ -59,6 +59,7 @@ func TestIntegrationWriteReplay(t *testing.T) {
 		if status == 0 {
 			t.Fatalf("transport on the replay: %v", err)
 		}
+		mustJudge(t, "the replay", status, second)
 		if status/100 != 2 {
 			t.Logf("replay rejected (HTTP %d): %v", status, second)
 			return fmt.Sprintf("REJECTED-%d", status)

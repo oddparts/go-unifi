@@ -128,6 +128,7 @@ func v2CreateRead(ctx context.Context, t *testing.T, s *livetest.Session, create
 		t.Fatalf("transport to %s: %v", create, err)
 	}
 	if status/100 != 2 {
+		mustJudge(t, wire, status, body)
 		t.Logf("POST %s refused: %s", create, jsonText(body))
 		return verdict(status, body), nil
 	}

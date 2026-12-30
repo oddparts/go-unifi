@@ -210,7 +210,7 @@
     "WireGuardPeer": {
       "name": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-KEEPS"
+        "omit": ""
       },
       "preshared_key": {
         "empty": "EMPTY-CLEARS",

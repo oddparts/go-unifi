@@ -312,7 +312,7 @@ func TestIntegrationNatUpdateEmptyVsAbsentReread(t *testing.T) {
 				"re-measure with BEHAVIOR_WRITE=1", f, got.Empty, got.Omit)
 			continue
 		}
-		if got != want {
+		if !want.Agrees(got) {
 			t.Errorf("nat.%s: re-measured off a GET as empty=%s omit=%s, but the artifact pins "+
 				"empty=%s omit=%s. Re-measure with BEHAVIOR_WRITE=1 once this is understood.",
 				f, got.Empty, got.Omit, want.Empty, want.Omit)
@@ -326,7 +326,7 @@ func TestIntegrationNatUpdateEmptyVsAbsentReread(t *testing.T) {
 				"pins nothing for this branch; re-measure with BEHAVIOR_WRITE=1", key, got.Empty, got.Omit)
 			continue
 		}
-		if got != want {
+		if !want.Agrees(got) {
 			t.Errorf("nat.ip_address[%s]: re-measured off a GET as empty=%s omit=%s, but the "+
 				"artifact pins empty=%s omit=%s. Re-measure with BEHAVIOR_WRITE=1 once this is "+
 				"understood.", key, got.Empty, got.Omit, want.Empty, want.Omit)

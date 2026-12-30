@@ -84,12 +84,23 @@ func withoutDevices(c *Controller) { c.Network, c.InformURL = "", "" }
 // through the console with its minted API key.
 func StartUOSSeeded(ctx context.Context, t testing.TB) *Controller {
 	t.Helper()
-	c := testkit.Start(t, seededOptions())
+	c := bootSeeded(t)
+	mustMayRecord(t, c)
+	logCoreStartup(c, t.Logf)
+	return c
+}
+
+// bootSeeded and bootShared are variables for the tests to boot nothing.
+var (
+	bootSeeded = func(t testing.TB) *Controller { return testkit.Start(t, seededOptions()) }
+	bootShared = func(t *testing.T) *Controller { return sharedController().Controller(t) }
+)
+
+func mustMayRecord(t testing.TB, c *Controller) {
+	t.Helper()
 	if err := mayRecord(fields.ModuleRoot(), c.Labels); err != nil {
 		t.Fatal(err)
 	}
-	logCoreStartup(c, t.Logf)
-	return c
 }
 
 // mayRecord refuses a recording run on an image of any build but the captured

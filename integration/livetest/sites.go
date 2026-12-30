@@ -32,9 +32,12 @@ var sharedController = sync.OnceValue(func() *testkit.Shared {
 // sharedSite returns the shared controller on a fresh site of the test's own.
 func sharedSite(t *testing.T) (*Controller, *Session) {
 	t.Helper()
-	c := sharedController().Controller(t)
-	if harnessIs("uos") {
+	c := bootShared(t)
+	switch {
+	case harnessIs("uos"):
 		withoutDevices(c)
+	case harnessIs("uos-seeded"):
+		mustMayRecord(t, c)
 	}
 	return c, sharedSites.session
 }

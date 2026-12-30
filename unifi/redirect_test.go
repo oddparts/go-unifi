@@ -61,3 +61,34 @@ func TestRedirectKeepsCredentialsOnHost(t *testing.T) {
 		}
 	}
 }
+
+// net/http follows a 301, 302 or 303 with a GET, whose answer says nothing
+// about the write.
+func TestRedirectedWriteIsNotFollowedOrRepeated(t *testing.T) {
+	for _, status := range []int{http.StatusServiceUnavailable, http.StatusUnauthorized, http.StatusOK} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			var f console
+			c := f.client(t)
+			recordWaits(c)
+			posts, gets := 0, 0
+			f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+				if r.Method == http.MethodPost {
+					posts++
+					http.Redirect(w, r, "/done", http.StatusSeeOther)
+					return true
+				}
+				gets++
+				w.WriteHeader(status)
+				_, _ = io.WriteString(w, loginRequiredBody)
+				return true
+			}
+			err := c.PowerCyclePort(context.Background(), "default", "00:00:5e:00:53:01", 1)
+			if err == nil || !strings.Contains(err.Error(), "redirect") {
+				t.Errorf("err = %v", err)
+			}
+			if posts != 1 || gets != 0 {
+				t.Errorf("%d POSTs and %d GETs, want one POST", posts, gets)
+			}
+		})
+	}
+}

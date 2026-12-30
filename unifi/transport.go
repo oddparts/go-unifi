@@ -43,7 +43,10 @@ type printfLogger interface {
 var permanentErrorRe = regexp.MustCompile(
 	`stopped after \d+ redirects\z|unsupported protocol scheme|invalid header|certificate is not trusted`)
 
-var errUnsafeRedirect = errors.New("refused a redirect to another host or from https to http")
+var (
+	errUnsafeRedirect  = errors.New("refused a redirect to another host or from https to http")
+	errRedirectedWrite = errors.New("refused a redirect that turns a write into a read; the write may have been carried out")
+)
 
 // checkRedirect keeps credentials on the host they were given for: net/http
 // forwards X-Api-Key, X-Csrf-Token and a login body to any host.
@@ -51,6 +54,9 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 	first := via[0].URL
 	if !strings.EqualFold(req.URL.Hostname(), first.Hostname()) || first.Scheme == "https" && req.URL.Scheme != "https" {
 		return errUnsafeRedirect
+	}
+	if req.Method != via[0].Method {
+		return errRedirectedWrite
 	}
 	if len(via) >= 10 {
 		return errors.New("stopped after 10 redirects") // the net/http default
@@ -183,10 +189,6 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 		path := resp.Request.URL.Path
 		return !strings.HasSuffix(path, loginPath) && !strings.HasSuffix(path, loginPathNew), nil
 	}
-	// A redirect may have turned the request into a GET.
-	if resp != nil {
-		method = resp.Request.Method
-	}
 	// Measured on 10.6.101: a create answered 500 can still persist, so a POST is
 	// replayed only after a dial failure. PUT replaces the whole document.
 	if !idempotent(method) {
@@ -205,7 +207,7 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 		}
 		var certErr *tls.CertificateVerificationError
 		return !permanentErrorRe.MatchString(urlErr.Error()) && !errors.As(urlErr.Err, &certErr) &&
-			!errors.Is(urlErr.Err, errUnsafeRedirect), nil
+			!errors.Is(urlErr.Err, errUnsafeRedirect) && !errors.Is(urlErr.Err, errRedirectedWrite), nil
 	}
 	// A coded refusal is the controller's decision, not an outage.
 	return resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented && !reportsCode(resp), nil

@@ -163,7 +163,7 @@ func (c *ApiClient) DeleteDNSRecord(ctx context.Context, site string, id string)
 }
 
 func (c *ApiClient) CreateDNSRecord(ctx context.Context, site string, d *DNSRecord) (*DNSRecord, error) {
-	return bareOne[DNSRecord](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/static-dns", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/static-dns", site), d, func(v *DNSRecord) string { return v.ID })
 }
 
 // DNSRecordCloudTemplatePatch is a partial write of DNSRecordCloudTemplate: unset fields are not sent.

@@ -203,7 +203,7 @@ func (c *ApiClient) DeleteACLRule(ctx context.Context, site string, id string) e
 }
 
 func (c *ApiClient) CreateACLRule(ctx context.Context, site string, d *ACLRule) (*ACLRule, error) {
-	return bareOne[ACLRule](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/acl-rules", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/acl-rules", site), d, func(v *ACLRule) string { return v.ID })
 }
 
 // ACLRulePatch is a partial write of ACLRule: unset fields are not sent.

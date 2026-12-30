@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"reflect"
 	"testing"
 )
 
@@ -18,6 +19,38 @@ func TestCreateWithNoIDIsAnError(t *testing.T) {
 	_, err := c.CreateDpiApp(context.Background(), "default", &DpiApp{Name: new("x"), Enabled: new(true)})
 	if !errors.Is(err, ErrCreateNotStored) {
 		t.Fatalf("CreateDpiApp with no _id in the reply: err = %v, want ErrCreateNotStored", err)
+	}
+}
+
+// Such an answer was not measured to mean that nothing was stored.
+func TestCreateAnsweredWithNoObjectIsUncertain(t *testing.T) {
+	ctx := context.Background()
+	for name, create := range map[string]func(*ApiClient) (any, error){
+		"v1": func(c *ApiClient) (any, error) { return c.CreateWLAN(ctx, "default", &WLAN{}) },
+		"v2": func(c *ApiClient) (any, error) { return c.CreateACLRule(ctx, "default", &ACLRule{}) },
+		"group": func(c *ApiClient) (any, error) {
+			return c.CreateNetworkMembersGroup(ctx, "default", &NetworkMembersGroup{})
+		},
+		"peer": func(c *ApiClient) (any, error) { return c.CreateWireGuardPeer(ctx, "default", "n", &WireGuardPeer{}) },
+		"site": func(c *ApiClient) (any, error) { return c.CreateSite(ctx, "x") },
+		"bgp":  func(c *ApiClient) (any, error) { return c.CreateBGPConfig(ctx, "default", &BGPConfig{}) },
+	} {
+		bodies := []string{"", "null"}
+		switch name {
+		case "v1", "site":
+			bodies = append(bodies, `{"data":[]}`)
+		case "peer":
+			bodies = append(bodies, `[]`, `[{"name":"x"}]`)
+		case "v2", "group":
+			bodies = append(bodies, `{"name":"x"}`)
+		}
+		for _, body := range bodies {
+			c, _ := answering(t, http.StatusOK, body)
+			got, err := create(c)
+			if !errors.Is(err, ErrOutcomeUnknown) || errors.Is(err, ErrCreateNotStored) || !reflect.ValueOf(got).IsNil() {
+				t.Errorf("%s answered %q: %+v, %v", name, body, got, err)
+			}
+		}
 	}
 }
 

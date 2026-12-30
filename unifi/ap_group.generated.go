@@ -93,7 +93,7 @@ func (c *ApiClient) DeleteAPGroup(ctx context.Context, site string, id string) e
 }
 
 func (c *ApiClient) CreateAPGroup(ctx context.Context, site string, d *APGroup) (*APGroup, error) {
-	return bareOne[APGroup](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/apgroups", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/apgroups", site), d, func(v *APGroup) string { return v.ID })
 }
 
 // APGroupPatch is a partial write of APGroup: unset fields are not sent.

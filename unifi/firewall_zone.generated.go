@@ -154,7 +154,7 @@ func (c *ApiClient) DeleteFirewallZone(ctx context.Context, site string, id stri
 }
 
 func (c *ApiClient) CreateFirewallZone(ctx context.Context, site string, d *FirewallZone) (*FirewallZone, error) {
-	return bareOne[FirewallZone](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall/zone", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall/zone", site), d, func(v *FirewallZone) string { return v.ID })
 }
 
 // FirewallZonePatch is a partial write of FirewallZone: unset fields are not sent.

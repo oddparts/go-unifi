@@ -414,7 +414,7 @@ func (c *ApiClient) DeleteFirewallPolicy(ctx context.Context, site string, id st
 }
 
 func (c *ApiClient) createFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
-	return bareOne[FirewallPolicy](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall-policies", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall-policies", site), d, func(v *FirewallPolicy) string { return v.ID })
 }
 
 // FirewallPolicyCloudTemplatePatch is a partial write of FirewallPolicyCloudTemplate: unset fields are not sent.

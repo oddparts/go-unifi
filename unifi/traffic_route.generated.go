@@ -334,7 +334,7 @@ func (c *ApiClient) DeleteTrafficRoute(ctx context.Context, site string, id stri
 }
 
 func (c *ApiClient) CreateTrafficRoute(ctx context.Context, site string, d *TrafficRoute) (*TrafficRoute, error) {
-	return bareOne[TrafficRoute](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/trafficroutes", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/trafficroutes", site), d, func(v *TrafficRoute) string { return v.ID })
 }
 
 // TrafficRouteCloudTemplatePatch is a partial write of TrafficRouteCloudTemplate: unset fields are not sent.

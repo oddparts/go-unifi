@@ -172,7 +172,7 @@ func (c *ApiClient) DeleteContentFiltering(ctx context.Context, site string, id 
 }
 
 func (c *ApiClient) CreateContentFiltering(ctx context.Context, site string, d *ContentFiltering) (*ContentFiltering, error) {
-	return bareOne[ContentFiltering](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/content-filtering/create", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/content-filtering/create", site), d, func(v *ContentFiltering) string { return v.ID })
 }
 
 // ContentFilteringCloudTemplatePatch is a partial write of ContentFilteringCloudTemplate: unset fields are not sent.

@@ -46,6 +46,9 @@ func (c *ApiClient) CreateSite(ctx context.Context, description string) ([]Site,
 	if err != nil {
 		return nil, err
 	}
+	if len(respBody.Data) == 0 || respBody.Data[0].ID == "" {
+		return nil, afterWrite(errors.New("the answer to add-site names no site"))
+	}
 
 	return respBody.Data, nil
 }

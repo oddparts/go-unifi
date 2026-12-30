@@ -312,7 +312,7 @@ func (c *ApiClient) DeleteQOSRule(ctx context.Context, site string, id string) e
 }
 
 func (c *ApiClient) CreateQOSRule(ctx context.Context, site string, d *QOSRule) (*QOSRule, error) {
-	return bareOne[QOSRule](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/qos-rules", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/qos-rules", site), d, func(v *QOSRule) string { return v.ID })
 }
 
 // QOSRuleCloudTemplatePatch is a partial write of QOSRuleCloudTemplate: unset fields are not sent.

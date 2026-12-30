@@ -25,15 +25,9 @@ func (c *ApiClient) confirmGroupGone(ctx context.Context, err error, site, id st
 }
 
 func (c *ApiClient) CreateNetworkMembersGroup(ctx context.Context, site string, d *NetworkMembersGroup) (*NetworkMembersGroup, error) {
-	var respBody NetworkMembersGroup
 	d.ID = ""
-
-	err := c.do(ctx, http.MethodPost, fmt.Sprintf("v2/api/site/%s/network-members-group", site), d, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return &respBody, nil
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/network-members-group", site), d,
+		func(v *NetworkMembersGroup) string { return v.ID })
 }
 
 // PatchNetworkMembersGroup overlays p on the stored group and writes it back,

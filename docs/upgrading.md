@@ -134,7 +134,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
 - Blocking, unblocking, kicking or forgetting a client is `*NotFoundError` only
   when the site does not list the client. An answer that names no client, for one
   that is listed, matches `ErrOutcomeUnknown`.
-- A create answered with no object is `ErrCreateNotStored`, not `*NotFoundError`.
+- A create answered with no object matches `ErrOutcomeUnknown`. On the v2 API it
+  used to return an empty object and no error, and on the v1 API `*NotFoundError`.
+  A v1 create answered with an object that has no id is `ErrCreateNotStored`.
 - A patch that has to read an object and write all of it back is no longer sent
   again as it was, which could undo a change made meanwhile. If the controller
   refused it for its login or rate limit, the client reads again and reapplies the

@@ -201,7 +201,7 @@ func (c *ApiClient) DeleteWANSLA(ctx context.Context, site string, id string) er
 }
 
 func (c *ApiClient) CreateWANSLA(ctx context.Context, site string, d *WANSLA) (*WANSLA, error) {
-	return bareOne[WANSLA](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/wan-slas", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/wan-slas", site), d, func(v *WANSLA) string { return v.ID })
 }
 
 // WANSLAPatch is a partial write of WANSLA: unset fields are not sent.

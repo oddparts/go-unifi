@@ -236,7 +236,7 @@ func (c *ApiClient) DeleteOSPFRouter(ctx context.Context, site string, id string
 }
 
 func (c *ApiClient) CreateOSPFRouter(ctx context.Context, site string, d *OSPFRouter) (*OSPFRouter, error) {
-	return bareOne[OSPFRouter](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/ospf/router", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/ospf/router", site), d, func(v *OSPFRouter) string { return v.ID })
 }
 
 // OSPFRouterPatch is a partial write of OSPFRouter: unset fields are not sent.

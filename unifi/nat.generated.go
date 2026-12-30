@@ -195,7 +195,7 @@ func (c *ApiClient) DeleteNat(ctx context.Context, site string, id string) error
 }
 
 func (c *ApiClient) CreateNat(ctx context.Context, site string, d *Nat) (*Nat, error) {
-	return bareOne[Nat](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/nat", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/nat", site), d, func(v *Nat) string { return v.ID })
 }
 
 // NatDestinationFilterPatch is a partial write of NatDestinationFilter: unset fields are not sent.

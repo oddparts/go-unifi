@@ -61,8 +61,8 @@ func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID str
 		return nil, err
 	}
 
-	if len(respBody) != 1 {
-		return nil, fmt.Errorf("%w: the batch answered with %d peers", ErrCreateNotStored, len(respBody))
+	if len(respBody) != 1 || respBody[0].ID == "" {
+		return nil, afterWrite(fmt.Errorf("the batch answered with %d peers, or with one that has no id", len(respBody)))
 	}
 
 	return &respBody[0], nil

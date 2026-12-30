@@ -1,7 +1,6 @@
 package unifi
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -114,7 +113,10 @@ func envelopeCreate[T any](ctx context.Context, c *ApiClient, method, path strin
 	if err := c.do(ctx, method, path, body, &resp); err != nil {
 		return nil, err
 	}
-	if len(resp.Data) != 1 || idOf(&resp.Data[0]) == "" {
+	if len(resp.Data) != 1 {
+		return nil, afterWrite(fmt.Errorf("%s %s answered with %d objects", method, path, len(resp.Data)))
+	}
+	if idOf(&resp.Data[0]) == "" {
 		return nil, fmt.Errorf("%w: %s %s answered with no _id", ErrCreateNotStored, method, path)
 	}
 	return &resp.Data[0], nil
@@ -178,10 +180,24 @@ func bareOne[T any](ctx context.Context, c *ApiClient, method, path string, body
 	if err := c.do(ctx, method, path, body, &resp); err != nil {
 		return nil, err
 	}
-	if resp == nil && method == http.MethodGet {
-		return nil, fmt.Errorf("the answer holds no object: GET %s", path)
+	if resp == nil {
+		err := fmt.Errorf("the answer holds no object: %s %s", method, path)
+		if !readOnly(method) {
+			err = afterWrite(err)
+		}
+		return nil, err
 	}
-	return cmp.Or(resp, new(T)), nil
+	return resp, nil
+}
+
+// bareCreate issues a v2 create. An answer without the new id does not say
+// whether the object was stored.
+func bareCreate[T any](ctx context.Context, c *ApiClient, method, path string, body any, idOf func(*T) string) (*T, error) {
+	created, err := bareOne[T](ctx, c, method, path, body)
+	if err == nil && idOf(created) == "" {
+		return nil, afterWrite(fmt.Errorf("the new object has no id: %s %s", method, path))
+	}
+	return created, err
 }
 
 // rawFindByID reads one object from its list exactly as the controller stores it.

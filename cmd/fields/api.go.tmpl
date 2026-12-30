@@ -250,7 +250,7 @@ func (c *ApiClient) {{ .Method "Delete" }}(ctx context.Context, site string{{ if
 {{ if .Emits "Create" }}
 func (c *ApiClient) {{ .Method "Create" }}(ctx context.Context, site string, d *{{ .StructName }}) (*{{ .StructName }}, error) {
 {{- if .IsV2 }}
-	return bareOne[{{ .StructName }}](ctx, c, {{ if eq .CreateMethod "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("v2/api/site/%s/{{ .CreateResourcePath }}", site), d)
+	return {{ if .Singleton }}bareOne[{{ .StructName }}]{{ else }}bareCreate{{ end }}(ctx, c, {{ if eq .CreateMethod "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("v2/api/site/%s/{{ .CreateResourcePath }}", site), d{{ if not .Singleton }}, func(v *{{ .StructName }}) string { return v.ID }{{ end }})
 {{- else }}
 	return envelopeCreate(ctx, c, {{ if eq .CreateMethod "PUT" }}http.MethodPut{{ else }}http.MethodPost{{ end }}, fmt.Sprintf("api/s/%s/{{ if .StatPath }}stat/{{ else }}rest/{{ end }}{{ .CreateResourcePath }}", site), d, func(v *{{ .StructName }}) string { return v.ID })
 {{- end }}

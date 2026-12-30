@@ -247,8 +247,8 @@ func (c *ApiClient) recentlyRefused(s *session) bool {
 // before a request is handled: Network's own code, or UniFi OS's plain text.
 func refusedUnprocessed(err error) bool {
 	var apiErr *APIError
-	return errors.As(err, &apiErr) &&
-		(apiErr.Code == codeLoginRequired || apiErr.Status == http.StatusUnauthorized && apiErr.Body == "Unauthorized")
+	return errors.As(err, &apiErr) && apiErr.Status == http.StatusUnauthorized &&
+		(apiErr.loginRequired || apiErr.Body == "Unauthorized")
 }
 
 // secrets returns every credential that went out with resp's request or came

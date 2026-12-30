@@ -240,3 +240,33 @@ func TestReloginReplaysOnlyWhatIsSafe(t *testing.T) {
 		})
 	}
 }
+
+// One item of a command can fail for want of a login after others succeeded.
+func TestLoginErrorOfAnItemDoesNotReplayACommand(t *testing.T) {
+	const item = `"data":[{"rc":"ok"},{"rc":"error","msg":"api.err.LoginRequired"}]`
+	for name, tc := range map[string]struct {
+		status int
+		body   string
+	}{
+		"500 item":     {http.StatusInternalServerError, `{"meta":{"rc":"error","msg":"api.err.Partial"},` + item + `}`},
+		"401 item":     {http.StatusUnauthorized, `{"meta":{"rc":"error","msg":"api.err.Partial"},` + item + `}`},
+		"500 envelope": {http.StatusInternalServerError, loginRequiredBody},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var f console
+			c := f.client(t)
+			f.onRequest = func(w http.ResponseWriter, _ *http.Request) bool {
+				w.WriteHeader(tc.status)
+				_, _ = io.WriteString(w, tc.body)
+				return true
+			}
+			err := c.RestartDevice(context.Background(), "default", "00:00:5e:00:53:01")
+			if !errors.Is(err, ErrLoginRequired) {
+				t.Errorf("err = %v", err)
+			}
+			if n := f.requests.Load(); n != 1 {
+				t.Errorf("sent %d times, want 1", n)
+			}
+		})
+	}
+}

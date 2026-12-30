@@ -112,7 +112,8 @@ type APIError struct {
 	// in it are redacted.
 	Body string
 
-	login bool // the refused request was the client's own login
+	login         bool // the refused request was the client's own login
+	loginRequired bool // the answer as a whole said so, not one item in it
 }
 
 func (err *APIError) Is(target error) bool {
@@ -214,6 +215,7 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			err.Message = err.Code + ": " + err.Message
 		}
 	}
+	err.loginRequired = answer.Meta.Message == codeLoginRequired || answer.Code == codeLoginRequired
 	if err.Validation == nil {
 		err.Validation = answer.Validation
 	}

@@ -5,6 +5,7 @@ package unifi_test
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -77,7 +78,7 @@ func TestIntegrationQOSRuleRoundTrip(t *testing.T) {
 	if err := api.DeleteQOSRule(ctx, c.Site, first.ID); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := api.GetQOSRule(ctx, c.Site, first.ID); err == nil {
-		t.Error("the rule is still readable after a delete")
+	if _, err := api.GetQOSRule(ctx, c.Site, first.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("reading the rule after its delete: %v, want ErrNotFound", err)
 	}
 }

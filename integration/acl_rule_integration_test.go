@@ -4,6 +4,7 @@ package unifi_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -63,7 +64,7 @@ func TestIntegrationACLRuleRoundTrip(t *testing.T) {
 	if err := api.DeleteACLRule(ctx, c.Site, first.ID); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := api.GetACLRule(ctx, c.Site, first.ID); err == nil {
-		t.Error("the rule is still readable after a delete")
+	if _, err := api.GetACLRule(ctx, c.Site, first.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("reading the rule after its delete: %v, want ErrNotFound", err)
 	}
 }

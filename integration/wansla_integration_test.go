@@ -4,6 +4,7 @@ package unifi_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -46,7 +47,7 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 	if err := api.DeleteWANSLA(ctx, c.Site, created.ID); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := api.GetWANSLA(ctx, c.Site, created.ID); err == nil {
-		t.Error("the profile is still readable after a delete")
+	if _, err := api.GetWANSLA(ctx, c.Site, created.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("reading the profile after its delete: %v, want ErrNotFound", err)
 	}
 }

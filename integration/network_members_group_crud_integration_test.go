@@ -5,6 +5,7 @@ package unifi_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -89,7 +90,7 @@ func TestIntegrationNetworkMembersGroupCRUD(t *testing.T) {
 	if err := api.DeleteNetworkMembersGroup(ctx, c.Site, created.ID); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if _, err := api.GetNetworkMembersGroup(ctx, c.Site, created.ID); err == nil {
-		t.Error("the group is still readable after a delete")
+	if _, err := api.GetNetworkMembersGroup(ctx, c.Site, created.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("reading the group after its delete: %v, want ErrNotFound", err)
 	}
 }

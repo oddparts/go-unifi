@@ -111,12 +111,14 @@ type APIError struct {
 	// Body is the start of an answer that held no code or message. Credentials
 	// in it are redacted.
 	Body string
+
+	login bool // the refused request was the client's own login
 }
 
 func (err *APIError) Is(target error) bool {
 	switch target {
 	case ErrNotFound:
-		return err.Status == http.StatusNotFound
+		return err.Status == http.StatusNotFound && !err.login
 	case ErrLoginRequired:
 		return err.Status == http.StatusUnauthorized || err.Code == codeLoginRequired
 	}

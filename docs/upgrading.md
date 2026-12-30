@@ -114,7 +114,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
 - A 404, 401 or 429 now also matches `*APIError`, which has the status, method,
   path and code. Test for `*NotFoundError`, `*LoginRequiredError` or
   `*RateLimitError` first if you handle both. `errors.Is` with `ErrNotFound` or
-  `ErrLoginRequired` works too.
+  `ErrLoginRequired` works too. A login that answers 404 matches only `*APIError`,
+  with the login's path, so a failed login never looks like a missing object.
 - An answer that is not JSON is an `*APIError` with the text in `Body`.
 - A 5xx is no longer retried when it carries an `api.err` code, or for a `PATCH`
   sent through `Do`.

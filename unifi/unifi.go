@@ -518,6 +518,7 @@ func (c *ApiClient) doRequest(
 	if refused || envelopeRefuses(body) {
 		apiErr := decodeAPIError(body, append(c.secrets(resp), payloadSecrets(reqBytes)...))
 		apiErr.Status, apiErr.Method, apiErr.Path = resp.StatusCode, method, reqURL.EscapedPath()
+		apiErr.login = relativeURL == c.loginPath
 		return c.requestError(apiErr, resp, respBody, reqBytes, reqURL.Redacted())
 	}
 
@@ -554,7 +555,7 @@ func readBody(r io.Reader, limit int64) ([]byte, error) {
 // requestError picks the type callers match for a status and adds the request.
 func (c *ApiClient) requestError(apiErr *APIError, resp *http.Response, respBody any, reqBytes []byte, target string) error {
 	switch {
-	case apiErr.Status == http.StatusNotFound:
+	case errors.Is(apiErr, ErrNotFound):
 		var typeName string
 		if t := reflect.TypeOf(respBody); t != nil {
 			typeName = t.String()

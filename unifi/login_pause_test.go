@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -55,5 +56,38 @@ func Test401DespiteANewSessionStopsLogins(t *testing.T) {
 	_ = get(context.Background(), c)
 	if n := f.logins.Load(); n != 2 {
 		t.Errorf("logins after the pause = %d, want 2", n)
+	}
+}
+
+// Callers drop an object from their records on a not-found error, so a login
+// endpoint that answers 404 must not look like one.
+func TestFailedLoginIsNotANotFoundError(t *testing.T) {
+	for _, when := range []string{"expired session", "refused session"} {
+		t.Run(when, func(t *testing.T) {
+			var f console
+			c := f.client(t)
+			f.onLogin = func(_ int32, w http.ResponseWriter) bool {
+				w.WriteHeader(http.StatusNotFound)
+				return true
+			}
+			if when == "expired session" {
+				c.session.expiry = time.Now().Add(-time.Minute)
+			}
+			f.revoke()
+			for _, attempt := range []string{"first", "within the login pause"} {
+				_, err := c.GetWLAN(context.Background(), "default", "id1")
+				var notFound *NotFoundError
+				if err == nil || errors.As(err, &notFound) || errors.Is(err, ErrNotFound) {
+					t.Errorf("%s: err = %v", attempt, err)
+				}
+				if !strings.Contains(err.Error(), "login failed") || !strings.Contains(err.Error(), "404 Not Found") {
+					t.Errorf("%s: err = %v, want the login's own failure", attempt, err)
+				}
+				var apiErr *APIError
+				if when == "expired session" && (!errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound || apiErr.Path != loginPathNew) {
+					t.Errorf("%s: APIError = %+v", attempt, apiErr)
+				}
+			}
+		})
 	}
 }

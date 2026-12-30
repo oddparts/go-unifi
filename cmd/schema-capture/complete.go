@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"oddparts.dev/go-unifi/integration/livetest"
 	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/capturelock"
 )
@@ -195,7 +196,9 @@ func measure(config completeConfig, lock capturelock.Lock, run commandRunner) er
 		"UNIFI_TEST_HARNESS=uos-seeded", "UNIFI_TEST_REQUIRE=1",
 		"UNIFI_UOS_SEEDED_IMAGE=", "UNIFI_TEST_SHARED_CONTROLLER=",
 	}
-	if err := run(env, os.Stdout, "go", "test", "-count=1", "-tags", "integration", "-timeout", "30m", "-v",
+	// The boot test waits this budget and ten minutes; the rest is for cleanup.
+	bootTimeout := livetest.UOSBoot + 20*time.Minute
+	if err := run(env, os.Stdout, "go", "test", "-count=1", "-tags", "integration", "-timeout", bootTimeout.String(), "-v",
 		"./integration/livetest/", "-run", "^TestIntegrationControllerBoots$"); err != nil {
 		return fmt.Errorf("the seeded image does not boot the captured release: %w", err)
 	}

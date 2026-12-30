@@ -10,8 +10,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+	"oddparts.dev/go-unifi/integration/livetest"
 	"oddparts.dev/go-unifi/internal/capturelock"
 )
 
@@ -124,6 +126,12 @@ func TestCompleteCaptureMakesTheWholeChange(t *testing.T) {
 	require.Less(t, strings.Index(all, "go generate"), strings.Index(all, "integration,probe"))
 	require.Less(t, strings.Index(all, "integration,probe"), strings.LastIndex(all, "go generate"),
 		"the measured artifact is a generator input")
+
+	_, boot, _ := strings.Cut(all, "-tags integration -timeout ")
+	boot, _, _ = strings.Cut(boot, " ")
+	timeout, err := time.ParseDuration(boot)
+	require.NoError(t, err)
+	require.Greater(t, timeout, livetest.UOSBoot+10*time.Minute, "the boot test's own limit has to come first")
 
 	images, err := os.ReadFile(filepath.Join(root, seededImagePath))
 	require.NoError(t, err)

@@ -141,7 +141,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
 - An empty site or id is an error. A delete or update without an id used to go to
   the whole collection.
 - One call waits at most two minutes between its attempts. A `Retry-After` beyond
-  that returns the error at once, where the client used to sleep it out.
+  that returns the error at once, where the client used to sleep it out. A login
+  has the same limit; it could wait fourteen minutes.
 - A redirect to another scheme, host or port is an error, because the credentials
   would go along. If your controller redirects `http` to `https`, set `BaseURL` to
   the `https` address.

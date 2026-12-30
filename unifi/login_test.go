@@ -151,6 +151,28 @@ func TestLogin_ExhaustionReturnsRateLimitError(t *testing.T) {
 	}
 }
 
+// New runs on the caller's context, which may have no deadline.
+func TestLoginBoundsTheTotalWait(t *testing.T) {
+	for hint, want := range map[string]time.Duration{"86400": 2 * time.Minute, "50": 100 * time.Second, "": 91 * time.Second} {
+		var f console
+		c := f.client(t)
+		f.onLogin = func(_ int32, w http.ResponseWriter) bool {
+			w.Header().Set("Retry-After", hint)
+			w.WriteHeader(http.StatusTooManyRequests)
+			return true
+		}
+		waits := recordWaits(c)
+		_, err := c.loginWithRetry(context.Background())
+		var total time.Duration
+		for _, wait := range *waits {
+			total += wait
+		}
+		if limited := new(RateLimitError); !errors.As(err, &limited) || total != want {
+			t.Errorf("Retry-After %q: waited %s, want %s; err = %v", hint, total, want, err)
+		}
+	}
+}
+
 // TestLogin_EmptyBodyResponseRetries verifies that a 2xx response that does not
 // establish a session (e.g. an empty body under throttling) is retried rather
 // than accepted as a broken "logged-in" state.

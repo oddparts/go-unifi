@@ -168,9 +168,11 @@ func (c *ApiClient) doLogin(ctx context.Context) (*session, error) {
 // loginWithRetry performs login, retrying on controller rate-limiting (HTTP 429)
 // and on success-without-session responses. It honors the controller's
 // Retry-After hint (capped by loginRetryMaxWait) so a normal Terraform workflow
-// survives the login rate-limit instead of failing with a confusing error.
+// survives the login rate-limit instead of failing with a confusing error. All
+// its waits together stay within maxRetryWait.
 func (c *ApiClient) loginWithRetry(ctx context.Context) (*session, error) {
 	var lastErr error
+	var waited time.Duration
 	for attempt := 0; attempt < loginRetryMax; attempt++ {
 		s, err := c.doLogin(ctx)
 		if err == nil {
@@ -200,11 +202,14 @@ func (c *ApiClient) loginWithRetry(ctx context.Context) (*session, error) {
 				wait = loginRetryBackoffCap
 			}
 		}
+		if waited += wait; waited > maxRetryWait {
+			break
+		}
 
 		select {
 		case <-ctx.Done():
 			return nil, fmt.Errorf("%w, waiting to repeat a login: %w", ctx.Err(), lastErr)
-		case <-time.After(wait):
+		case <-c.c.after(wait):
 		}
 	}
 	return nil, lastErr

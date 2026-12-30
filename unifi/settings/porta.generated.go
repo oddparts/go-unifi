@@ -25,6 +25,9 @@ func (src Porta) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Porta) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Porta
 	aux := &struct {
 		*Alias

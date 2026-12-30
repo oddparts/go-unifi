@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -85,6 +86,9 @@ func (src HotspotPackage) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *HotspotPackage) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a HotspotPackage")
+	}
 	type Alias HotspotPackage
 	aux := &struct {
 		Amount               *types.Number `json:"amount"`

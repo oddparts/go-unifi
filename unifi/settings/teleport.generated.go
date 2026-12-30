@@ -27,6 +27,9 @@ func (src Teleport) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Teleport) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Teleport
 	aux := &struct {
 		*Alias

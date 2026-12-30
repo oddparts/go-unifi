@@ -35,6 +35,9 @@ func (src Broadcast) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Broadcast) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Broadcast
 	aux := &struct {
 		*Alias

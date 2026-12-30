@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -40,6 +41,9 @@ func (src WireGuardPeer) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WireGuardPeer) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WireGuardPeer")
+	}
 	type Alias WireGuardPeer
 	aux := &struct {
 		*Alias

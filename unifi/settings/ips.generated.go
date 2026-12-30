@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -38,6 +39,9 @@ func (src Ips) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Ips) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Ips
 	aux := &struct {
 		*Alias
@@ -77,6 +81,9 @@ func (src SettingIpsHoneypot) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingIpsHoneypot) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingIpsHoneypot")
+	}
 	type Alias SettingIpsHoneypot
 	aux := &struct {
 		*Alias

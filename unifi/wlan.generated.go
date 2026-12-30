@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -214,6 +215,9 @@ func (src WLAN) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLAN) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLAN")
+	}
 	type Alias WLAN
 	aux := &struct {
 		DTIM6E                 *types.Number  `json:"dtim_6e"`
@@ -361,6 +365,9 @@ func (src WLANCapab) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANCapab) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANCapab")
+	}
 	type Alias WLANCapab
 	aux := &struct {
 		Port *types.Number `json:"port"`
@@ -403,6 +410,9 @@ func (src WLANCellularNetworkList) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANCellularNetworkList) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANCellularNetworkList")
+	}
 	type Alias WLANCellularNetworkList
 	aux := &struct {
 		CountryCode *types.Number `json:"country_code"`
@@ -460,6 +470,9 @@ func (src WLANCustomServices) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANCustomServices) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANCustomServices")
+	}
 	type Alias WLANCustomServices
 	aux := &struct {
 		*Alias
@@ -492,6 +505,9 @@ func (src WLANFriendlyName) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANFriendlyName) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANFriendlyName")
+	}
 	type Alias WLANFriendlyName
 	aux := &struct {
 		*Alias
@@ -555,6 +571,9 @@ func (src WLANHotspot2) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANHotspot2) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias WLANHotspot2
 	aux := &struct {
 		IPaddrTypeAvailV4    *types.Number `json:"ipaddr_type_avail_v4"`
@@ -675,6 +694,9 @@ func (src WLANMdnsProxyCustom) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANMdnsProxyCustom) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANMdnsProxyCustom")
+	}
 	type Alias WLANMdnsProxyCustom
 	aux := &struct {
 		*Alias
@@ -711,6 +733,9 @@ func (src WLANNaiRealmList) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANNaiRealmList) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANNaiRealmList")
+	}
 	type Alias WLANNaiRealmList
 	aux := &struct {
 		AuthIDs   []types.Number `json:"auth_ids"`
@@ -776,6 +801,9 @@ func (src WLANPredefinedServices) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANPredefinedServices) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANPredefinedServices")
+	}
 	type Alias WLANPredefinedServices
 	aux := &struct {
 		*Alias
@@ -808,6 +836,9 @@ func (src WLANPrivatePresharedKeys) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANPrivatePresharedKeys) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANPrivatePresharedKeys")
+	}
 	type Alias WLANPrivatePresharedKeys
 	aux := &struct {
 		*Alias
@@ -840,6 +871,9 @@ func (src WLANRoamingConsortiumList) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANRoamingConsortiumList) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANRoamingConsortiumList")
+	}
 	type Alias WLANRoamingConsortiumList
 	aux := &struct {
 		*Alias
@@ -875,6 +909,9 @@ func (src WLANSaePsk) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANSaePsk) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANSaePsk")
+	}
 	type Alias WLANSaePsk
 	aux := &struct {
 		VLAN *types.Number `json:"vlan"`
@@ -918,6 +955,9 @@ func (src WLANScheduleWithDuration) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANScheduleWithDuration) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANScheduleWithDuration")
+	}
 	type Alias WLANScheduleWithDuration
 	aux := &struct {
 		DurationMinutes *types.Number `json:"duration_minutes"`
@@ -977,6 +1017,9 @@ func (src WLANVenueName) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WLANVenueName) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WLANVenueName")
+	}
 	type Alias WLANVenueName
 	aux := &struct {
 		*Alias

@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -40,6 +41,9 @@ func (src Dashboard) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Dashboard) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Dashboard")
+	}
 	type Alias Dashboard
 	aux := &struct {
 		*Alias
@@ -76,6 +80,9 @@ func (src DashboardModules) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DashboardModules) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DashboardModules")
+	}
 	type Alias DashboardModules
 	aux := &struct {
 		*Alias

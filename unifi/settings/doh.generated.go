@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -27,6 +28,9 @@ func (src Doh) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Doh) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Doh
 	aux := &struct {
 		*Alias
@@ -66,6 +70,9 @@ func (src SettingDohCustomServers) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingDohCustomServers) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingDohCustomServers")
+	}
 	type Alias SettingDohCustomServers
 	aux := &struct {
 		*Alias

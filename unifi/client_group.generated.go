@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -37,6 +38,9 @@ func (src ClientGroup) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientGroup) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientGroup")
+	}
 	type Alias ClientGroup
 	aux := &struct {
 		QOSRateMaxDown *types.Number `json:"qos_rate_max_down"`

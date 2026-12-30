@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -18,6 +19,9 @@ type IpsSuppression struct {
 }
 
 func (dst *IpsSuppression) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias IpsSuppression
 	aux := &struct {
 		*Alias
@@ -60,6 +64,9 @@ func (src SettingIpsSuppressionAlerts) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingIpsSuppressionAlerts) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingIpsSuppressionAlerts")
+	}
 	type Alias SettingIpsSuppressionAlerts
 	aux := &struct {
 		Gid *types.Number `json:"gid"`
@@ -111,6 +118,9 @@ func (src SettingIpsSuppressionTracking) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingIpsSuppressionTracking) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingIpsSuppressionTracking")
+	}
 	type Alias SettingIpsSuppressionTracking
 	aux := &struct {
 		*Alias
@@ -145,6 +155,9 @@ func (src SettingIpsSuppressionWhitelist) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingIpsSuppressionWhitelist) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingIpsSuppressionWhitelist")
+	}
 	type Alias SettingIpsSuppressionWhitelist
 	aux := &struct {
 		*Alias

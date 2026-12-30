@@ -28,6 +28,9 @@ func (src DeviceSupervision) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceSupervision) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias DeviceSupervision
 	aux := &struct {
 		HeartbeatIntervalSeconds *types.Number `json:"heartbeat_interval_seconds"`

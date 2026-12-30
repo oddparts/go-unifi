@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -36,6 +37,9 @@ func (src ChannelPlan) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ChannelPlan) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ChannelPlan")
+	}
 	type Alias ChannelPlan
 	aux := &struct {
 		*Alias
@@ -75,6 +79,9 @@ func (src ChannelPlanRadioTable) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ChannelPlanRadioTable) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ChannelPlanRadioTable")
+	}
 	type Alias ChannelPlanRadioTable
 	aux := &struct {
 		Channel *types.Number `json:"channel"`

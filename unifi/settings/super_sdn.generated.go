@@ -35,6 +35,9 @@ func (src SuperSdn) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SuperSdn) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias SuperSdn
 	aux := &struct {
 		*Alias

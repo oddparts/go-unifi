@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -45,6 +46,9 @@ func (src DpiApp) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DpiApp) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DpiApp")
+	}
 	type Alias DpiApp
 	aux := &struct {
 		Apps           []types.Number `json:"apps"`

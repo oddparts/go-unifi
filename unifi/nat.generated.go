@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -64,6 +65,9 @@ func (src Nat) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Nat) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Nat")
+	}
 	type Alias Nat
 	aux := &struct {
 		RuleIndex *types.Number `json:"rule_index"`
@@ -118,6 +122,9 @@ func (src NatDestinationFilter) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *NatDestinationFilter) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias NatDestinationFilter
 	aux := &struct {
 		*Alias
@@ -163,6 +170,9 @@ func (src NatSourceFilter) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *NatSourceFilter) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias NatSourceFilter
 	aux := &struct {
 		*Alias

@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -278,6 +279,9 @@ func (src GuestAccess) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *GuestAccess) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias GuestAccess
 	aux := &struct {
 		Expire                              *types.Number `json:"expire"`
@@ -378,6 +382,9 @@ func (src SettingGuestAccessExternalAuthorizationCustomFields) MarshalJSON() ([]
 }
 
 func (dst *SettingGuestAccessExternalAuthorizationCustomFields) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingGuestAccessExternalAuthorizationCustomFields")
+	}
 	type Alias SettingGuestAccessExternalAuthorizationCustomFields
 	aux := &struct {
 		*Alias

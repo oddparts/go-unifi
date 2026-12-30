@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -58,6 +59,9 @@ func (src QOSRule) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *QOSRule) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a QOSRule")
+	}
 	type Alias QOSRule
 	aux := &struct {
 		DownloadLimitKbps *types.Number `json:"download_limit_kbps"`
@@ -126,6 +130,9 @@ func (src QOSRuleCloudTemplate) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *QOSRuleCloudTemplate) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias QOSRuleCloudTemplate
 	aux := &struct {
 		Order *types.Number `json:"order"`
@@ -186,6 +193,9 @@ func (src QOSRuleDestination) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *QOSRuleDestination) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias QOSRuleDestination
 	aux := &struct {
 		AppCategoryIDs []types.Number `json:"app_category_ids"`
@@ -248,6 +258,9 @@ func (src QOSRuleSchedule) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *QOSRuleSchedule) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias QOSRuleSchedule
 	aux := &struct {
 		*Alias
@@ -280,6 +293,9 @@ func (src QOSRuleSource) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *QOSRuleSource) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias QOSRuleSource
 	aux := &struct {
 		*Alias

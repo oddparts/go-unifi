@@ -17,6 +17,9 @@ type Country struct {
 }
 
 func (dst *Country) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Country
 	aux := &struct {
 		Code *types.Number `json:"code"`

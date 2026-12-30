@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -52,6 +53,9 @@ func (src Routing) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Routing) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Routing")
+	}
 	type Alias Routing
 	aux := &struct {
 		StaticRouteDistance *types.Number `json:"static-route_distance"`

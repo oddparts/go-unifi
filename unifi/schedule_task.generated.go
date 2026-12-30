@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -40,6 +41,9 @@ func (src ScheduleTask) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ScheduleTask) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ScheduleTask")
+	}
 	type Alias ScheduleTask
 	aux := &struct {
 		*Alias
@@ -70,6 +74,9 @@ func (src ScheduleTaskUpgradeTargets) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ScheduleTaskUpgradeTargets) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ScheduleTaskUpgradeTargets")
+	}
 	type Alias ScheduleTaskUpgradeTargets
 	aux := &struct {
 		*Alias

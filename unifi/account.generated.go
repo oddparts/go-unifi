@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -49,6 +50,9 @@ func (src Account) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Account) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Account")
+	}
 	type Alias Account
 	aux := &struct {
 		TunnelMediumType *types.Number `json:"tunnel_medium_type"`

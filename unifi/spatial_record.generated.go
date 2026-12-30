@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -36,6 +37,9 @@ func (src SpatialRecord) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SpatialRecord) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SpatialRecord")
+	}
 	type Alias SpatialRecord
 	aux := &struct {
 		*Alias
@@ -67,6 +71,9 @@ func (src SpatialRecordDevices) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SpatialRecordDevices) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SpatialRecordDevices")
+	}
 	type Alias SpatialRecordDevices
 	aux := &struct {
 		*Alias
@@ -101,6 +108,9 @@ func (src SpatialRecordPosition) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SpatialRecordPosition) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias SpatialRecordPosition
 	aux := &struct {
 		X *types.Number `json:"x"`

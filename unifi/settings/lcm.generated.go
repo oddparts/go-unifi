@@ -31,6 +31,9 @@ func (src Lcm) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Lcm) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Lcm
 	aux := &struct {
 		Brightness  *types.Number `json:"brightness"`

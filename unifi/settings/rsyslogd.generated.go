@@ -42,6 +42,9 @@ func (src Rsyslogd) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Rsyslogd) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Rsyslogd
 	aux := &struct {
 		NetconsolePort *types.Number `json:"netconsole_port"`

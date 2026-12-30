@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -44,6 +45,9 @@ func (src FirewallGroup) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallGroup) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a FirewallGroup")
+	}
 	type Alias FirewallGroup
 	aux := &struct {
 		*Alias

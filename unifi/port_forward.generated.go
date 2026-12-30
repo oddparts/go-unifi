@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -58,6 +59,9 @@ func (src PortForward) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *PortForward) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a PortForward")
+	}
 	type Alias PortForward
 	aux := &struct {
 		*Alias
@@ -90,6 +94,9 @@ func (src PortForwardDestinationIPs) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *PortForwardDestinationIPs) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a PortForwardDestinationIPs")
+	}
 	type Alias PortForwardDestinationIPs
 	aux := &struct {
 		*Alias

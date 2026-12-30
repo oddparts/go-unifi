@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -226,6 +227,9 @@ func (src Device) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Device) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Device")
+	}
 	type Alias Device
 	aux := &struct {
 		GatewayVrrpPriority                   *types.Number `json:"gateway_vrrp_priority"`
@@ -378,6 +382,9 @@ func (src DeviceAlarmRelayConfig) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceAlarmRelayConfig) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceAlarmRelayConfig
 	aux := &struct {
 		OverheatHysteresisCelsius *types.Number `json:"overheat_hysteresis_celsius"`
@@ -434,6 +441,9 @@ func (src DeviceAudioInfo) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceAudioInfo) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceAudioInfo
 	aux := &struct {
 		Channel *types.Number `json:"channel"`
@@ -487,6 +497,9 @@ func (src DeviceConfigNetwork) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceConfigNetwork) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceConfigNetwork
 	aux := &struct {
 		*Alias
@@ -527,6 +540,9 @@ func (src DeviceCurrentApn) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceCurrentApn) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceCurrentApn
 	aux := &struct {
 		*Alias
@@ -562,6 +578,9 @@ func (src DeviceEtherLighting) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceEtherLighting) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceEtherLighting
 	aux := &struct {
 		Brightness *types.Number `json:"brightness"`
@@ -605,6 +624,9 @@ func (src DeviceEthernetOverrides) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceEthernetOverrides) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceEthernetOverrides")
+	}
 	type Alias DeviceEthernetOverrides
 	aux := &struct {
 		*Alias
@@ -651,6 +673,9 @@ func (src DeviceHdmiPorts) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceHdmiPorts) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceHdmiPorts
 	aux := &struct {
 		*Alias
@@ -684,6 +709,9 @@ func (src DeviceIPV6) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceIPV6) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceIPV6
 	aux := &struct {
 		Netmask *types.Number `json:"netmask"`
@@ -726,6 +754,9 @@ func (src DeviceIPv4) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceIPv4) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceIPv4
 	aux := &struct {
 		Netmask *types.Number `json:"netmask"`
@@ -756,6 +787,9 @@ type DeviceMbbOverrides struct {
 }
 
 func (dst *DeviceMbbOverrides) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceMbbOverrides
 	aux := &struct {
 		PrimarySlot *types.Number `json:"primary_slot"`
@@ -804,6 +838,9 @@ func (src DeviceNutServer) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceNutServer) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceNutServer
 	aux := &struct {
 		Port *types.Number `json:"port"`
@@ -846,6 +883,9 @@ func (src DeviceOobPortConfig) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceOobPortConfig) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceOobPortConfig")
+	}
 	type Alias DeviceOobPortConfig
 	aux := &struct {
 		UnitID *types.Number `json:"unit_id"`
@@ -888,6 +928,9 @@ func (src DeviceOutletOverrides) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceOutletOverrides) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceOutletOverrides")
+	}
 	type Alias DeviceOutletOverrides
 	aux := &struct {
 		Index *types.Number `json:"index"`
@@ -1028,6 +1071,9 @@ func (src DevicePortOverrides) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DevicePortOverrides) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DevicePortOverrides")
+	}
 	type Alias DevicePortOverrides
 	aux := &struct {
 		AggregateMembers           []types.Number `json:"aggregate_members"`
@@ -1217,6 +1263,9 @@ func (src DevicePrecisionTimeProtocolConfig) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DevicePrecisionTimeProtocolConfig) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DevicePrecisionTimeProtocolConfig
 	aux := &struct {
 		CustomAnnounceInterval *types.Number `json:"custom_announce_interval"`
@@ -1297,6 +1346,9 @@ type DeviceQOSMarking struct {
 }
 
 func (dst *DeviceQOSMarking) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceQOSMarking
 	aux := &struct {
 		CosCode          *types.Number `json:"cos_code"`
@@ -1365,6 +1417,9 @@ func (src DeviceQOSMatching) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceQOSMatching) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceQOSMatching
 	aux := &struct {
 		CosCode          *types.Number `json:"cos_code"`
@@ -1431,6 +1486,9 @@ type DeviceQOSPolicies struct {
 }
 
 func (dst *DeviceQOSPolicies) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceQOSPolicies")
+	}
 	type Alias DeviceQOSPolicies
 	aux := &struct {
 		*Alias
@@ -1462,6 +1520,9 @@ func (src DeviceQOSProfile) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceQOSProfile) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceQOSProfile
 	aux := &struct {
 		*Alias
@@ -1494,6 +1555,9 @@ func (src DeviceRadioIDentifiers) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceRadioIDentifiers) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceRadioIDentifiers")
+	}
 	type Alias DeviceRadioIDentifiers
 	aux := &struct {
 		*Alias
@@ -1551,6 +1615,9 @@ func (src DeviceRadioTable) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceRadioTable) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceRadioTable")
+	}
 	type Alias DeviceRadioTable
 	aux := &struct {
 		AntennaGain *types.Number `json:"antenna_gain"`
@@ -1633,6 +1700,9 @@ func (src DeviceRpsOverride) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceRpsOverride) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceRpsOverride
 	aux := &struct {
 		*Alias
@@ -1666,6 +1736,9 @@ func (src DeviceRpsPortTable) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceRpsPortTable) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceRpsPortTable")
+	}
 	type Alias DeviceRpsPortTable
 	aux := &struct {
 		PortIDX *types.Number `json:"port_idx"`
@@ -1717,6 +1790,9 @@ func (src DeviceSim) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceSim) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceSim")
+	}
 	type Alias DeviceSim
 	aux := &struct {
 		DataHardLimitBytes   *types.Number `json:"data_hard_limit_bytes"`
@@ -1792,6 +1868,9 @@ func (src DeviceSmaPortConfig) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceSmaPortConfig) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceSmaPortConfig
 	aux := &struct {
 		DelayNs *types.Number `json:"delay_ns"`
@@ -1834,6 +1913,9 @@ func (src DeviceVbmsOverride) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceVbmsOverride) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceVbmsOverride
 	aux := &struct {
 		InputThdLevel    *types.Number `json:"input_thd_level"`
@@ -1908,6 +1990,9 @@ func (src DeviceVideoInfo) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceVideoInfo) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DeviceVideoInfo
 	aux := &struct {
 		Channel       *types.Number `json:"channel"`

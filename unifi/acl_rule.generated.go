@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -70,6 +71,9 @@ func (src ACLRule) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ACLRule) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ACLRule")
+	}
 	type Alias ACLRule
 	aux := &struct {
 		ACLIndex *types.Number `json:"acl_index"`
@@ -115,6 +119,9 @@ func (src ACLRuleTrafficDestination) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ACLRuleTrafficDestination) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ACLRuleTrafficDestination
 	aux := &struct {
 		Ports []types.Number `json:"ports"`
@@ -161,6 +168,9 @@ func (src ACLRuleTrafficSource) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ACLRuleTrafficSource) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ACLRuleTrafficSource
 	aux := &struct {
 		Ports []types.Number `json:"ports"`

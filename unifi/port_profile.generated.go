@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -123,6 +124,9 @@ func (src PortProfile) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *PortProfile) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a PortProfile")
+	}
 	type Alias PortProfile
 	aux := &struct {
 		Dot1XIDleTimeout           *types.Number `json:"dot1x_idle_timeout"`
@@ -259,6 +263,9 @@ type PortProfileQOSMarking struct {
 }
 
 func (dst *PortProfileQOSMarking) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias PortProfileQOSMarking
 	aux := &struct {
 		CosCode          *types.Number `json:"cos_code"`
@@ -327,6 +334,9 @@ func (src PortProfileQOSMatching) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *PortProfileQOSMatching) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias PortProfileQOSMatching
 	aux := &struct {
 		CosCode          *types.Number `json:"cos_code"`
@@ -393,6 +403,9 @@ type PortProfileQOSPolicies struct {
 }
 
 func (dst *PortProfileQOSPolicies) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a PortProfileQOSPolicies")
+	}
 	type Alias PortProfileQOSPolicies
 	aux := &struct {
 		*Alias
@@ -424,6 +437,9 @@ func (src PortProfileQOSProfile) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *PortProfileQOSProfile) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias PortProfileQOSProfile
 	aux := &struct {
 		*Alias

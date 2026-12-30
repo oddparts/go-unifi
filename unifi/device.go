@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 
@@ -115,6 +116,9 @@ func dropZeros(v any) {
 }
 
 func (dst *DevicePortTable) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DevicePortTable")
+	}
 	type Alias DevicePortTable
 	aux := &struct {
 		PortIdx            *types.Number `json:"port_idx,omitempty"`

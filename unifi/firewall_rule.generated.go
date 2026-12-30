@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -90,6 +91,9 @@ func (src FirewallRule) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallRule) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a FirewallRule")
+	}
 	type Alias FirewallRule
 	aux := &struct {
 		Protocol   *types.Number `json:"protocol"`

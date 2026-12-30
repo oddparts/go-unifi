@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -28,6 +29,9 @@ func (src DeviceTag) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DeviceTag) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DeviceTag")
+	}
 	type Alias DeviceTag
 	aux := &struct {
 		*Alias

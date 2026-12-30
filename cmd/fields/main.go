@@ -200,6 +200,19 @@ func (f *FieldInfo) HasReadOnly() bool {
 	return false
 }
 
+// HeldSingly reports whether a field holds one of the type and not a list. A
+// null means absent there, and is no entry.
+func (r *ResourceInfo) HeldSingly(typeName string) bool {
+	for _, t := range r.Types {
+		for _, f := range t.Fields {
+			if f != nil && f.FieldType == typeName && !f.IsArray {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // HasNilAsEmpty reports whether any of the type's fields needs a nil slice
 // rendered as [], i.e. whether the generated type needs a MarshalJSON for it.
 func (f *FieldInfo) HasNilAsEmpty() bool {

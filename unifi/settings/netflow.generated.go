@@ -38,6 +38,9 @@ func (src Netflow) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Netflow) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Netflow
 	aux := &struct {
 		EngineID        *types.Number `json:"engine_id"`

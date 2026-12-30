@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -36,6 +37,9 @@ func (src DpiGroup) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DpiGroup) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DpiGroup")
+	}
 	type Alias DpiGroup
 	aux := &struct {
 		*Alias

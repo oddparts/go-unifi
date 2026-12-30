@@ -27,6 +27,9 @@ func (src SuperIdentity) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SuperIdentity) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias SuperIdentity
 	aux := &struct {
 		*Alias

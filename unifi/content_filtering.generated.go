@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -45,6 +46,9 @@ func (src ContentFiltering) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ContentFiltering) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ContentFiltering")
+	}
 	type Alias ContentFiltering
 	aux := &struct {
 		*Alias
@@ -88,6 +92,9 @@ func (src ContentFilteringCloudTemplate) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ContentFilteringCloudTemplate) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ContentFilteringCloudTemplate
 	aux := &struct {
 		Order *types.Number `json:"order"`
@@ -140,6 +147,9 @@ func (src ContentFilteringSchedule) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ContentFilteringSchedule) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ContentFilteringSchedule
 	aux := &struct {
 		*Alias

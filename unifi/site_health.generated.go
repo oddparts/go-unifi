@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -80,6 +81,9 @@ func (src SiteHealth) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SiteHealth) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SiteHealth")
+	}
 	type Alias SiteHealth
 	aux := &struct {
 		*Alias
@@ -102,6 +106,9 @@ type SiteHealthGwSystemStats struct {
 }
 
 func (dst *SiteHealthGwSystemStats) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias SiteHealthGwSystemStats
 	aux := &struct {
 		*Alias

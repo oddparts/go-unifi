@@ -30,6 +30,9 @@ func (src AutoSpeedtest) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *AutoSpeedtest) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias AutoSpeedtest
 	aux := &struct {
 		*Alias

@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -70,6 +71,9 @@ func (FirewallZone) readOnlyWire() []string {
 }
 
 func (dst *FirewallZone) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a FirewallZone")
+	}
 	type Alias FirewallZone
 	aux := &struct {
 		*Alias
@@ -113,6 +117,9 @@ func (src FirewallZoneCloudTemplate) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallZoneCloudTemplate) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias FirewallZoneCloudTemplate
 	aux := &struct {
 		Order *types.Number `json:"order"`

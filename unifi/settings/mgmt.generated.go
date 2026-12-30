@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -61,6 +62,9 @@ func (src Mgmt) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Mgmt) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Mgmt
 	aux := &struct {
 		AutoUpgradeHour *types.Number `json:"auto_upgrade_hour"`
@@ -115,6 +119,9 @@ func (src SettingMgmtSSHKeys) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingMgmtSSHKeys) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingMgmtSSHKeys")
+	}
 	type Alias SettingMgmtSSHKeys
 	aux := &struct {
 		*Alias

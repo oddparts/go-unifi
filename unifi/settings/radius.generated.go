@@ -36,6 +36,9 @@ func (src Radius) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Radius) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Radius
 	aux := &struct {
 		AcctPort              *types.Number `json:"acct_port"`

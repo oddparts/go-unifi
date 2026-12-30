@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -58,6 +59,9 @@ func (src TrafficRoute) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficRoute) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a TrafficRoute")
+	}
 	type Alias TrafficRoute
 	aux := &struct {
 		*Alias
@@ -101,6 +105,9 @@ func (src TrafficRouteCloudTemplate) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficRouteCloudTemplate) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias TrafficRouteCloudTemplate
 	aux := &struct {
 		Order *types.Number `json:"order"`
@@ -142,6 +149,9 @@ func (src TrafficRouteDomains) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficRouteDomains) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a TrafficRouteDomains")
+	}
 	type Alias TrafficRouteDomains
 	aux := &struct {
 		Ports []types.Number `json:"ports"`
@@ -186,6 +196,9 @@ func (src TrafficRouteIPAddresses) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficRouteIPAddresses) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a TrafficRouteIPAddresses")
+	}
 	type Alias TrafficRouteIPAddresses
 	aux := &struct {
 		Ports []types.Number `json:"ports"`
@@ -230,6 +243,9 @@ func (src TrafficRouteIPRanges) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficRouteIPRanges) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a TrafficRouteIPRanges")
+	}
 	type Alias TrafficRouteIPRanges
 	aux := &struct {
 		*Alias
@@ -251,6 +267,9 @@ type TrafficRoutePortRanges struct {
 }
 
 func (dst *TrafficRoutePortRanges) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a TrafficRoutePortRanges")
+	}
 	type Alias TrafficRoutePortRanges
 	aux := &struct {
 		Start *types.Number `json:"port_start"`
@@ -302,6 +321,9 @@ func (src TrafficRouteTargetDevices) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficRouteTargetDevices) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a TrafficRouteTargetDevices")
+	}
 	type Alias TrafficRouteTargetDevices
 	aux := &struct {
 		*Alias

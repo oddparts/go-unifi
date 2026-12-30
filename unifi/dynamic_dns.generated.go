@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -46,6 +47,9 @@ func (src DynamicDNS) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DynamicDNS) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DynamicDNS")
+	}
 	type Alias DynamicDNS
 	aux := &struct {
 		Options json.RawMessage `json:"options"`

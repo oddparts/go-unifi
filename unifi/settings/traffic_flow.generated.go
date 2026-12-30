@@ -31,6 +31,9 @@ func (src TrafficFlow) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TrafficFlow) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias TrafficFlow
 	aux := &struct {
 		*Alias

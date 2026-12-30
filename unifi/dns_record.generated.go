@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -46,6 +47,9 @@ func (src DNSRecord) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DNSRecord) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DNSRecord")
+	}
 	type Alias DNSRecord
 	aux := &struct {
 		Port     *types.Number `json:"port"`
@@ -122,6 +126,9 @@ func (src DNSRecordCloudTemplate) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DNSRecordCloudTemplate) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias DNSRecordCloudTemplate
 	aux := &struct {
 		Order *types.Number `json:"order"`

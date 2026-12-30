@@ -85,6 +85,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -111,6 +112,9 @@ func (src {{ $.CleanStructName }}) MarshalJSON() ([]byte, error) {
 }
 {{ end }}
 func (dst *{{ $.CleanStructName }}) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias {{ $.CleanStructName }}
 	aux := &struct {
 			{{- range $fk, $fv := $v.Fields }}{{ if not $fv }}
@@ -187,6 +191,9 @@ func ({{ $k }}) readOnlyWire() []string {
 }
 {{ end }}
 func (dst *{{ $k }}) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		{{ if $.HeldSingly $k }}return nil{{ else }}return errors.New("null in place of a {{ $k }}"){{ end }}
+	}
 	type Alias {{ $k }}
 	aux := &struct {
 			{{- range $fk, $fv := $v.Fields }}{{ if not $fv }}

@@ -17,6 +17,9 @@ type UsgGeo struct {
 }
 
 func (dst *UsgGeo) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias UsgGeo
 	aux := &struct {
 		*Alias
@@ -58,6 +61,9 @@ func (src SettingUsgGeoIPFiltering) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingUsgGeoIPFiltering) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias SettingUsgGeoIPFiltering
 	aux := &struct {
 		*Alias

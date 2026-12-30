@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -27,6 +28,9 @@ func (src Mdns) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Mdns) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Mdns
 	aux := &struct {
 		*Alias
@@ -64,6 +68,9 @@ func (src SettingMdnsCustomServices) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingMdnsCustomServices) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingMdnsCustomServices")
+	}
 	type Alias SettingMdnsCustomServices
 	aux := &struct {
 		*Alias
@@ -94,6 +101,9 @@ func (src SettingMdnsPredefinedServices) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingMdnsPredefinedServices) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingMdnsPredefinedServices")
+	}
 	type Alias SettingMdnsPredefinedServices
 	aux := &struct {
 		*Alias

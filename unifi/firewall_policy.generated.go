@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -101,6 +102,9 @@ func (FirewallPolicy) readOnlyWire() []string {
 }
 
 func (dst *FirewallPolicy) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a FirewallPolicy")
+	}
 	type Alias FirewallPolicy
 	aux := &struct {
 		Hits    *types.Number `json:"hits"`
@@ -169,6 +173,9 @@ func (src FirewallPolicyCloudTemplate) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallPolicyCloudTemplate) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias FirewallPolicyCloudTemplate
 	aux := &struct {
 		Order *types.Number `json:"order"`
@@ -240,6 +247,9 @@ func (src FirewallPolicyDestination) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallPolicyDestination) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias FirewallPolicyDestination
 	aux := &struct {
 		AppCategoryIDs []types.Number `json:"app_category_ids"`
@@ -305,6 +315,9 @@ func (src FirewallPolicySchedule) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallPolicySchedule) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias FirewallPolicySchedule
 	aux := &struct {
 		*Alias
@@ -377,6 +390,9 @@ func (src FirewallPolicySource) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *FirewallPolicySource) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias FirewallPolicySource
 	aux := &struct {
 		Port *types.Number `json:"port"`

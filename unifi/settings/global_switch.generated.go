@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -50,6 +51,9 @@ func (src GlobalSwitch) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *GlobalSwitch) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias GlobalSwitch
 	aux := &struct {
 		LinkDebounce                            *types.Number `json:"link_debounce"`
@@ -111,6 +115,9 @@ func (src SettingGlobalSwitchAclL3Isolation) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingGlobalSwitchAclL3Isolation) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingGlobalSwitchAclL3Isolation")
+	}
 	type Alias SettingGlobalSwitchAclL3Isolation
 	aux := &struct {
 		*Alias

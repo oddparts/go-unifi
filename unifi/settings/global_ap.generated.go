@@ -36,6 +36,9 @@ func (src GlobalAp) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *GlobalAp) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias GlobalAp
 	aux := &struct {
 		NaChannelSize   *types.Number `json:"na_channel_size"`

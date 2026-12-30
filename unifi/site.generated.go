@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -27,6 +28,9 @@ func (src Site) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Site) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Site")
+	}
 	type Alias Site
 	aux := &struct {
 		*Alias

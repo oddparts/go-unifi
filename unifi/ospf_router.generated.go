@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -55,6 +56,9 @@ func (src OSPFRouter) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *OSPFRouter) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a OSPFRouter")
+	}
 	type Alias OSPFRouter
 	aux := &struct {
 		*Alias
@@ -90,6 +94,9 @@ func (src OSPFRouterAreas) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *OSPFRouterAreas) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a OSPFRouterAreas")
+	}
 	type Alias OSPFRouterAreas
 	aux := &struct {
 		*Alias
@@ -131,6 +138,9 @@ func (src OSPFRouterInterfaces) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *OSPFRouterInterfaces) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a OSPFRouterInterfaces")
+	}
 	type Alias OSPFRouterInterfaces
 	aux := &struct {
 		Cost          *types.Number `json:"cost"`
@@ -195,6 +205,9 @@ func (src OSPFRouterMd5AuthenticationKeys) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *OSPFRouterMd5AuthenticationKeys) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a OSPFRouterMd5AuthenticationKeys")
+	}
 	type Alias OSPFRouterMd5AuthenticationKeys
 	aux := &struct {
 		ID *types.Number `json:"id"`

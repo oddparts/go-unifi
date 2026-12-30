@@ -5,6 +5,7 @@ package settings
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -47,6 +48,9 @@ func (src IgmpSnooping) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *IgmpSnooping) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias IgmpSnooping
 	aux := &struct {
 		QuerierAddresses []json.RawMessage `json:"querier_addresses"`
@@ -90,6 +94,9 @@ func (src SettingIgmpSnoopingQuerierAddresses) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingIgmpSnoopingQuerierAddresses) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a SettingIgmpSnoopingQuerierAddresses")
+	}
 	type Alias SettingIgmpSnoopingQuerierAddresses
 	aux := &struct {
 		QueryInterval *types.Number `json:"query_interval"`

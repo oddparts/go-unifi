@@ -131,7 +131,8 @@ resource has one or the other.
   WireGuard peer whose server was deleted is not found. `Do` still returns
   `*NotFoundError` for every 404, except after a redirect.
 - An answer of `null` is an error when you asked for one object. It used to look
-  like a deleted object. A list that is `null` is still empty.
+  like a deleted object. A list that is `null` is still empty, and a `null` inside
+  a list is an error; it used to panic for most types.
 - An object is not called missing while its list has an entry without the id,
   name, MAC address or key it is looked up by, which could be that object. The
   read returns an error instead.

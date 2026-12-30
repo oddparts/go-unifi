@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -309,6 +310,9 @@ type Network struct {
 }
 
 func (dst *Network) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Network")
+	}
 	type Alias Network
 	aux := &struct {
 		DHCPDEnabled                   *types.Bool   `json:"dhcpd_enabled"`
@@ -641,6 +645,9 @@ func (src NetworkIGMPQuerierSwitches) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *NetworkIGMPQuerierSwitches) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a NetworkIGMPQuerierSwitches")
+	}
 	type Alias NetworkIGMPQuerierSwitches
 	aux := &struct {
 		*Alias
@@ -674,6 +681,9 @@ func (src NetworkNATOutboundIPAddresses) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *NetworkNATOutboundIPAddresses) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a NetworkNATOutboundIPAddresses")
+	}
 	type Alias NetworkNATOutboundIPAddresses
 	aux := &struct {
 		*Alias
@@ -695,6 +705,9 @@ type NetworkWANDHCPOptions struct {
 }
 
 func (dst *NetworkWANDHCPOptions) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a NetworkWANDHCPOptions")
+	}
 	type Alias NetworkWANDHCPOptions
 	aux := &struct {
 		OptionNumber *types.Number `json:"optionNumber"`
@@ -725,6 +738,9 @@ type NetworkWANDHCPv6Options struct {
 }
 
 func (dst *NetworkWANDHCPv6Options) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a NetworkWANDHCPv6Options")
+	}
 	type Alias NetworkWANDHCPv6Options
 	aux := &struct {
 		OptionNumber *types.Number `json:"optionNumber"`
@@ -755,6 +771,9 @@ type NetworkWANProviderCapabilities struct {
 }
 
 func (dst *NetworkWANProviderCapabilities) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias NetworkWANProviderCapabilities
 	aux := &struct {
 		DownloadKilobitsPerSecond *types.Number `json:"download_kilobits_per_second"`

@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -106,6 +107,9 @@ func (src Hotspot2Conf) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2Conf) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2Conf")
+	}
 	type Alias Hotspot2Conf
 	aux := &struct {
 		AnqpDomainID         *types.Number `json:"anqp_domain_id"`
@@ -268,6 +272,9 @@ func (src Hotspot2ConfCapab) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfCapab) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfCapab")
+	}
 	type Alias Hotspot2ConfCapab
 	aux := &struct {
 		Port *types.Number `json:"port"`
@@ -309,6 +316,9 @@ func (src Hotspot2ConfCellularNetworkList) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfCellularNetworkList) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfCellularNetworkList")
+	}
 	type Alias Hotspot2ConfCellularNetworkList
 	aux := &struct {
 		Mcc *types.Number `json:"mcc"`
@@ -358,6 +368,9 @@ func (src Hotspot2ConfDescription) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfDescription) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfDescription")
+	}
 	type Alias Hotspot2ConfDescription
 	aux := &struct {
 		*Alias
@@ -390,6 +403,9 @@ func (src Hotspot2ConfFriendlyName) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfFriendlyName) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfFriendlyName")
+	}
 	type Alias Hotspot2ConfFriendlyName
 	aux := &struct {
 		*Alias
@@ -420,6 +436,9 @@ func (src Hotspot2ConfIcon) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfIcon) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfIcon")
+	}
 	type Alias Hotspot2ConfIcon
 	aux := &struct {
 		*Alias
@@ -461,6 +480,9 @@ func (src Hotspot2ConfIcons) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfIcons) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfIcons")
+	}
 	type Alias Hotspot2ConfIcons
 	aux := &struct {
 		Height *types.Number `json:"height"`
@@ -524,6 +546,9 @@ func (src Hotspot2ConfNaiRealmList) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfNaiRealmList) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfNaiRealmList")
+	}
 	type Alias Hotspot2ConfNaiRealmList
 	aux := &struct {
 		EapMethod *types.Number `json:"eap_method"`
@@ -584,6 +609,9 @@ func (src Hotspot2ConfOsu) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfOsu) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfOsu")
+	}
 	type Alias Hotspot2ConfOsu
 	aux := &struct {
 		*Alias
@@ -605,6 +633,9 @@ type Hotspot2ConfQOSMapDcsp struct {
 }
 
 func (dst *Hotspot2ConfQOSMapDcsp) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfQOSMapDcsp")
+	}
 	type Alias Hotspot2ConfQOSMapDcsp
 	aux := &struct {
 		High *types.Number `json:"high"`
@@ -643,6 +674,9 @@ type Hotspot2ConfQOSMapExceptions struct {
 }
 
 func (dst *Hotspot2ConfQOSMapExceptions) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfQOSMapExceptions")
+	}
 	type Alias Hotspot2ConfQOSMapExceptions
 	aux := &struct {
 		Dcsp *types.Number `json:"dcsp"`
@@ -692,6 +726,9 @@ func (src Hotspot2ConfRoamingConsortiumList) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfRoamingConsortiumList) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfRoamingConsortiumList")
+	}
 	type Alias Hotspot2ConfRoamingConsortiumList
 	aux := &struct {
 		*Alias
@@ -726,6 +763,9 @@ func (src Hotspot2ConfVenueName) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Hotspot2ConfVenueName) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Hotspot2ConfVenueName")
+	}
 	type Alias Hotspot2ConfVenueName
 	aux := &struct {
 		*Alias

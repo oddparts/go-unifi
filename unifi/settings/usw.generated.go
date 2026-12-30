@@ -25,6 +25,9 @@ func (src Usw) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Usw) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Usw
 	aux := &struct {
 		*Alias

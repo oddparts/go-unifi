@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -41,6 +42,9 @@ func (src GlobalConfigNetwork) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *GlobalConfigNetwork) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a GlobalConfigNetwork")
+	}
 	type Alias GlobalConfigNetwork
 	aux := &struct {
 		*Alias
@@ -75,6 +79,9 @@ func (src GlobalConfigNetworkIGMPQuerierSwitches) MarshalJSON() ([]byte, error) 
 }
 
 func (dst *GlobalConfigNetworkIGMPQuerierSwitches) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a GlobalConfigNetworkIGMPQuerierSwitches")
+	}
 	type Alias GlobalConfigNetworkIGMPQuerierSwitches
 	aux := &struct {
 		*Alias
@@ -107,6 +114,9 @@ func (src GlobalConfigNetworkIPV6PDInterfaces) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *GlobalConfigNetworkIPV6PDInterfaces) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a GlobalConfigNetworkIPV6PDInterfaces")
+	}
 	type Alias GlobalConfigNetworkIPV6PDInterfaces
 	aux := &struct {
 		*Alias

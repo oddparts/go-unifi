@@ -37,6 +37,9 @@ func (src SuperCloudaccess) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SuperCloudaccess) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias SuperCloudaccess
 	aux := &struct {
 		*Alias

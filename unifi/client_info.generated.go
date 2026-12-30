@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -231,6 +232,9 @@ func (src ClientInfo) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfo) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientInfo")
+	}
 	type Alias ClientInfo
 	aux := &struct {
 		Anomalies                           *types.Number `json:"anomalies"`
@@ -611,6 +615,9 @@ func (src ClientInfoAiIcon) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoAiIcon) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoAiIcon
 	aux := &struct {
 		*Alias
@@ -643,6 +650,9 @@ func (src ClientInfoAssets) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoAssets) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientInfoAssets")
+	}
 	type Alias ClientInfoAssets
 	aux := &struct {
 		Height *types.Number `json:"height"`
@@ -692,6 +702,9 @@ func (src ClientInfoAssignedUser) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoAssignedUser) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoAssignedUser
 	aux := &struct {
 		*Alias
@@ -738,6 +751,9 @@ func (src ClientInfoBasicInfo) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoBasicInfo) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoBasicInfo
 	aux := &struct {
 		HardwareVersion *types.Number `json:"hardware_version"`
@@ -802,6 +818,9 @@ func (src ClientInfoBattery) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoBattery) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoBattery
 	aux := &struct {
 		PercentRemaining *types.Number `json:"percent_remaining"`
@@ -841,6 +860,9 @@ func (src ClientInfoDetailedStates) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoDetailedStates) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoDetailedStates
 	aux := &struct {
 		*Alias
@@ -876,6 +898,9 @@ func (src ClientInfoDeviceSupervisor) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoDeviceSupervisor) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoDeviceSupervisor
 	aux := &struct {
 		ConsecutiveFailures        *types.Number `json:"consecutive_failures"`
@@ -942,6 +967,9 @@ func (src ClientInfoEndpoints) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoEndpoints) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientInfoEndpoints")
+	}
 	type Alias ClientInfoEndpoints
 	aux := &struct {
 		EndpointID *types.Number `json:"endpoint_id"`
@@ -984,6 +1012,9 @@ func (src ClientInfoFabrics) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoFabrics) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientInfoFabrics")
+	}
 	type Alias ClientInfoFabrics
 	aux := &struct {
 		VendorID *types.Number `json:"vendor_id"`
@@ -1033,6 +1064,9 @@ func (src ClientInfoFingerprint) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoFingerprint) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoFingerprint
 	aux := &struct {
 		ComputedDevId  *types.Number `json:"computed_dev_id"`
@@ -1152,6 +1186,9 @@ func (src ClientInfoGuestDetails) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoGuestDetails) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoGuestDetails
 	aux := &struct {
 		*Alias
@@ -1190,6 +1227,9 @@ func (src ClientInfoMatter) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoMatter) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoMatter
 	aux := &struct {
 		NodeID *types.Number `json:"node_id"`
@@ -1253,6 +1293,9 @@ func (src ClientInfoMloDetails) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoMloDetails) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientInfoMloDetails")
+	}
 	type Alias ClientInfoMloDetails
 	aux := &struct {
 		Channel       *types.Number `json:"channel"`
@@ -1398,6 +1441,9 @@ func (src ClientInfoPersonalWifiPassword) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoPersonalWifiPassword) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoPersonalWifiPassword
 	aux := &struct {
 		*Alias
@@ -1432,6 +1478,9 @@ func (src ClientInfoPowerSources) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoPowerSources) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a ClientInfoPowerSources")
+	}
 	type Alias ClientInfoPowerSources
 	aux := &struct {
 		ClientPsuIndex   *types.Number `json:"client_psu_index"`
@@ -1482,6 +1531,9 @@ func (src ClientInfoUnifiDeviceInfo) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoUnifiDeviceInfo) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoUnifiDeviceInfo
 	aux := &struct {
 		*Alias
@@ -1514,6 +1566,9 @@ func (src ClientInfoUpsDevice) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ClientInfoUpsDevice) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias ClientInfoUpsDevice
 	aux := &struct {
 		*Alias

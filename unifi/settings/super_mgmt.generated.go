@@ -95,6 +95,9 @@ func (src SuperMgmt) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SuperMgmt) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias SuperMgmt
 	aux := &struct {
 		AutobackupDays                           *types.Number `json:"autobackup_days"`

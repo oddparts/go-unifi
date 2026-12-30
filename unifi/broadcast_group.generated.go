@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -34,6 +35,9 @@ func (src BroadcastGroup) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *BroadcastGroup) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a BroadcastGroup")
+	}
 	type Alias BroadcastGroup
 	aux := &struct {
 		*Alias

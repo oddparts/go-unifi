@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -69,6 +70,9 @@ func (src Client) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Client) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a Client")
+	}
 	type Alias Client
 	aux := &struct {
 		Blocked *types.Bool `json:"blocked"`

@@ -25,6 +25,9 @@ func (src SuperMail) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SuperMail) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias SuperMail
 	aux := &struct {
 		*Alias

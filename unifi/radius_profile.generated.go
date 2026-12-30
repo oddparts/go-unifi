@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -63,6 +64,9 @@ func (src RADIUSProfile) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *RADIUSProfile) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a RADIUSProfile")
+	}
 	type Alias RADIUSProfile
 	aux := &struct {
 		InterimUpdateInterval *types.Number `json:"interim_update_interval"`
@@ -105,6 +109,9 @@ func (src RADIUSProfileAcctServers) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *RADIUSProfileAcctServers) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a RADIUSProfileAcctServers")
+	}
 	type Alias RADIUSProfileAcctServers
 	aux := &struct {
 		Port *types.Number `json:"port"`
@@ -147,6 +154,9 @@ func (src RADIUSProfileAuthServers) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *RADIUSProfileAuthServers) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a RADIUSProfileAuthServers")
+	}
 	type Alias RADIUSProfileAuthServers
 	aux := &struct {
 		Port *types.Number `json:"port"`
@@ -188,6 +198,9 @@ func (src RADIUSProfileCaCrts) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *RADIUSProfileCaCrts) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a RADIUSProfileCaCrts")
+	}
 	type Alias RADIUSProfileCaCrts
 	aux := &struct {
 		*Alias

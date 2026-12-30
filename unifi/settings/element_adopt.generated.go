@@ -29,6 +29,9 @@ func (src ElementAdopt) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *ElementAdopt) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias ElementAdopt
 	aux := &struct {
 		*Alias

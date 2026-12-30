@@ -5,6 +5,7 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -38,6 +39,9 @@ func (src NetworkMembersGroup) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *NetworkMembersGroup) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a NetworkMembersGroup")
+	}
 	type Alias NetworkMembersGroup
 	aux := &struct {
 		*Alias

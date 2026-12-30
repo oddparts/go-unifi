@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -42,6 +43,9 @@ func (src DHCPOption) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *DHCPOption) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a DHCPOption")
+	}
 	type Alias DHCPOption
 	aux := &struct {
 		Code  *types.Number `json:"code"`

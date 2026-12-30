@@ -27,6 +27,9 @@ func (src Dpi) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Dpi) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Dpi
 	aux := &struct {
 		*Alias

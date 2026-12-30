@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -39,6 +40,9 @@ func (src WANSLA) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WANSLA) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WANSLA")
+	}
 	type Alias WANSLA
 	aux := &struct {
 		MonitorDownThreshold *types.Number `json:"monitor_down_threshold"`
@@ -81,6 +85,9 @@ func (src WANSLAAlert) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WANSLAAlert) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias WANSLAAlert
 	aux := &struct {
 		JitterThreshold  *types.Number `json:"jitter_threshold"`
@@ -144,6 +151,9 @@ func (src WANSLAMonitors) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *WANSLAMonitors) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a WANSLAMonitors")
+	}
 	type Alias WANSLAMonitors
 	aux := &struct {
 		Interval   *types.Number `json:"interval"`

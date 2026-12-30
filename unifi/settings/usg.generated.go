@@ -107,6 +107,9 @@ func (src Usg) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Usg) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Usg
 	aux := &struct {
 		ArpCacheBaseReachable *types.Number `json:"arp_cache_base_reachable"`
@@ -285,6 +288,9 @@ func (src SettingUsgDNSVerification) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingUsgDNSVerification) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias SettingUsgDNSVerification
 	aux := &struct {
 		*Alias

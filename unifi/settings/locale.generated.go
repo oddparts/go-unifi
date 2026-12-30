@@ -25,6 +25,9 @@ func (src Locale) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *Locale) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias Locale
 	aux := &struct {
 		*Alias

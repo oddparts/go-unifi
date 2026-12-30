@@ -28,6 +28,9 @@ func (src TestAndCommit) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *TestAndCommit) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil // the client refuses a null section before it decodes one
+	}
 	type Alias TestAndCommit
 	aux := &struct {
 		*Alias
@@ -67,6 +70,9 @@ func (src SettingTestAndCommitPages) MarshalJSON() ([]byte, error) {
 }
 
 func (dst *SettingTestAndCommitPages) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return nil
+	}
 	type Alias SettingTestAndCommitPages
 	aux := &struct {
 		*Alias

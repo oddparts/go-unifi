@@ -6,6 +6,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -61,6 +62,9 @@ func (APGroup) readOnlyWire() []string {
 }
 
 func (dst *APGroup) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		return errors.New("null in place of a APGroup")
+	}
 	type Alias APGroup
 	aux := &struct {
 		*Alias

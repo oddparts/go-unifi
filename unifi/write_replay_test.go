@@ -1,0 +1,172 @@
+package unifi
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"testing"
+	"time"
+)
+
+// refusedWrite serves one stored thing. The first write gets refuse, and
+// meanwhile someone else switches the thing off.
+type refusedWrite struct {
+	console
+	stored string
+	bodies []string
+}
+
+func (f *refusedWrite) start(t *testing.T, stored, changed string, refuse func(http.ResponseWriter)) *ApiClient {
+	t.Helper()
+	c := f.client(t)
+	c.c.waitMin = time.Millisecond
+	f.stored = stored
+	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodGet {
+			_, _ = io.WriteString(w, f.stored)
+			return true
+		}
+		body, _ := io.ReadAll(r.Body)
+		f.bodies = append(f.bodies, string(body))
+		if len(f.bodies) == 1 {
+			f.stored = changed
+			refuse(w)
+			return true
+		}
+		_, _ = io.WriteString(w, "{}")
+		return true
+	}
+	return c
+}
+
+func answer(status int, body string) func(http.ResponseWriter) {
+	return func(w http.ResponseWriter) {
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
+	}
+}
+
+// Each caller overlays a patch on what it read, so sending the same body again
+// could undo what changed in between.
+func TestReadModifyWriteNeverResendsAStaleBody(t *testing.T) {
+	policy := func(c *ApiClient) error {
+		_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Description: Set("new")})
+		return err
+	}
+	ports := func(c *ApiClient) error {
+		_, err := c.PatchDevicePorts(context.Background(), "default", "id1",
+			[]DevicePortOverridesPatch{{PortIDX: Set(int64(1)), Name: Set("new")}}, nil)
+		return err
+	}
+	for name, tc := range map[string]struct {
+		patch                  func(*ApiClient) error
+		stored, changed, fresh string
+	}{
+		"object": {
+			policy, `[{"_id":"id1","enabled":true}]`, `[{"_id":"id1","enabled":false}]`,
+			`{"_id":"id1","description":"new","enabled":false}`,
+		},
+		"ports": {
+			ports, `{"data":[{"_id":"id1","port_overrides":[{"port_idx":1},{"port_idx":2,"poe_mode":"auto"}]}]}`,
+			`{"data":[{"_id":"id1","port_overrides":[{"port_idx":1},{"port_idx":2,"poe_mode":"off"}]}]}`,
+			`{"_id":"id1","port_overrides":[{"name":"new","port_idx":1},{"port_idx":2,"poe_mode":"off"}]}`,
+		},
+	} {
+		for refusal, refuse := range map[string]func(http.ResponseWriter){
+			"401": answer(http.StatusUnauthorized, loginRequiredBody),
+			"429": answer(http.StatusTooManyRequests, ""),
+		} {
+			t.Run(name+" "+refusal, func(t *testing.T) {
+				var f refusedWrite
+				c := f.start(t, tc.stored, tc.changed, refuse)
+				if err := tc.patch(c); err != nil {
+					t.Fatal(err)
+				}
+				if len(f.bodies) != 2 {
+					t.Fatalf("writes = %q, want two", f.bodies)
+				}
+				wantWrite(t, recordedWrite{Body: []byte(f.bodies[1])}, tc.fresh)
+			})
+		}
+		for failure, fail := range map[string]func(http.ResponseWriter){
+			"502":             answer(http.StatusBadGateway, ""),
+			"coded 500":       answer(http.StatusInternalServerError, `{"code":"api.err.Boom"}`),
+			"500 about login": answer(http.StatusInternalServerError, loginRequiredBody),
+			"connection lost": hangUp,
+			"a login page":    answer(http.StatusOK, "<html>Sign in</html>"),
+		} {
+			t.Run(name+" "+failure, func(t *testing.T) {
+				var f refusedWrite
+				c := f.start(t, tc.stored, tc.changed, fail)
+				if err := tc.patch(c); !errors.Is(err, ErrOutcomeUnknown) {
+					t.Errorf("err = %v", err)
+				}
+				if len(f.bodies) != 1 {
+					t.Errorf("writes = %q, want one", f.bodies)
+				}
+			})
+		}
+		for refusal, refuse := range map[string]func(http.ResponseWriter){
+			"400": answer(http.StatusBadRequest, `{"code":"api.err.Invalid"}`),
+			"200": answer(http.StatusOK, `{"meta":{"rc":"error","msg":"api.err.Invalid"}}`),
+		} {
+			t.Run(name+" refused with "+refusal, func(t *testing.T) {
+				var f refusedWrite
+				err := tc.patch(f.start(t, tc.stored, tc.changed, refuse))
+				var apiErr *APIError
+				if !errors.As(err, &apiErr) || errors.Is(err, ErrOutcomeUnknown) || len(f.bodies) != 1 {
+					t.Errorf("err = %v after %d writes", err, len(f.bodies))
+				}
+			})
+		}
+	}
+}
+
+func TestReadModifyWriteStopsWhenTheObjectIsGone(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, `[{"_id":"id1"}]`, `[]`, answer(http.StatusUnauthorized, loginRequiredBody))
+	_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
+	if !errors.Is(err, ErrNotFound) || len(f.bodies) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.bodies))
+	}
+}
+
+func TestReadModifyWriteKeepsTheRetryLimits(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, `[{"_id":"id1"}]`, "", nil)
+	waits := recordWaits(c)
+	inner := f.onRequest
+	hint := "86400"
+	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodGet {
+			return inner(w, r)
+		}
+		f.bodies = append(f.bodies, "")
+		w.Header().Set("Retry-After", hint)
+		w.WriteHeader(http.StatusTooManyRequests)
+		return true
+	}
+	for _, tc := range []struct {
+		hint           string
+		writes, waited int
+	}{{"86400", 1, 0}, {"1", 5, 4}} {
+		f.bodies, *waits, hint = nil, nil, tc.hint
+		_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
+		var limited *RateLimitError
+		if !errors.As(err, &limited) || len(f.bodies) != tc.writes || len(*waits) != tc.waited {
+			t.Errorf("Retry-After %s: err = %v after %d writes and waits %v", tc.hint, err, len(f.bodies), *waits)
+		}
+	}
+}
+
+func TestReadModifyWriteStopsOnCancel(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, `[{"_id":"id1"}]`, `[{"_id":"id1"}]`, answer(http.StatusTooManyRequests, ""))
+	ctx, cancel := context.WithCancel(context.Background())
+	onWait(c, func(time.Duration) time.Duration { cancel(); return time.Hour })
+	_, err := c.PatchFirewallPolicy(ctx, "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
+	if !errors.Is(err, context.Canceled) || errors.Is(err, ErrOutcomeUnknown) || len(f.bodies) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.bodies))
+	}
+}

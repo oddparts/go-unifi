@@ -200,11 +200,8 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 	}
 	// Measured on 10.6.101: a create answered 500 can still persist, so a POST is
 	// replayed only after a dial failure. PUT replaces the whole document.
-	if !idempotent(method) {
-		var opErr *net.OpError
-		if resp != nil || !errors.As(err, &opErr) || opErr.Op != "dial" {
-			return false, nil
-		}
+	if !idempotent(method) && !dialFailed(err) {
+		return false, nil
 	}
 	if ctx.Err() != nil {
 		return false, ctx.Err()
@@ -220,6 +217,12 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 	}
 	// A coded refusal is the controller's decision, not an outage.
 	return resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented && !reportsCode(resp), nil
+}
+
+// dialFailed reports whether the request never left.
+func dialFailed(err error) bool {
+	var opErr *net.OpError
+	return errors.As(err, &opErr) && opErr.Op == "dial"
 }
 
 // backoff honours Retry-After on 429 and 503, and otherwise doubles from waitMin

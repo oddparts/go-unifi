@@ -130,7 +130,7 @@ func loginRefused(err error) bool {
 // doLogin logs in once, into a session of its own.
 func (c *ApiClient) doLogin(ctx context.Context) (*session, error) {
 	s := newSession()
-	err := c.doRequest(ctx, s, http.MethodPost, c.loginPath, &struct {
+	err := c.doRequest(ctx, c.c, s, http.MethodPost, c.loginPath, &struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}{
@@ -207,14 +207,14 @@ func (c *ApiClient) do(
 	query ...map[string]string,
 ) error {
 	if !c.usesPassword() {
-		return c.doRequest(ctx, c.session, method, relativeURL, reqBody, respBody, query...)
+		return c.doRequest(ctx, c.c, c.session, method, relativeURL, reqBody, respBody, query...)
 	}
 
 	s, err := c.currentSession(ctx, nil)
 	if err != nil {
 		return err
 	}
-	err = c.doRequest(ctx, s, method, relativeURL, reqBody, respBody, query...)
+	err = c.doRequest(ctx, c.c, s, method, relativeURL, reqBody, respBody, query...)
 	if !errors.Is(err, ErrLoginRequired) || c.recentlyRefused(s) {
 		return err
 	}
@@ -226,13 +226,17 @@ func (c *ApiClient) do(
 	if !idempotent(method) && !refusedUnprocessed(err) {
 		return err
 	}
-	err = c.doRequest(ctx, next, method, relativeURL, reqBody, respBody, query...)
+	err = c.doRequest(ctx, c.c, next, method, relativeURL, reqBody, respBody, query...)
 	if errors.Is(err, ErrLoginRequired) {
-		c.sessionMu.Lock()
-		next.refused = time.Now()
-		c.sessionMu.Unlock()
+		c.markRefused(next)
 	}
 	return err
+}
+
+func (c *ApiClient) markRefused(s *session) {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	s.refused = time.Now()
 }
 
 // recentlyRefused reports whether a login lately did not help. A controller also

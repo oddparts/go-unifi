@@ -3,12 +3,14 @@ package unifi
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"oddparts.dev/go-unifi/unifi/types"
 )
@@ -58,40 +60,41 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 	if err != nil {
 		return nil, err
 	}
-	stored, err := d.fetch(ctx)
-	if err != nil {
-		return nil, err
-	}
-	// Overlaying onto anything else would write the patch alone over the object.
-	if !isJSONObject(stored) {
-		return nil, fmt.Errorf("the stored document at %s is not an object", d.path)
-	}
-	if string(encoded) == "{}" {
-		return decodeDocument[T](stored)
-	}
-
+	empty := string(encoded) == "{}"
 	readOnly := d.readOnly
 	if ro, ok := any(new(T)).(interface{ readOnlyWire() []string }); ok {
 		readOnly = append(slices.Clone(readOnly), ro.readOnlyWire()...)
 	}
-	base := stored
-	for _, p := range readOnly {
-		if base, err = stripPath(base, strings.Split(p, ".")); err != nil {
-			return nil, fmt.Errorf("strip read-only %s: %w", p, err)
+	var stored, reply json.RawMessage
+	err = c.writeFresh(ctx, d.method, d.path, func() (any, error) {
+		var err error
+		if stored, err = d.fetch(ctx); err != nil {
+			return nil, err
 		}
-	}
-	merged, err := overlayPatch(base, encoded)
+		// Overlaying onto anything else would write the patch alone over the object.
+		if !isJSONObject(stored) {
+			return nil, fmt.Errorf("the stored document at %s is not an object", d.path)
+		}
+		if empty {
+			return nil, nil
+		}
+		base := stored
+		for _, p := range readOnly {
+			if base, err = stripPath(base, strings.Split(p, ".")); err != nil {
+				return nil, fmt.Errorf("strip read-only %s: %w", p, err)
+			}
+		}
+		merged, err := overlayPatch(base, encoded)
+		if err != nil || d.body == nil {
+			return merged, err
+		}
+		return d.body(merged), nil
+	}, &reply)
 	if err != nil {
 		return nil, err
 	}
-	var body any = merged
-	if d.body != nil {
-		body = d.body(merged)
-	}
-
-	var reply json.RawMessage
-	if err := c.do(ctx, d.method, d.path, body, &reply); err != nil {
-		return nil, err
+	if empty {
+		return decodeDocument[T](stored)
 	}
 	// Batch endpoints answer with an array.
 	if len(reply) > 0 && reply[0] == '[' {
@@ -109,6 +112,83 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 		}
 	}
 	return decodeDocument[T](reply)
+}
+
+// writeFresh sends the body build makes from what the controller holds. If the
+// controller provably did not take it, build runs again: by then someone else may
+// have changed the object, and the old body would undo that. Nil writes nothing.
+func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build func() (any, error), reply any) error {
+	once := *c.c
+	once.retryMax = 0
+	renewed := false
+	var waited time.Duration
+	for attempt := 0; ; attempt++ {
+		body, err := build()
+		if err != nil || body == nil {
+			return err
+		}
+		s := c.session
+		if c.usesPassword() {
+			if s, err = c.currentSession(ctx, nil); err != nil {
+				return err
+			}
+		}
+		err = c.doRequest(ctx, &once, s, method, path, body, reply)
+		if err == nil {
+			return nil
+		}
+
+		var limited *RateLimitError
+		switch {
+		case errors.As(err, &limited), dialFailed(err):
+			wait := c.c.backoff(attempt, nil)
+			if limited != nil && limited.RetryAfter > 0 {
+				wait = limited.RetryAfter
+			}
+			if attempt >= c.c.retryMax || wait > maxRetryWait-waited {
+				return err
+			}
+			waited += wait
+			select {
+			case <-ctx.Done():
+				return fmt.Errorf("%w, waiting to repeat a write: %w", ctx.Err(), err)
+			case <-c.c.after(wait):
+			}
+		case refusedUnprocessed(err), idempotent(method) && refusedLogin(err):
+			if renewed {
+				c.markRefused(s)
+				return err
+			}
+			if !c.usesPassword() || c.recentlyRefused(s) {
+				return err
+			}
+			if _, loginErr := c.currentSession(ctx, s); loginErr != nil {
+				return fmt.Errorf("%w; %w", err, loginErr)
+			}
+			renewed = true
+		case mayHaveWritten(err):
+			return fmt.Errorf("%w: %w", ErrOutcomeUnknown, err)
+		default:
+			return err
+		}
+	}
+}
+
+func refusedLogin(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.Status == http.StatusUnauthorized
+}
+
+// mayHaveWritten reports whether a write that failed with err may still have been
+// carried out. Measured on 10.6.101: one answered 500 can be.
+func mayHaveWritten(err error) bool {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		refused := apiErr.Status/100 == 4 || apiErr.Status/100 == 2 && apiErr.RC == "error"
+		return !refused && apiErr.Status != http.StatusNotImplemented
+	}
+	var certErr *tls.CertificateVerificationError
+	return !errors.As(err, &certErr)
 }
 
 func decodeDocument[T any](raw json.RawMessage) (*T, error) {

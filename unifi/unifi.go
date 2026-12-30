@@ -431,10 +431,11 @@ func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) 
 	return c.do(ctx, method, c.baseURL.ResolveReference(ref).String(), body, out)
 }
 
-// doRequest sends one request in session s. It is separated from do so that
-// login can call it directly without triggering login-check recursion.
+// doRequest sends one request through client in session s. It is separated from
+// do so that login can call it directly without triggering login-check recursion.
 func (c *ApiClient) doRequest(
 	ctx context.Context,
+	client *retryClient,
 	s *session,
 	method, relativeURL string,
 	reqBody any,
@@ -502,7 +503,7 @@ func (c *ApiClient) doRequest(
 		req.Header.Set("X-Csrf-Token", csrf)
 	}
 
-	resp, err := c.c.do(req, s.jar)
+	resp, err := client.do(req, s.jar)
 	if err != nil {
 		return fmt.Errorf("unable to perform request: %s %s %w", method, target, err)
 	}

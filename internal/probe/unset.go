@@ -228,11 +228,30 @@ func verdictWord(v string) string {
 	return word
 }
 
-// SameUnset reports two measurements agreeing, refusal codes and stored zero
-// forms aside.
+var branchVerdictRe = regexp.MustCompile(`(?:\(|; )([\w-]+): (?:EMPTY|NULL|OMIT)-`)
+
+// verdictWords is a verdict's word, or for one that varies each branch's.
+func verdictWords(v string) string {
+	word := verdictWord(v)
+	if !strings.HasSuffix(word, "-VARIES") {
+		return word
+	}
+	starts := branchVerdictRe.FindAllStringSubmatchIndex(v, -1)
+	for i, at := range starts {
+		end := len(v)
+		if i+1 < len(starts) {
+			end = starts[i+1][0]
+		}
+		word += " " + strings.TrimSuffix(verdictWord(v[at[2]:end]), ")")
+	}
+	return word
+}
+
+// SameUnset reports two measurements agreeing on every branch, refusal codes
+// and stored zero forms aside.
 func SameUnset(a, b behavior.EmptySemantics) bool {
-	return verdictWord(a.Empty) == verdictWord(b.Empty) && verdictWord(a.Null) == verdictWord(b.Null) &&
-		verdictWord(a.Omit) == verdictWord(b.Omit)
+	return verdictWords(a.Empty) == verdictWords(b.Empty) && verdictWords(a.Null) == verdictWords(b.Null) &&
+		verdictWords(a.Omit) == verdictWords(b.Omit)
 }
 
 // MergeUnset folds one attribute's measurements on several kinds of object

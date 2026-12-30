@@ -167,6 +167,24 @@ func TestMergeUnset(t *testing.T) {
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
+	varies := func(lan, wan, vpn string) behavior.EmptySemantics {
+		return MergeUnset(map[string]behavior.EmptySemantics{"lan": {Empty: lan}, "vpn-server": {Empty: vpn}, "wan": {Empty: wan}})
+	}
+	pinned := varies(`EMPTY-CLEARS (stored "")`, "EMPTY-REJECTED (400 x; y)", "EMPTY-CLEARS")
+	if !SameUnset(pinned, varies("EMPTY-CLEARS", "EMPTY-REJECTED (400 z)", `EMPTY-CLEARS (stored 0)`)) {
+		t.Error("a refusal code or a stored zero form counts as a difference")
+	}
+	for name, other := range map[string]behavior.EmptySemantics{
+		"first": varies("EMPTY-IGNORED", "EMPTY-REJECTED (400 x)", "EMPTY-CLEARS"),
+		"last":  varies("EMPTY-CLEARS", "EMPTY-CLEARS", "EMPTY-REJECTED (400 x)"),
+		"gone": MergeUnset(map[string]behavior.EmptySemantics{
+			"lan": {Empty: "EMPTY-CLEARS"}, "wan": {Empty: "EMPTY-REJECTED (400 x)"},
+		}),
+	} {
+		if SameUnset(pinned, other) {
+			t.Errorf("%s: %q and %q compare equal", name, pinned.Empty, other.Empty)
+		}
+	}
 	if SameUnset(a, b) || !SameUnset(a, a) {
 		t.Errorf("SameUnset(%+v, %+v)", a, b)
 	}

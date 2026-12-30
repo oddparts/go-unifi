@@ -885,7 +885,7 @@ func notServed(ctx context.Context, t *testing.T, s *livetest.Session, site, res
 			}
 			putWrite(a, resource, behavior.WriteContract{NotServed: observed})
 		})
-		t.Skipf("%s is not served on %s: %s (recorded)", resource, running, observed)
+		t.Skipf("%s is not served on %s: %s\n%s%s", resource, running, observed, behavior.RecordedMarker, t.Name())
 	}
 	art, _, err := behavior.Load(root)
 	if err != nil {

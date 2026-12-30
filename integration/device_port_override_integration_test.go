@@ -35,7 +35,7 @@ func TestIntegrationDevicePortOverridePreference(t *testing.T) {
 	// controller's own id.
 	id := deviceIDForMAC(ctx, t, s, c.Site, device.MAC)
 	if id == "" {
-		t.Skipf("adopted %s but the controller lists no device with that MAC", device.MAC)
+		skipUnmeasured(t, "adopted %s but the controller lists no device with that MAC", device.MAC)
 	}
 	// Devices are read from stat/device and written to rest/device: the
 	// collection is split, and using the write path for a read answers 404.
@@ -107,14 +107,14 @@ func TestIntegrationDevicePortOverridePreference(t *testing.T) {
 					return firstPortOverrideMode(fresh) == mode
 				})
 			if !ok {
-				t.Skipf("the %s arm was rejected, so ownership here is unmeasured", mode)
+				skipUnmeasured(t, "the %s arm was rejected, so ownership here is unmeasured", mode)
 			}
 			scope := descend(t, stored, "port_overrides", "the stored device")
 			if scope == nil {
-				t.Skip("port_overrides did not survive the write, so nothing inside it can be measured")
+				skipUnmeasured(t, "port_overrides did not survive the write, so nothing inside it can be measured")
 			}
 			if got, _ := scope[preferenceModeWire].(string); got != mode {
-				t.Skipf("asked for %s = %q, and the device still reported %q after waiting for it "+
+				skipUnmeasured(t, "asked for %s = %q, and the device still reported %q after waiting for it "+
 					"to settle; the arm did not run under its own mode, so anything measured from "+
 					"it would be the previous arm's object",
 					preferenceModeWire, mode, got)
@@ -213,8 +213,7 @@ func deviceIDForMAC(ctx context.Context, t *testing.T, s *livetest.Session, site
 	t.Helper()
 	body, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/device")
 	if err != nil || status != 200 {
-		t.Logf("cannot list devices (HTTP %d): %v", status, err)
-		return ""
+		t.Fatalf("cannot list devices (HTTP %d): %v", status, err)
 	}
 	envelope, ok := body.(map[string]any)
 	if !ok {

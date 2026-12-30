@@ -67,6 +67,7 @@ func scratchRepo(t *testing.T, registry string) string {
 	for name, content := range map[string]string{
 		"schemas/capture.lock.json": string(lock),
 		"schemas/behavior.json":     `{"controller_version":"11.0.0"}`,
+		"integration/x_test.go":     probeSource,
 		seededImagePath:             `const uosSeededImage = "` + registry + `/o/unifi-os-server:11.0.0-uos6.0.0-seeded@sha256:00"`,
 	} {
 		path := filepath.Join(root, filepath.FromSlash(name))
@@ -76,9 +77,34 @@ func scratchRepo(t *testing.T, registry string) string {
 	return root
 }
 
+// probeSource has a recording probe in every part, and a test that records nothing.
+const probeSource = `package x
+
+func TestIntegrationA(t *testing.T)             { record(t) }
+func TestIntegrationB(t *testing.T)             {}
+func TestIntegrationG(t *testing.T)             { record(t) }
+func TestIntegrationS(t *testing.T)             { record(t) }
+func TestIntegrationApplicability(t *testing.T) { record(t) }
+func TestIntegrationUnsetSemantics(t *testing.T) { record(t) }
+func record(t *testing.T)                       { mergeBehaviorArtifact(t) }
+`
+
+const everyProbePassed = `--- PASS: TestIntegrationA (1.00s)
+--- PASS: TestIntegrationB (0.00s)
+--- PASS: TestIntegrationG (0.00s)
+--- PASS: TestIntegrationS (0.00s)
+--- PASS: TestIntegrationApplicability (0.00s)
+--- PASS: TestIntegrationUnsetSemantics (0.00s)
+`
+
 // fakeRun stands in for the commands: the capture writes the new lock, and
 // the recording run writes the measured version.
 func fakeRun(t *testing.T, root string, ran *[]string, probes error) commandRunner {
+	t.Helper()
+	return fakeRunPrinting(t, root, ran, everyProbePassed, probes)
+}
+
+func fakeRunPrinting(t *testing.T, root string, ran *[]string, output string, probes error) commandRunner {
 	t.Helper()
 	return func(env []string, out io.Writer, argv ...string) error {
 		line := strings.Join(argv, " ")
@@ -98,7 +124,7 @@ func fakeRun(t *testing.T, root string, ran *[]string, probes error) commandRunn
 			require.Contains(t, env, "UNIFI_TEST_HARNESS=uos-seeded")
 			require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"),
 				[]byte(`{"controller_version":"12.0.1"}`), 0o644))
-			io.WriteString(out, "--- PASS: TestIntegrationX\n") //nolint:errcheck
+			io.WriteString(out, output) //nolint:errcheck
 			return probes
 		}
 		return nil
@@ -240,6 +266,55 @@ func TestEachPassingPartIsMeasured(t *testing.T) {
 	require.NoError(t, part("", "^TestIntegration[A-F]", applicability, nil))
 	require.Error(t, part("", "^TestIntegrationUnsetSemantics$", "", context.DeadlineExceeded))
 	require.Equal(t, behavior.RecordingRuns, left(), "one test may write facts of any part")
+}
+
+func TestAPartNeedsItsRecordingProbes(t *testing.T) {
+	const ordinary = "--- PASS: TestIntegrationB (0.00s)\n"
+	for name, tc := range map[string]struct {
+		output  string
+		counted bool
+	}{
+		"probe skipped":             {ordinary + "--- SKIP: TestIntegrationA (0.00s)\n", false},
+		"probe not run":             {ordinary, false},
+		"part of the probe skipped": {"--- PASS: TestIntegrationA (0.00s)\n    --- SKIP: TestIntegrationA/device (0.00s)\n", false},
+		"skip recorded":             {ordinary + "--- SKIP: TestIntegrationA (0.00s)\n    x_test.go:1: " + behavior.RecordedMarker + "TestIntegrationA\n", true},
+		"every probe passed":        {ordinary + "--- PASS: TestIntegrationA (0.00s)\n", true},
+	} {
+		client, registry := fakeRegistry(t, true)
+		root := scratchRepo(t, registry)
+		var ran []string
+		capture := completeConfig{Root: root, Image: registry + "/o/unifi-os-server:12.0.1-uos6.1.0", Platform: "linux/amd64", ContentStore: t.TempDir()}
+		require.NoError(t, completeCapture(t.Context(), client, capture, fakeRun(t, root, &ran, nil)))
+		capture.Image, capture.Measure, capture.Run, capture.Skip = "", true, "^TestIntegration[A-F]", "^TestIntegrationApplicability"
+		err := completeCapture(t.Context(), client, capture, fakeRunPrinting(t, root, &ran, tc.output, nil))
+		if tc.counted {
+			require.NoError(t, err, name)
+			require.Equal(t, behavior.RecordingRuns[1:], unmeasured(t, root), name)
+			continue
+		}
+		require.ErrorContains(t, err, "TestIntegrationA", name)
+		require.Equal(t, behavior.RecordingRuns, unmeasured(t, root), name)
+	}
+}
+
+// Every part of the real suite has recording probes, found through the helpers
+// they call.
+func TestRecordingProbesOfTheSuite(t *testing.T) {
+	seen := map[string]int{}
+	for _, part := range behavior.RecordingRuns {
+		run, skip, _ := strings.Cut(strings.TrimPrefix(part, "-run "), " -skip")
+		probes, err := recordingProbes("../..", run, strings.TrimSpace(skip))
+		require.NoError(t, err)
+		require.NotEmpty(t, probes, part)
+		for _, probe := range probes {
+			seen[probe]++
+			require.Equal(t, 1, seen[probe], "%s is in two parts", probe)
+		}
+	}
+	for _, probe := range []string{"TestIntegrationDevicePortOverridePreference", "TestIntegrationAccountWriteContract", "TestIntegrationUnsetSemantics"} {
+		require.Contains(t, seen, probe)
+	}
+	require.NotContains(t, seen, "TestIntegrationDeviceActions")
 }
 
 func TestRecordingRunsMatchTheWorkflow(t *testing.T) {

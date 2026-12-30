@@ -177,15 +177,6 @@ func startRun(root, artifact, run, skip string) ([]string, error) {
 	return append(done, part), behavior.WriteMeasured(root, artifact, left)
 }
 
-// passWatcher notes whether a test run reported any pass: go test also exits
-// zero when the pattern matches nothing.
-type passWatcher struct{ passed bool }
-
-func (w *passWatcher) Write(p []byte) (int, error) {
-	w.passed = w.passed || strings.Contains(string(p), "--- PASS")
-	return os.Stdout.Write(p)
-}
-
 // measure boots the captured release and runs the tests in record mode, which
 // writes what they see into schemas/behavior.json.
 func measure(config completeConfig, lock capturelock.Lock, run commandRunner) error {
@@ -210,14 +201,21 @@ func measure(config completeConfig, lock capturelock.Lock, run commandRunner) er
 	if err != nil {
 		return err
 	}
-	watcher := &passWatcher{}
-	runErr := run(append(env, "BEHAVIOR_WRITE=1"), watcher, args...)
+	probes, err := recordingProbes(config.Root, config.Run, config.Skip)
+	if err != nil {
+		return err
+	}
+	var output strings.Builder
+	runErr := run(append(env, "BEHAVIOR_WRITE=1"), io.MultiWriter(os.Stdout, &output), args...)
 	// Whatever was recorded is kept, so generate from it either way.
 	genErr := run(nil, os.Stdout, "go", "generate", "./...")
 	if runErr != nil {
 		runErr = fmt.Errorf("probes failed, so %s is only partly re-measured: %w", behavior.Path, runErr)
-	} else if !watcher.passed {
+	} else if !strings.Contains(output.String(), "--- PASS") {
+		// go test also exits zero when the pattern matches nothing.
 		runErr = fmt.Errorf("no test passed for -run %q", config.Run)
+	} else {
+		runErr = ranToTheEnd(output.String(), probes)
 	}
 	recorded, _, loadErr := behavior.LoadAt(config.Root, behavior.Path)
 	if loadErr == nil && recorded.ControllerVersion != lock.Controller.NetworkVersion {

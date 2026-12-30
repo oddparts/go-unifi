@@ -14,6 +14,10 @@ import (
 // before, or of a run that broke off.
 const MeasuredPath = "schemas/MEASURED"
 
+// RecordedMarker starts the line a probe logs, followed by its test's name,
+// when it skips because what it recorded is that there is nothing to measure.
+const RecordedMarker = "RECORDED: "
+
 // RecordingRuns are the parts the capture workflow measures a release in.
 var RecordingRuns = []string{
 	RecordingRun("^TestIntegration[A-F]", "^TestIntegrationApplicability"),

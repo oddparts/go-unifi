@@ -363,16 +363,16 @@ func (b *metaBuilder) addStatic(in metaInput) {
 		for name := range in.sensitive[r.collection] {
 			secret[name] = secretNameRe.MatchString(name)
 		}
-		var walk func(goType string, fields []*metaField)
-		walk = func(goType string, fields []*metaField) {
+		var walk func(goType, parent string, fields []*metaField)
+		walk = func(goType, parent string, fields []*metaField) {
 			for _, f := range fields {
-				f.sensitive = secret[f.wire]
+				f.sensitive = secret[f.wire] || secret[parent+"."+f.wire]
 				f.constraint = rules[r.pkg+"."+goType+"."+f.wire]
-				walk(f.strct, f.fields)
+				walk(f.strct, f.wire, f.fields)
 			}
 		}
 		// A settings section's rules are filed under its full name.
-		walk(r.name, r.fields)
+		walk(r.name, "", r.fields)
 		// What Create synthesizes and no struct field carries.
 		if r.pkg == "unifi" {
 			for _, wire := range slices.Sorted(maps.Keys(resourceOverrides()[r.goType].Synthetic)) {

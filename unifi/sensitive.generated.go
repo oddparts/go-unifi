@@ -14,7 +14,7 @@ import "regexp"
 // unanticipated field name away from printing key material, and cannot be
 // audited against anything.
 //
-// 74 names.
+// 77 names.
 var sensitiveWireFields = map[string]bool{
 	"anon_id":                             true,
 	"anonymous_device_id":                 true,
@@ -28,6 +28,7 @@ var sensitiveWireFields = map[string]bool{
 	"hostname":                            true,
 	"intermediate_certificates":           true,
 	"ipsec_key_exchange":                  true,
+	"key":                                 true,
 	"last_name":                           true,
 	"login":                               true,
 	"lte_apn":                             true,
@@ -39,10 +40,12 @@ var sensitiveWireFields = map[string]bool{
 	"lte_username":                        true,
 	"management_ip":                       true,
 	"management_peer_ip":                  true,
+	"md5_authentication_keys":             true,
 	"name":                                true,
 	"networkgroup":                        true,
 	"openvpn_username":                    true,
 	"password":                            true,
+	"plain_text_authentication_key":       true,
 	"preshared_key":                       true,
 	"psk":                                 true,
 	"root_certificate":                    true,
@@ -139,6 +142,10 @@ var SensitiveFieldsByCollection = map[string][]string{
 		"x_wan_password",
 		"x_wireguard_private_key",
 	},
+	"ospfrouter": {
+		"key",
+		"plain_text_authentication_key",
+	},
 	"radiusprofile": {
 		"x_secret",
 	},
@@ -171,4 +178,4 @@ var SensitiveFieldsByCollection = map[string][]string{
 }
 
 // sensitiveNamePattern is the generator's secret-name rule, shared with the generator.
-var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|_key$")
+var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$")

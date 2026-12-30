@@ -2662,11 +2662,11 @@ var Resources = []ResourceMeta{
 				{Wire: "hello_interval", GoName: "HelloInterval", Type: "int64", Pointer: true},
 				{Wire: "md5_authentication_keys", GoName: "Md5AuthenticationKeys", Type: "array<object>", Struct: "OSPFRouterMd5AuthenticationKeys", Fields: []FieldMeta{
 					{Wire: "id", GoName: "ID", Type: "int64", Pointer: true},
-					{Wire: "key", GoName: "Key", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, Written: "stored"}}},
+					{Wire: "key", GoName: "Key", Type: "string", Pointer: true, Sensitive: true, Measured: []Measured{{Releases: 3, Written: "stored"}}},
 				}},
 				{Wire: "network_id", GoName: "NetworkID", Type: "string", Pointer: true},
 				{Wire: "passive_interface", GoName: "PassiveInterface", Type: "bool", Pointer: true},
-				{Wire: "plain_text_authentication_key", GoName: "PlainTextAuthenticationKey", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, Written: "stored"}}},
+				{Wire: "plain_text_authentication_key", GoName: "PlainTextAuthenticationKey", Type: "string", Pointer: true, Sensitive: true, Measured: []Measured{{Releases: 3, Written: "stored"}}},
 				{Wire: "priority", GoName: "Priority", Type: "int64", Pointer: true},
 			}},
 			{Wire: "redistribute_bgp_routes", GoName: "RedistributeBgpRoutes", Type: "bool", Pointer: true},

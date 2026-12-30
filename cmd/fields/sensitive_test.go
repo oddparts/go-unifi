@@ -75,6 +75,7 @@ func TestSecretNameRe(t *testing.T) {
 		// One underscore away from the old hand-written "pre_shared_key",
 		// and printing in full because of it.
 		{"wireguard_client_preshared_key", true},
+		{"md5_authentication_keys", true},
 
 		// Anonymization-only entries, which stay visible.
 		{"name", false},
@@ -113,6 +114,31 @@ func TestSensitiveOverrideMarksAV2Field(t *testing.T) {
 	withOverrides(t, map[string]resourceOverride{
 		"Peer": {Field: map[string]fieldOverride{"name": {Sensitive: true}}},
 	}, func() {
+		require.ErrorContains(t, addSensitiveOverrides(sensitiveIndex{}, r), "secret-name rule does not match")
+	})
+}
+
+// A nested secret may have a name such as "key" that says nothing by itself.
+func TestSensitiveOverrideMarksANestedField(t *testing.T) {
+	r := resourceWithFields("Router", map[string]*FieldInfo{
+		"Keys": {JSONName: "authentication_keys", FieldType: "RouterKeys"},
+		"Tags": {JSONName: "tags", FieldType: "RouterTags"},
+	})
+	r.Collection = "router"
+	r.Types["RouterKeys"] = &FieldInfo{Fields: map[string]*FieldInfo{"Key": {JSONName: "key"}}}
+	r.Types["RouterTags"] = &FieldInfo{Fields: map[string]*FieldInfo{"Key": {JSONName: "key"}}}
+	marked := resourceOverride{Field: map[string]fieldOverride{"key": {Sensitive: true}}}
+
+	withOverrides(t, map[string]resourceOverride{"RouterKeys": marked}, func() {
+		index := sensitiveIndex{}
+		require.NoError(t, addSensitiveOverrides(index, r))
+		require.Equal(t, sensitiveIndex{"router": {"authentication_keys.key": true}}, index)
+		b, err := renderSensitiveFile("unifi", index)
+		require.NoError(t, err)
+		require.Contains(t, string(b), "\t\"authentication_keys\": true,\n")
+		require.Contains(t, string(b), "\"router\": {\n\t\t\"key\",\n")
+	})
+	withOverrides(t, map[string]resourceOverride{"RouterTags": marked}, func() {
 		require.ErrorContains(t, addSensitiveOverrides(sensitiveIndex{}, r), "secret-name rule does not match")
 	})
 }

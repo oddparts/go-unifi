@@ -150,6 +150,12 @@ v2_route = "/api/site/{site}/firewall-policies"
 path = "ospf/router"
 v2_route = "/api/site/{site}/ospf/router"
 
+[OSPFRouterInterfaces.field.plain_text_authentication_key]
+sensitive = true
+
+[OSPFRouterMd5AuthenticationKeys.field.key]
+sensitive = true
+
 [TrafficRoute]
 path = "trafficroutes"
 v2_route = "/api/site/{site}/trafficroutes"

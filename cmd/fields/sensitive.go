@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -74,29 +76,42 @@ func loadSensitiveMetadata(path string) (sensitiveIndex, error) {
 // in sensitive_metadata.json (name, hostname, serial, usernames,
 // certificates, ...). ipsec_key_exchange is a protocol setting, which is why
 // the key match is suffix-anchored.
-var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|_key$`)
+var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$`)
 
-// addSensitiveOverrides adds the fields overrides/fields.toml marks
-// sensitive on the resource's top-level type to the index, under the
-// resource's collection. A marked name the secret-name rule would not
-// match is an error rather than a silent drop: renderSensitiveFile filters
-// by that rule, so the mark would otherwise set nothing.
+// addSensitiveOverrides adds the fields overrides/fields.toml marks sensitive
+// to the index, under the resource's collection. A nested field whose own name
+// says nothing, such as "key", is indexed as "parent.name" and redacted with
+// its parent. A mark that would redact nothing is an error.
 func addSensitiveOverrides(index sensitiveIndex, r *ResourceInfo) error {
-	override, ok := resourceOverrides()[r.StructName]
-	if !ok {
-		return nil
-	}
-	for name, fo := range override.Field {
-		if !fo.Sensitive {
-			continue
+	for _, typeName := range slices.Sorted(maps.Keys(r.Types)) {
+		for name, fo := range resourceOverrides()[typeName].Field {
+			if !fo.Sensitive {
+				continue
+			}
+			if !secretNameRe.MatchString(name) {
+				parent := r.parentOf(typeName)
+				if !secretNameRe.MatchString(parent) {
+					return fmt.Errorf("%s field %q is marked sensitive, but the secret-name rule does not match it, so it would never be redacted", typeName, name)
+				}
+				name = parent + "." + name
+			}
+			if index[r.Collection] == nil {
+				index[r.Collection] = map[string]bool{}
+			}
+			index[r.Collection][name] = true
 		}
-		if !secretNameRe.MatchString(name) {
-			return fmt.Errorf("%s field %q is marked sensitive, but the secret-name rule does not match it, so it would never be redacted", r.StructName, name)
-		}
-		if index[r.Collection] == nil {
-			index[r.Collection] = map[string]bool{}
-		}
-		index[r.Collection][name] = true
 	}
 	return nil
+}
+
+// parentOf is the wire name of the field that holds a nested type.
+func (r *ResourceInfo) parentOf(typeName string) string {
+	for _, t := range r.Types {
+		for _, f := range t.Fields {
+			if f != nil && f.FieldType == typeName {
+				return f.JSONName
+			}
+		}
+	}
+	return ""
 }

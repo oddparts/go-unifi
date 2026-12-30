@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 )
 
 // renderSensitiveFile emits the set of wire names the controller itself marks
@@ -36,7 +37,13 @@ func renderSensitiveFile(pkg string, sensitive sensitiveIndex) ([]byte, error) {
 	names := map[string]bool{}
 	for collection, fields := range sensitive {
 		for name := range fields {
-			names[name] = true
+			parent, leaf, nested := strings.Cut(name, ".")
+			names[parent] = true
+			if nested {
+				names[leaf] = true
+				byCollection[collection] = append(byCollection[collection], leaf)
+				continue
+			}
 			if !secretNameRe.MatchString(name) {
 				continue
 			}

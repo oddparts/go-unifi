@@ -196,3 +196,22 @@ func TestErrorsHideSecretsOfEveryTypeAndPlace(t *testing.T) {
 		t.Errorf("the payload lost a plain number: %s", text)
 	}
 }
+
+func TestErrorsHideTheKeyOfAnOSPFInterface(t *testing.T) {
+	const key, plain = "synthetic-md5", "synthetic-plain"
+	srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, `{"meta":{"rc":"error","msg":"bad %s %s"}}`, key, plain)
+	})
+	c := apiKeyClient(t, Config{BaseURL: srv.URL, IncludeRequestBodyInErrors: true})
+	_, err := c.CreateOSPFRouter(context.Background(), "default", &OSPFRouter{Interfaces: []OSPFRouterInterfaces{{
+		Md5AuthenticationKeys:      []OSPFRouterMd5AuthenticationKeys{{ID: new(int64(1)), Key: new(key)}},
+		PlainTextAuthenticationKey: new(plain),
+	}}})
+	if err == nil || strings.Contains(err.Error(), key) || strings.Contains(err.Error(), plain) {
+		t.Errorf("err = %v", err)
+	}
+	if !strings.Contains(err.Error(), "md5_authentication_keys") {
+		t.Errorf("the error does not carry the request: %v", err)
+	}
+}

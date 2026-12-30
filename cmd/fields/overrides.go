@@ -42,7 +42,8 @@ type fieldOverride struct {
 	// and SensitiveFieldsByCollection. The controller's
 	// sensitive_metadata.json is the source for every v1 collection; it
 	// describes no v2 object, so a v2 field the controller was measured
-	// returning in clear text is marked here instead.
+	// returning in clear text is marked here instead, on whichever type
+	// declares it.
 	Sensitive bool `toml:"sensitive"`
 	// Patch false leaves the field out of the resource's patch type. "keyed"
 	// does too, and gives the array's element a patch type of its own.

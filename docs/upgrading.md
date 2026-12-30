@@ -157,6 +157,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
   `*APIError` is still in it. Writes are repeated after a 429, after a connection
   that never opened and after a 401. A console that is starting answers 502 like a
   failing proxy, so a write sent then fails too.
+- `CreateFirewallZone` can match `ErrOutcomeUnknown` after a 404: Network 10
+  stores the first zone of a site without the predefined ones all the same.
 - A delete by id is still repeated, since that can only delete the same object.
   `DeleteBGPConfig` is not: the site may have a new configuration by then.
 - A 5xx is no longer retried when it carries an `api.err` code.

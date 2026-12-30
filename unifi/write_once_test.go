@@ -111,3 +111,11 @@ func TestDeleteStoppedAfterAFailureIsUncertain(t *testing.T) {
 		t.Errorf("err = %v after %d writes", err, len(f.writes()))
 	}
 }
+
+func TestZoneCreateThatIsStoredDespiteItsErrorIsUncertain(t *testing.T) {
+	c, _ := answering(t, http.StatusNotFound, `{"code":"api.err.CouldNotFindHotspotFirewallZone","errorCode":404}`)
+	_, err := c.CreateFirewallZone(context.Background(), "default", &FirewallZone{Name: new("lab")})
+	if !errors.Is(err, ErrOutcomeUnknown) || errors.Is(err, ErrNotFound) {
+		t.Errorf("err = %v", err)
+	}
+}

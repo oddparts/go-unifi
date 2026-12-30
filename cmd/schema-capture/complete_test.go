@@ -230,7 +230,7 @@ func unmeasured(t *testing.T, root string) []string {
 	t.Helper()
 	lock, err := capturelock.LoadFile(filepath.Join(root, "schemas", "capture.lock.json"))
 	require.NoError(t, err)
-	runs, err := behavior.Unmeasured(root, lock.Source.SHA256)
+	runs, err := behavior.Unmeasured(root, lock.MeasuredAs())
 	require.NoError(t, err)
 	return runs
 }

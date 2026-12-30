@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/capturelock"
 )
 
 func TestProcessJSONFailsOnADefinitionItCannotType(t *testing.T) {
@@ -72,4 +73,13 @@ func TestLockVerificationWaitsForTheMeasurements(t *testing.T) {
 	require.NoError(t, behavior.WriteMeasured(root, "a", behavior.RecordingRuns))
 	require.NoError(t, requireMeasured(root, "a"))
 	require.ErrorContains(t, requireMeasured(root, "b"), "still to record", "the runs were made on another artifact")
+
+	lock := capturelock.Lock{
+		Controller: capturelock.Controller{Build: "v12.0.1+atag-12.0.1-40000", UOSVersion: "6.1.0-2"},
+		Source:     capturelock.Source{SHA256: "a"},
+	}
+	require.NoError(t, behavior.WriteMeasured(root, lock.MeasuredAs(), behavior.RecordingRuns))
+	require.NoError(t, requireMeasured(root, lock.MeasuredAs()))
+	lock.Controller.UOSVersion = "6.1.0-3"
+	require.ErrorContains(t, requireMeasured(root, lock.MeasuredAs()), "still to record", "same layer, another UniFi OS revision")
 }

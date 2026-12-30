@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// MeasuredPath names the captured artifact by digest and lists the recording
-// runs that finished on it. Until all have, Path may hold facts of the release
+// MeasuredPath names the captured artifact, by digest, Network build and UniFi
+// OS revision, and lists the recording runs that finished on it. Until all have, Path may hold facts of the release
 // before, or of a run that broke off.
 const MeasuredPath = "schemas/MEASURED"
 
@@ -31,7 +31,7 @@ func RecordingRun(run, skip string) string {
 	return strings.TrimSpace("-run " + run + " -skip " + skip)
 }
 
-// Measured returns the runs that finished on the artifact with this SHA-256.
+// Measured returns the runs that finished on the artifact, a capture lock's MeasuredAs.
 func Measured(root, artifact string) ([]string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, MeasuredPath))
 	if errors.Is(err, fs.ErrNotExist) {

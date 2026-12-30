@@ -32,6 +32,12 @@ type Lock struct {
 	CapturedAt    string     `json:"captured_at"`
 }
 
+// MeasuredAs identifies what a measurement was made on. The application layer
+// alone does not: two UniFi OS revisions can ship the same one.
+func (l Lock) MeasuredAs() string {
+	return l.Source.SHA256 + " " + l.Controller.Build + " " + l.Controller.UOSVersion
+}
+
 type Controller struct {
 	Product        string `json:"product"`
 	Build          string `json:"build"`

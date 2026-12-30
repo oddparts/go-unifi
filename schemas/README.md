@@ -16,8 +16,8 @@ SOURCE             product/build projection of capture.lock.json (tracked)
 ARTIFACT           source-location projection of capture.lock.json (tracked)
 GENERATED_SHA256   complete generated-output digest (tracked)
 behavior.json      measured controller behaviour, a generator input (tracked)
-MEASURED           recording runs finished on the captured artifact, named by digest;
-                   CI fails until all are (tracked)
+MEASURED           recording runs finished on the captured artifact, named by digest,
+                   build and UniFi OS revision; CI fails until all are (tracked)
 fields/            extracted structural snapshot plus overlays (gitignored)
 fields/v2/         what the classes say about v2 objects that is not yet
                    published: enum candidates and subtype branches

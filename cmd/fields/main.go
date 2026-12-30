@@ -720,7 +720,7 @@ func main() {
 		if inputs != lock.Inputs {
 			panic(fmt.Sprintf("tree computes %+v, lock records %+v", inputs, lock.Inputs))
 		}
-		if err := requireMeasured(moduleRoot, lock.Source.SHA256); err != nil {
+		if err := requireMeasured(moduleRoot, lock.MeasuredAs()); err != nil {
 			panic(err)
 		}
 		fmt.Println("Capture lock inputs verified!")

@@ -197,7 +197,7 @@ func measure(config completeConfig, lock capturelock.Lock, run commandRunner) er
 	if config.Skip != "" {
 		args = append(args, "-skip", config.Skip)
 	}
-	measured, err := startRun(config.Root, lock.Source.SHA256, config.Run, config.Skip)
+	measured, err := startRun(config.Root, lock.MeasuredAs(), config.Run, config.Skip)
 	if err != nil {
 		return err
 	}
@@ -225,7 +225,7 @@ func measure(config completeConfig, lock capturelock.Lock, run commandRunner) er
 	if err := errors.Join(runErr, genErr, loadErr); err != nil {
 		return err
 	}
-	return behavior.WriteMeasured(config.Root, lock.Source.SHA256, measured)
+	return behavior.WriteMeasured(config.Root, lock.MeasuredAs(), measured)
 }
 
 // completeCapture turns an image reference into the whole change: lock,

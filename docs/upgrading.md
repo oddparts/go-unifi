@@ -104,6 +104,10 @@ facts imports `oddparts.dev/go-unifi/meta`.
 
 `meta.Lookup("unifi", "WLAN")` returns a type's fields.
 
+`Measured.StoredOn` lists the branches where a written value was stored, and
+`Measured.DeclaredOn` those whose class in the controller has the field. A
+resource has one or the other.
+
 ## New
 
 - `LANPatch.Purpose` moves a network between corporate, guest and vlan-only.

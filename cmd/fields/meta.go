@@ -67,7 +67,7 @@ type metaFacts struct {
 	enum                                                     *behavior.EnumVocabulary
 	factory                                                  *string
 	written, mirrors, sideEffects, empty, omit, null         string
-	storedOn, populatedOn                                    uint64
+	declaredOn, storedOn, populatedOn                        uint64
 	uiSends, owns, uosExcludes                               []string
 	emptyWhen                                                map[string]behavior.EmptySemantics
 }
@@ -478,7 +478,14 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 		for _, path := range slices.Sorted(maps.Keys(applies[key])) {
 			res, _ := resourceFacts(key)
 			mask := set2(res, applies[key][path])
-			set(key, path, func(f *metaFacts) { f.swept, f.storedOn = true, mask })
+			_, declared := r.Declared[key]
+			set(key, path, func(f *metaFacts) {
+				if declared {
+					f.declaredOn = mask
+				} else {
+					f.swept, f.storedOn = true, mask
+				}
+			})
 		}
 	}
 	for key, paths := range readOnly {
@@ -877,6 +884,7 @@ func (f metaFacts) body() string {
 		fmt.Fprintf(&out, ", FactoryDefault: %q, HasFactoryDefault: true", *f.factory)
 	}
 	writeStrings(&out, "Written", f.written)
+	writeMask(&out, "DeclaredOn", f.declaredOn)
 	writeMask(&out, "StoredOn", f.storedOn)
 	writeMask(&out, "PopulatedOn", f.populatedOn)
 	writeList(&out, "UISends", f.uiSends)

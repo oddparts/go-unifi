@@ -190,7 +190,10 @@ type Measured struct {
 	// "refused <status> <code>" and so on.
 	Written string
 
-	// Swept: the field was tried per branch, and StoredOn is where it stuck.
+	// DeclaredOn is the branches whose class in the controller has the field.
+	// No write was tried.
+	DeclaredOn BranchSet
+	// Swept: the field was written per branch, and StoredOn is where it stuck.
 	Swept    bool
 	StoredOn BranchSet
 	// RefusedEverywhere: every branch that tried the field refused it.

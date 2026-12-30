@@ -249,10 +249,17 @@ func TestPublishedDeclaredBranchesArePerRelease(t *testing.T) {
 	ips := names("FirewallPolicy", func(meta.ResourceMeta) meta.BranchSet {
 		fs, _ := meta.Lookup("unifi", "FirewallPolicyDestination")
 		f := fs[slices.IndexFunc(fs, func(f meta.FieldMeta) bool { return f.Wire == "ips" })]
-		return f.Measured[slices.IndexFunc(f.Measured, func(m meta.Measured) bool { return m.Releases.Has(currentRelease) })].StoredOn
+		return f.Measured[slices.IndexFunc(f.Measured, func(m meta.Measured) bool { return m.Releases.Has(currentRelease) })].DeclaredOn
 	})
 	if !slices.Equal(ips, []string{"destination.matching_target=IP"}) {
 		t.Errorf("11.1.61 FirewallPolicy destination.ips applies when %v", ips)
+	}
+	// Nobody wrote QOSRule's fields branch by branch.
+	fs, _ := meta.Lookup("unifi", "QOSRuleDestination")
+	for _, m := range fs[slices.IndexFunc(fs, func(f meta.FieldMeta) bool { return f.Wire == "app_ids" })].Measured {
+		if m.Swept || m.StoredOn != 0 || m.DeclaredOn == 0 {
+			t.Errorf("QOSRule destination.app_ids: swept=%t stored on %#x, declared on %#x", m.Swept, m.StoredOn, m.DeclaredOn)
+		}
 	}
 }
 

@@ -474,6 +474,7 @@ func TestMetaMatchesTheMeasurements(t *testing.T) {
 				add(m.NeverAssigned, "never_assigned", true)
 				add(m.HasFactoryDefault, "factory_default", m.FactoryDefault)
 				add(m.Written != "", "written", m.Written)
+				add(m.DeclaredOn != 0, "declared", branchNames(n.resource, m.DeclaredOn))
 				add(m.Swept, "applies", branchNames(n.resource, m.StoredOn))
 				add(m.RefusedEverywhere, "refused_everywhere", true)
 				for _, b := range branchNames(n.resource, m.PopulatedOn) {
@@ -516,19 +517,19 @@ func TestMetaMatchesTheMeasurements(t *testing.T) {
 			want.add(typeID(key), rel, family+" "+b, sorted(f))
 		}
 	}
-	applies := func(key, rel string, branches []string, byPath map[string][]string) {
+	applies := func(key, rel, family string, branches []string, byPath map[string][]string) {
 		for _, b := range branches {
 			want.add(typeID(key), rel, "branches", b)
 		}
 		for p, v := range byPath {
-			want.add(tr.ids(key, p), rel, "applies", sorted(v))
+			want.add(tr.ids(key, p), rel, family, sorted(v))
 		}
 	}
 	for _, r := range releases {
 		rel := r.Release
 		each(rel, "read_only", r.DeclaredReadOnly)
 		for key, d := range r.Declared {
-			applies(key, rel, d.Branches, d.AppliesWhen)
+			applies(key, rel, "declared", d.Branches, d.AppliesWhen)
 		}
 		for key, byPath := range r.UISendsWhen {
 			for p, conditions := range byPath {
@@ -552,7 +553,7 @@ func TestMetaMatchesTheMeasurements(t *testing.T) {
 			if w.NotServed != "" {
 				want.add(typeID(key), rel, "not_served", w.NotServed)
 			}
-			applies(key, rel, w.Branches, w.AppliesWhen)
+			applies(key, rel, "applies", w.Branches, w.AppliesWhen)
 			when(key, rel, "create_when", w.RequiredOnCreateWhen)
 			when(key, rel, "update_when", w.RequiredOnUpdateWhen)
 			for p, v := range w.Ranges {
@@ -691,6 +692,6 @@ func TestMetaMatchesTheMeasurements(t *testing.T) {
 	if captureExtracted() {
 		same(t, got, want)
 	} else {
-		same(t, got, want, "branches", "applies", "read_only", "ui_sends", "enum_unmeasured")
+		same(t, got, want, "branches", "declared", "read_only", "ui_sends", "enum_unmeasured")
 	}
 }

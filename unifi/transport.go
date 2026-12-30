@@ -130,6 +130,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 		}
 
 		resp, err := client.Do(try)
+		hideTarget(err)
 		if resp != nil && resp.Request == nil { // a custom RoundTripper need not set it
 			resp.Request = try
 		}
@@ -179,6 +180,24 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 			return nil, err
 		}
 		return resp, nil
+	}
+}
+
+// hideTarget takes what may be a credential, such as a login ticket, out of the
+// URL that net/http reports a failure for: after a redirect it is the target.
+func hideTarget(err error) {
+	var urlErr *url.Error
+	if !errors.As(err, &urlErr) {
+		return
+	}
+	u, parseErr := url.Parse(urlErr.URL)
+	if parseErr != nil {
+		urlErr.URL = "an unreadable URL"
+	} else {
+		urlErr.URL = (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path}).String()
+	}
+	if strings.HasPrefix(urlErr.Err.Error(), "failed to parse Location header") {
+		urlErr.Err = errors.New("failed to parse the Location header")
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -140,5 +141,34 @@ func TestRedirectedWriteIsNotFollowedOrRepeated(t *testing.T) {
 				t.Errorf("%d POSTs and %d GETs, want one POST", posts, gets)
 			}
 		})
+	}
+}
+
+func TestRedirectErrorHidesTheTarget(t *testing.T) {
+	for _, location := range []string{
+		"/login?ticket=synthetic-secret", "http://user:synthetic-secret@other.invalid/login?ticket=synthetic-secret",
+		"/login#synthetic-secret", "http://[synthetic-secret",
+	} {
+		for _, method := range []string{http.MethodGet, http.MethodPost} {
+			if method == http.MethodGet && strings.HasPrefix(location, "/") {
+				continue // followed
+			}
+			var logged strings.Builder
+			srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Location", location)
+				w.WriteHeader(http.StatusFound)
+			})
+			c := apiKeyClient(t, Config{BaseURL: srv.URL})
+			recordWaits(c)
+			c.c.logger = log.New(&logged, "", 0)
+			err := c.Do(context.Background(), method, "x", nil, nil)
+			readable := !strings.Contains(location, "[")
+			if err == nil || readable && !errors.Is(err, errRedirectedWrite) && !errors.Is(err, errUnsafeRedirect) {
+				t.Errorf("%s %s: err = %v", method, location, err)
+			}
+			if text := fmt.Sprint(err, logged.String()); strings.Contains(text, "synthetic-secret") {
+				t.Errorf("%s %s: leaked in %s", method, location, text)
+			}
+		}
 	}
 }

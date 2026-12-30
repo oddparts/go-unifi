@@ -138,9 +138,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
   error matches `ErrOutcomeUnknown`: read the object before you repeat the patch.
   `DoFresh` gives a write to an endpoint the SDK does not model the same rules.
 - `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
-  `matching_target` of `EXTERNAL_SOURCE` on Network 10 and 11, where one such
-  policy makes the site's policy list answer 500. They refuse it too when the
-  client could not find the version; `VersionErr` says why.
+  `matching_target` of `EXTERNAL_SOURCE`. On Network 10 and 11 one such policy
+  makes the site's policy list answer 500, and no release is known to accept it.
 - An empty site or id is an error. A delete or update without an id used to go to
   the whole collection.
 - One call waits at most two minutes between its attempts. A `Retry-After` beyond

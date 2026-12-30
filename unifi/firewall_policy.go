@@ -1,20 +1,17 @@
 package unifi
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
-	"strings"
 )
 
 // CreateFirewallPolicy creates a policy. It refuses a source matching target of
-// EXTERNAL_SOURCE where that breaks the site's policy list.
+// EXTERNAL_SOURCE, which breaks the site's policy list.
 func (c *ApiClient) CreateFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
 	if d.Source != nil {
-		if err := c.refuseExternalSource(value(d.Source.MatchingTarget)); err != nil {
+		if err := refuseExternalSource(value(d.Source.MatchingTarget)); err != nil {
 			return nil, err
 		}
 	}
@@ -28,29 +25,21 @@ func (c *ApiClient) PatchFirewallPolicy(ctx context.Context, site, id string, p 
 	if p != nil {
 		source, _ := p.Source.Get()
 		target, _ := source.MatchingTarget.Get()
-		if err := c.refuseExternalSource(target); err != nil {
+		if err := refuseExternalSource(target); err != nil {
 			return nil, err
 		}
 	}
 	return replaceRMW[FirewallPolicy](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/firewall-policies", site), id), p)
 }
 
-// refuseExternalSource guards the majors measured to answer such a policy, and
-// every policy list after it, with HTTP 500, and a controller whose version is
-// not known. meta.Quirks has the same fact.
-func (c *ApiClient) refuseExternalSource(target string) error {
-	if target != "EXTERNAL_SOURCE" {
-		return nil
+// refuseExternalSource refuses a policy that Network 10 and 11 answer, as they do
+// every policy list after it, with HTTP 500. No release was measured to take it;
+// meta.Quirks has the same fact.
+func refuseExternalSource(target string) error {
+	if target == "EXTERNAL_SOURCE" {
+		return errors.New("no UniFi Network release is known to accept source.matching_target EXTERNAL_SOURCE, and 10 and 11 stop listing the site's firewall policies once one has it")
 	}
-	major, _, _ := strings.Cut(c.version, ".")
-	if _, err := strconv.Atoi(major); err != nil {
-		return fmt.Errorf("source.matching_target EXTERNAL_SOURCE can break the site's policy list, and the controller's version %q does not tell whether it does here: %w",
-			c.version, cmp.Or(c.versionErr, errors.New("not a version")))
-	}
-	if major != "10" && major != "11" {
-		return nil
-	}
-	return fmt.Errorf("UniFi Network %s stops listing the site's firewall policies once one has source.matching_target EXTERNAL_SOURCE", c.version)
+	return nil
 }
 
 // FirewallPolicyOrder is the order of the user-defined policies between two

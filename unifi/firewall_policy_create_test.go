@@ -2,10 +2,6 @@ package unifi
 
 import (
 	"encoding/json"
-	"errors"
-	"io"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -23,18 +19,15 @@ func TestFirewallPolicySendsNoConnectionStatesAsAnEmptyList(t *testing.T) {
 	}
 }
 
-func TestExternalSourceIsRefusedWhereItBreaksTheList(t *testing.T) {
+func TestExternalSourceIsRefused(t *testing.T) {
 	const list = "/proxy/network/v2/api/site/default/firewall-policies"
-	for _, tc := range []struct {
-		version string
-		refused bool
-	}{{"10.6.109", true}, {"11.1.61", true}, {"12.0.1", false}, {"", true}, {"unknown", true}} {
-		if q, err := facts.QuirksFor(tc.version); err == nil && tc.refused == q.ExternalSourceAccepted {
-			t.Errorf("%q: meta says %+v, %v", tc.version, q, err)
+	for _, version := range []string{"10.6.109", "11.1.61", "12.0.1", ""} {
+		if q, _ := facts.QuirksFor(version); q.ExternalSourceAccepted {
+			t.Errorf("%q: meta says that it accepts EXTERNAL_SOURCE", version)
 		}
 		srv, seen := recordingServer(t, map[string]string{list: `[{"_id":"id1"}]`}, `{"_id":"id1"}`)
 		c := recordingClient(t, srv)
-		c.version = tc.version
+		c.version = version
 		for name, write := range map[string]func(target string) error{
 			"create": func(target string) error {
 				_, err := c.CreateFirewallPolicy(t.Context(), "default", &FirewallPolicy{Source: &FirewallPolicySource{MatchingTarget: &target}})
@@ -47,32 +40,12 @@ func TestExternalSourceIsRefusedWhereItBreaksTheList(t *testing.T) {
 			},
 		} {
 			*seen = nil
-			if err := write("EXTERNAL_SOURCE"); (err != nil) != tc.refused || (len(*seen) == 0) != tc.refused {
-				t.Errorf("%s on %q: err = %v after %d writes", name, tc.version, err, len(*seen))
+			if err := write("EXTERNAL_SOURCE"); err == nil || len(*seen) != 0 {
+				t.Errorf("%s on %q: err = %v after %d writes", name, version, err, len(*seen))
 			}
 			if err := write("ANY"); err != nil {
-				t.Errorf("%s ANY on %q: %v", name, tc.version, err)
+				t.Errorf("%s ANY on %q: %v", name, version, err)
 			}
 		}
-	}
-}
-
-// The version lookup can fail while the controller starts, and the client works
-// once it is up.
-func TestExternalSourceIsRefusedAfterAFailedVersionLookup(t *testing.T) {
-	writes := 0
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/status") {
-			w.WriteHeader(http.StatusForbidden)
-			return
-		}
-		writes++
-		_, _ = io.WriteString(w, `{"_id":"id1"}`)
-	}))
-	t.Cleanup(srv.Close)
-	c := apiKeyClient(t, Config{BaseURL: srv.URL})
-	_, err := c.CreateFirewallPolicy(t.Context(), "default", &FirewallPolicy{Source: &FirewallPolicySource{MatchingTarget: new("EXTERNAL_SOURCE")}})
-	if err == nil || !errors.Is(err, c.VersionErr()) || writes != 0 {
-		t.Errorf("err = %v after %d writes", err, writes)
 	}
 }

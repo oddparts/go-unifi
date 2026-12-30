@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"oddparts.dev/go-unifi/internal/probe"
 )
 
 // TestRedactSensitivePayload guards that secrets embedded in a request body are
@@ -171,6 +173,9 @@ func TestSensitiveFormsAgree(t *testing.T) {
 		}
 		for _, f := range fields {
 			union[f] = true
+			if !probe.HoldsSecret(f, "") {
+				t.Errorf("a probe would record the value of %s.%s", collection, f)
+			}
 			if !sensitiveWireFields[f] {
 				t.Errorf("%s.%s is exported as sensitive but the redactor does not know it", collection, f)
 			}

@@ -50,7 +50,7 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 		return "", fmt.Errorf("the create did not store %s (read back %v)", path, original)
 	}
 	if hasDef && JSONEqual(original, def) {
-		return "", fmt.Errorf("%s was stored as the controller's default, %v", path, def)
+		return "", fmt.Errorf("%s was stored as the controller's default, %s", path, replacement(path, def))
 	}
 	// The stored object has to be writable as it is, or a refusal below says
 	// nothing about the attribute.
@@ -102,10 +102,31 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 
 var objectIDRe = regexp.MustCompile(`^"[0-9a-f]{24}"$`)
 
+var secretRe = regexp.MustCompile(`(^|\.)x_|passw|passphrase|secret|token|psk|sim_pin|key|configuration_file$`)
+
+// HoldsSecret reports a value that must stay out of a log and an artifact: its
+// path, or a key inside it, names a credential or a file that carries one.
+func HoldsSecret(path string, v any) bool {
+	if secretRe.MatchString(path) {
+		return true
+	}
+	switch t := v.(type) {
+	case map[string]any:
+		for k, inner := range t {
+			if HoldsSecret(k, inner) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(t, func(inner any) bool { return HoldsSecret("", inner) })
+	}
+	return false
+}
+
 // replacement spells a stored value for the artifact, which must hold neither
 // a secret nor an id that differs on every run.
 func replacement(path string, v any) string {
-	if strings.HasPrefix(path, "x_") || strings.Contains(path, "password") || strings.Contains(path, "key") {
+	if HoldsSecret(path, v) {
 		return "secret"
 	}
 	raw, err := json.Marshal(v)

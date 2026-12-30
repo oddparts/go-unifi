@@ -513,6 +513,8 @@ func storedEmptySemantics(
 			return "OMIT-KEEPS"
 		case controllerDefault != nil && jsonEqual(got, controllerDefault):
 			return prefix + "-REPLACED-default"
+		case probe.HoldsSecret(field, got):
+			return prefix + "-REPLACED-secret"
 		default:
 			return fmt.Sprintf("%s-REPLACED-%v", prefix, got)
 		}

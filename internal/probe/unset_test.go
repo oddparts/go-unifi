@@ -102,6 +102,45 @@ func TestMeasureUnsetRefusesAnUnmeasurableSeed(t *testing.T) {
 	}
 }
 
+func TestMeasureUnsetKeepsSecretsOutOfItsResults(t *testing.T) {
+	const secret = "synthetic-private-key"
+	config := "[Interface]\nPrivateKey = " + secret
+	for path, seed := range map[string]any{
+		"wireguard_client_configuration_file": config,
+		"x_ssh_password":                      secret,
+		"auth_servers.x_secret":               []any{map[string]any{"x_secret": secret}},
+		"auth_servers":                        []any{map[string]any{"ip": "192.0.2.1", "x_secret": secret}},
+	} {
+		head, _, _ := strings.Cut(path, ".")
+		stored := map[string]any{head: seed}
+		open := func(after map[string]any) func() (Instance, error) {
+			return func() (Instance, error) {
+				return Instance{
+					Stored: stored,
+					Put:    func(map[string]any) (int, string, error) { return 200, "", nil },
+					Read:   func() (map[string]any, error) { return after, nil },
+					Close:  func() {},
+				}, nil
+			}
+		}
+		original, _ := ValueAt(stored, path)
+		_, err := MeasureUnset(path, original, true, open(stored))
+		if err == nil || strings.Contains(err.Error(), secret) {
+			t.Errorf("%s: err = %v", path, err)
+		}
+		changed := map[string]any{"auth_servers": []any{map[string]any{"ip": "192.0.2.2", "x_secret": secret + "2"}}}
+		if head != "auth_servers" {
+			changed = map[string]any{head: original.(string) + "2"}
+		}
+		got, err := MeasureUnset(path, nil, false, open(changed))
+		if want := (behavior.EmptySemantics{
+			Empty: "EMPTY-REPLACED-secret", Null: "NULL-REPLACED-secret", Omit: "OMIT-REPLACED-secret",
+		}); err != nil || got != want {
+			t.Errorf("%s: got %+v, %v", path, got, err)
+		}
+	}
+}
+
 func TestPaths(t *testing.T) {
 	doc := map[string]any{"l": []any{map[string]any{"k": "v", "o": 1.0}}}
 	if v, ok := ValueAt(doc, "l.k"); !ok || v != "v" {

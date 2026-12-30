@@ -118,6 +118,47 @@ func TestDeleteStoppedAfterAFailureIsUncertain(t *testing.T) {
 	}
 }
 
+// The first attempt may have deleted the object, whatever the later ones say.
+func TestDeleteRefusedAfterAFailureIsUncertain(t *testing.T) {
+	refused := answer(http.StatusForbidden, `{"meta":{"rc":"error","msg":"api.err.NoPermission"}}`)
+	bad, login := answer(http.StatusBadGateway, ""), answer(http.StatusUnauthorized, loginRequiredBody)
+	missing := answer(http.StatusNotFound, "")
+	for name, tc := range map[string]struct {
+		answers  []func(http.ResponseWriter)
+		list     string
+		unsure   bool
+		notFound bool
+	}{
+		"refused":                   {[]func(http.ResponseWriter){bad, refused}, "", true, false},
+		"refused after a login":     {[]func(http.ResponseWriter){bad, login, refused}, "", true, false},
+		"done after a login":        {[]func(http.ResponseWriter){bad, login, answer(http.StatusOK, "{}")}, "", false, false},
+		"refused at once":           {[]func(http.ResponseWriter){refused}, "", false, false},
+		"gone":                      {[]func(http.ResponseWriter){bad, missing}, `{"data":[]}`, false, true},
+		"404 but it is still there": {[]func(http.ResponseWriter){bad, missing}, `{"data":[{"_id":"id1"}]}`, true, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var f console
+			c := f.client(t)
+			c.c.waitMin = time.Millisecond
+			n := 0
+			f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+				if r.Method == http.MethodGet {
+					_, _ = io.WriteString(w, tc.list)
+					return true
+				}
+				tc.answers[n](w)
+				n++
+				return true
+			}
+			err := c.DeleteWLAN(context.Background(), "default", "id1")
+			if n != len(tc.answers) || (err == nil) != (name == "done after a login") ||
+				errors.Is(err, ErrOutcomeUnknown) != tc.unsure || errors.Is(err, ErrNotFound) != tc.notFound {
+				t.Errorf("err = %v after %d deletes", err, n)
+			}
+		})
+	}
+}
+
 func TestZoneCreateThatIsStoredDespiteItsErrorIsUncertain(t *testing.T) {
 	c, _ := answering(t, http.StatusNotFound, `{"code":"api.err.CouldNotFindHotspotFirewallZone","errorCode":404}`)
 	_, err := c.CreateFirewallZone(context.Background(), "default", &FirewallZone{Name: new("lab")})

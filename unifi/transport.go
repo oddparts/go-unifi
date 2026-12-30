@@ -181,9 +181,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (resp *http.Resp
 			c.http.CloseIdleConnections()
 			return nil, unsure, err
 		}
-		// Any other answer about the object settles what became of it.
-		undecided := resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusTooManyRequests
-		return resp, unsure && undecided, nil
+		return resp, unsure, nil
 	}
 }
 

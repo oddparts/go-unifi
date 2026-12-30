@@ -241,6 +241,7 @@ func (c *ApiClient) do(
 	if loginErr != nil {
 		return fmt.Errorf("%w; %w", err, loginErr)
 	}
+	unsure := errors.Is(err, ErrOutcomeUnknown)
 	undone := readOnly(method) || refusedUnprocessed(err) || idempotent(method) && refusedLogin(err)
 	if !undone {
 		return err
@@ -248,6 +249,9 @@ func (c *ApiClient) do(
 	err = c.doRequest(ctx, c.c, next, method, relativeURL, reqBody, respBody, query...)
 	if errors.Is(err, ErrLoginRequired) {
 		c.markRefused(next)
+	}
+	if err != nil && unsure && !errors.Is(err, ErrOutcomeUnknown) {
+		err = fmt.Errorf("%w: %w", ErrOutcomeUnknown, err)
 	}
 	return err
 }

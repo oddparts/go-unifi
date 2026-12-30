@@ -167,7 +167,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
   that finds no object matches both `ErrNotFound` and `ErrOutcomeUnknown`.
 - `CreateFirewallZone` can match `ErrOutcomeUnknown` after a 404: Network 10
   stores the first zone of a site without the predefined ones all the same.
-- A delete by id is still repeated, since that can only delete the same object.
+- A delete by id is still repeated, since that can only delete the same object. If
+  it is refused after an attempt that may have worked, it matches
+  `ErrOutcomeUnknown`.
   `DeleteBGPConfig` is not, nor is clearing a client's fingerprint override: there
   may be a new one by then.
 - A 5xx is no longer retried when it carries an `api.err` code.

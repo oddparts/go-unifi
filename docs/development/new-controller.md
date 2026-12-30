@@ -17,11 +17,15 @@ UniFi Network release. Where each field and fact comes from is described in
    ```
 
    It captures the image, pins its seeded variant for the live tests,
-   regenerates, pushes `schema-update` and opens the pull request with an
-   apidiff summary. Its measure jobs then record behaviour onto that branch,
-   one commit each. A red measure job left its probes' facts unrecorded; fix
-   the probe and dispatch again with `measure_only=true`. The workflow needs
-   the `SCHEMA_UPDATE_TOKEN` secret.
+   regenerates, pushes `schema-update-<network>-<branch>` and opens the pull
+   request with an apidiff summary. Its measure jobs then record behaviour onto
+   that branch, one commit each. A red measure job left its probes' facts
+   unrecorded; fix the probe and dispatch again on that branch with
+   `measure_only=true`. The workflow needs the `SCHEMA_UPDATE_TOKEN` secret.
+
+   Asking again for an image that `main` or a pushed branch already captures
+   does nothing. A second image of the same release is refused while the first
+   one's branch exists.
 
    The same change from a machine with Docker and
    [unifi-emu-herder](https://github.com/oddparts/unifi-emu):

@@ -1,0 +1,139 @@
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func mustGit(t *testing.T, root string, args ...string) string {
+	t.Helper()
+	out, err := git(root, args...)
+	require.NoError(t, err)
+	return out
+}
+
+// captureClone is a clone of a repository whose main holds a capture of oldDigest.
+func captureClone(t *testing.T) string {
+	t.Helper()
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_SYSTEM", os.DevNull)
+	for _, who := range []string{"AUTHOR", "COMMITTER"} {
+		t.Setenv("GIT_"+who+"_NAME", "test")
+		t.Setenv("GIT_"+who+"_EMAIL", "test@example.invalid")
+	}
+	origin, clone := t.TempDir(), t.TempDir()
+	mustGit(t, origin, "init", "-q", "--bare", "-b", "main")
+	mustGit(t, clone, "clone", "-q", origin, ".")
+	writeCapture(t, clone, "11.0.0", oldDigest)
+	mustGit(t, clone, "add", "-A")
+	mustGit(t, clone, "commit", "-q", "-m", "one")
+	mustGit(t, clone, "push", "-q", "origin", "HEAD:main")
+	mustGit(t, clone, "fetch", "-q", "origin")
+	return clone
+}
+
+var (
+	oldDigest = "sha256:" + strings.Repeat("a", 64)
+	newDigest = "sha256:" + strings.Repeat("b", 64)
+)
+
+func writeCapture(t *testing.T, root, version, digest string) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "schemas"), 0o755))
+	for name, content := range map[string]string{
+		"VERSION": version + "\n", "ARTIFACT": "r.example/o/i@" + digest + "?platform=linux/amd64\n",
+	} {
+		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", name), []byte(content), 0o644))
+	}
+}
+
+// pullRequests answers status to every request and keeps what was sent.
+func pullRequests(t *testing.T, root string, status int) (proposal, *[]map[string]string) {
+	t.Helper()
+	var opened []map[string]string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var sent map[string]string
+		if r.Method != http.MethodPost || r.URL.Path != "/repos/o/r/pulls" || json.NewDecoder(r.Body).Decode(&sent) != nil {
+			t.Errorf("unexpected %s %s", r.Method, r.URL)
+		}
+		opened = append(opened, sent)
+		w.WriteHeader(status)
+		io.WriteString(w, `{"message":"already exists"}`) //nolint:errcheck
+	}))
+	t.Cleanup(server.Close)
+	body := filepath.Join(t.TempDir(), "body.md")
+	require.NoError(t, os.WriteFile(body, []byte("what changed"), 0o644))
+	return proposal{Root: root, Base: "main", BodyPath: body, API: server.URL, Repository: "o/r", Token: "t"}, &opened
+}
+
+func TestProposeOpensOneBranchPerRelease(t *testing.T) {
+	root := captureClone(t)
+	p, opened := pullRequests(t, root, http.StatusCreated)
+
+	branch, err := propose(t.Context(), http.DefaultClient, p)
+	require.NoError(t, err)
+	require.Empty(t, branch, "an unchanged tree is not a proposal")
+
+	writeCapture(t, root, "12.0.1", newDigest)
+	branch, err = propose(t.Context(), http.DefaultClient, p)
+	require.NoError(t, err)
+	require.Equal(t, "schema-update-12.0.1-main", branch)
+	require.Equal(t, []map[string]string{{
+		"title": "Update to UniFi Network 12.0.1", "head": branch, "base": "main", "body": "what changed",
+	}}, *opened)
+	require.Equal(t, "12.0.1", mustGit(t, root, "show", "origin/"+branch+":schemas/VERSION"))
+}
+
+func TestProposeLeavesAnExistingBranchAlone(t *testing.T) {
+	root := captureClone(t)
+	p, opened := pullRequests(t, root, http.StatusCreated)
+	writeCapture(t, root, "12.0.1", newDigest)
+	branch, err := propose(t.Context(), http.DefaultClient, p)
+	require.NoError(t, err)
+
+	// Somebody fixes something on the branch, then the release is rebuilt.
+	mustGit(t, root, "commit", "-q", "--allow-empty", "-m", "a fix by hand")
+	mustGit(t, root, "push", "-q", "origin", "HEAD:"+branch)
+	fixed := mustGit(t, root, "rev-parse", "HEAD")
+	mustGit(t, root, "checkout", "-q", "origin/main")
+	writeCapture(t, root, "12.0.1", "sha256:"+strings.Repeat("c", 64))
+
+	_, err = propose(t.Context(), http.DefaultClient, p)
+	require.ErrorContains(t, err, branch+" already holds another capture")
+	require.Contains(t, mustGit(t, root, "ls-remote", "origin", branch), fixed)
+	require.Len(t, *opened, 1)
+}
+
+func TestProposeTakesItsBranchBackWithoutAPullRequest(t *testing.T) {
+	root := captureClone(t)
+	p, _ := pullRequests(t, root, http.StatusUnprocessableEntity)
+	writeCapture(t, root, "12.0.1", newDigest)
+
+	_, err := propose(t.Context(), http.DefaultClient, p)
+	require.ErrorContains(t, err, "422")
+	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
+}
+
+func TestHeldBy(t *testing.T) {
+	root := captureClone(t)
+	p, _ := pullRequests(t, root, http.StatusCreated)
+	writeCapture(t, root, "12.0.1", newDigest)
+	branch, err := propose(t.Context(), http.DefaultClient, p)
+	require.NoError(t, err)
+
+	for digest, want := range map[string]string{
+		oldDigest: "main", newDigest: branch, "sha256:" + strings.Repeat("c", 64): "",
+	} {
+		got, err := heldBy(root, digest)
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	}
+}

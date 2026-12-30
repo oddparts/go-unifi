@@ -247,10 +247,12 @@ func main() {
 	runFlag := flag.String("run", "^TestIntegration", "With -complete, the tests to record")
 	skipFlag := flag.String("skip", "", "With -complete, tests to leave out")
 	timeoutFlag := flag.Duration("timeout", 6*time.Hour, "With -complete, the recording run's go test timeout")
-	bodyFlag := flag.String("body", "", "With -complete, write the pull request description here")
+	bodyFlag := flag.String("body", "", "The pull request description: written with -complete, read with -propose")
+	heldFlag := flag.Bool("held", false, "Say which pushed branch already holds a capture of -image, and stop")
+	proposeFlag := flag.String("propose", "", "Push the finished capture and open its pull request into this branch")
 	flag.Parse()
 
-	if *complete {
+	if *complete || *heldFlag || *proposeFlag != "" {
 		wd, err := os.Getwd()
 		if err != nil {
 			fail(err)
@@ -258,6 +260,37 @@ func main() {
 		root := fields.ModuleRootFrom(wd)
 		if root == "" {
 			fail(errors.New("unable to locate module root: run this from inside the repository"))
+		}
+		if *heldFlag {
+			ref, err := pinImage(context.Background(), http.DefaultClient, *image)
+			if err != nil {
+				fail(err)
+			}
+			branch, err := heldBy(root, ref.digest)
+			if err == nil && branch != "" {
+				fmt.Printf("%s already holds a capture of %s\n", branch, ref.digest)
+				err = setOutput("held", branch)
+			}
+			if err != nil {
+				fail(err)
+			}
+			return
+		}
+		if *proposeFlag != "" {
+			branch, err := propose(context.Background(), http.DefaultClient, proposal{
+				Root: root, Base: *proposeFlag, BodyPath: *bodyFlag, API: os.Getenv("GITHUB_API_URL"),
+				Repository: os.Getenv("GITHUB_REPOSITORY"), Token: os.Getenv("SCHEMA_UPDATE_TOKEN"),
+			})
+			if err != nil {
+				fail(err)
+			}
+			if branch == "" {
+				fmt.Println("the capture changes nothing")
+			}
+			if err := setOutput("branch", branch); err != nil {
+				fail(err)
+			}
+			return
 		}
 		if err := completeCapture(context.Background(), &http.Client{Timeout: 2 * time.Hour}, completeConfig{
 			Root: root, Image: *image, Platform: *platform, ContentStore: *contentStore,

@@ -1,8 +1,8 @@
 ---
 name: capture
 
-# Wraps `go run ./cmd/schema-capture -complete`: opens a schema-update pull
-# request into the dispatched branch, then measures onto it.
+# Wraps `go run ./cmd/schema-capture -complete`: opens a pull request into the
+# dispatched branch from schema-update-<release>-<branch>, then measures onto it.
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,7 @@ on:
         required: false
         type: string
       measure_only:
-        description: Skip capture; measure onto the existing schema-update branch
+        description: Skip capture; measure onto the schema-update branch this is dispatched on
         required: false
         default: false
         type: boolean
@@ -36,7 +36,7 @@ jobs:
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     outputs:
-      changed: ${{ steps.push.outputs.changed }}
+      branch: ${{ steps.propose.outputs.branch }}
     steps:
       - name: Require the image
         env:
@@ -65,7 +65,15 @@ jobs:
           go-version-file: 'go.mod'
           cache-dependency-path: '**/go.sum'
 
+      # The same image can be asked for twice.
+      - name: Look for an earlier capture
+        id: earlier
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: go run ./cmd/schema-capture -held -image "$IMAGE"
+
       - name: Capture and regenerate
+        if: ${{ steps.earlier.outputs.held == '' }}
         env:
           IMAGE: ${{ inputs.image }}
           GO_UNIFI_CONTENT_STORE: ${{ runner.temp }}/content-store
@@ -75,45 +83,18 @@ jobs:
 
       # An image with no seeded counterpart fails the step above after the
       # capture itself succeeded; the change is still proposed, saying so.
-      - name: Push the branch
-        id: push
-        if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-          [ -f "$RUNNER_TEMP/body.md" ] || exit 0
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "the capture changes nothing"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898062+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "schemas: capture UniFi Network $(cat schemas/VERSION)" \
-            -m "Regenerated from $(cat schemas/ARTIFACT)"
-          git push --force origin HEAD:schema-update
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      # The REST call GitHub and Forgejo share.
       - name: Open the pull request
-        if: ${{ !cancelled() && steps.push.outputs.changed == 'true' }}
+        id: propose
+        if: ${{ !cancelled() && steps.earlier.outputs.held == '' }}
         env:
-          TOKEN: ${{ secrets.SCHEMA_UPDATE_TOKEN }}
-          API: ${{ github.api_url }}
-          REPOSITORY: ${{ github.repository }}
+          SCHEMA_UPDATE_TOKEN: ${{ secrets.SCHEMA_UPDATE_TOKEN }}
           BASE: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          title="Update to UniFi Network $(cat schemas/VERSION)"
-          status=$(jq -n --arg title "$title" --arg base "$BASE" --rawfile body "$RUNNER_TEMP/body.md" \
-            '{title: $title, head: "schema-update", base: $base, body: $body}' |
-            curl --silent --show-error --output "$RUNNER_TEMP/pr.json" --write-out '%{http_code}' \
-              --header "Authorization: token $TOKEN" --header 'Content-Type: application/json' \
-              --data @- "$API/repos/$REPOSITORY/pulls")
-          if [ "$status" != 201 ] && ! grep -q 'already exists' "$RUNNER_TEMP/pr.json"; then
-            cat "$RUNNER_TEMP/pr.json"
-            echo "::error::opening the pull request answered HTTP $status"
-            exit 1
-          fi
+          [ -f "$RUNNER_TEMP/body.md" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898062+github-actions[bot]@users.noreply.github.com"
+          go run ./cmd/schema-capture -propose "$BASE" -body "$RUNNER_TEMP/body.md"
 
   # Split like the integration workflow's seeded legs to fit the job limit, and
   # serial because each job commits onto the branch the next checks out.
@@ -121,7 +102,7 @@ jobs:
     needs: capture
     if: >-
       ${{ !cancelled() && (inputs.measure_only ||
-      needs.capture.outputs.changed == 'true') }}
+      needs.capture.outputs.branch != '') }}
     name: Measure (1/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 180
@@ -130,11 +111,20 @@ jobs:
         include:
           - unifi_run: ^TestIntegration[A-F]
             unifi_skip: ^TestIntegrationApplicability
+    env: &measure-env
+      BRANCH: ${{ inputs.measure_only && github.ref_name || needs.capture.outputs.branch }}
     steps: &measure-steps
+      - name: Require a schema-update branch
+        run: |
+          case "$BRANCH" in
+            schema-update-*) ;;
+            *) echo "::error::dispatch measure_only on a schema-update branch, not $BRANCH"; exit 1 ;;
+          esac
+
       - name: Checkout the schema-update branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: schema-update
+          ref: ${{ env.BRANCH }}
           token: ${{ secrets.SCHEMA_UPDATE_TOKEN }}
 
       - name: Setup Go
@@ -172,10 +162,10 @@ jobs:
           git config user.email "41898062+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "schemas: measure UniFi Network $(cat schemas/VERSION)" -m "Recorded by -run $RUN"
-          git push origin HEAD:schema-update
+          git push origin "HEAD:refs/heads/$BRANCH"
 
   measure-2:
-    needs: measure-1
+    needs: [capture, measure-1]
     if: ${{ !cancelled() && needs.measure-1.result != 'skipped' }}
     name: Measure (2/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
@@ -185,10 +175,11 @@ jobs:
         include:
           - unifi_run: ^TestIntegration[G-R]
             unifi_skip: ^TestIntegrationApplicability
+    env: *measure-env
     steps: *measure-steps
 
   measure-3:
-    needs: measure-2
+    needs: [capture, measure-2]
     if: ${{ !cancelled() && needs.measure-2.result != 'skipped' }}
     name: Measure (3/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
@@ -198,10 +189,11 @@ jobs:
         include:
           - unifi_run: ^TestIntegration[S-Z]
             unifi_skip: ^TestIntegrationApplicability
+    env: *measure-env
     steps: *measure-steps
 
   measure-4:
-    needs: measure-3
+    needs: [capture, measure-3]
     if: ${{ !cancelled() && needs.measure-3.result != 'skipped' }}
     name: Measure (4/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
@@ -211,4 +203,5 @@ jobs:
         include:
           - unifi_run: ^TestIntegrationApplicability
             unifi_skip: ''
+    env: *measure-env
     steps: *measure-steps

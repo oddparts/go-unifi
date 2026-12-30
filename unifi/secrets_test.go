@@ -199,7 +199,12 @@ func TestErrorsHideSecretsOfEveryTypeAndPlace(t *testing.T) {
 }
 
 func TestErrorsHideTheKeyOfAnOSPFInterface(t *testing.T) {
-	const key, plain = "synthetic-md5", "synthetic-plain"
+	for key, plain := range map[string]string{"synthetic-md5": "synthetic-plain", "abcd": "731", "é1": "b$"} {
+		t.Run(key, func(t *testing.T) { testOSPFKeys(t, key, plain) })
+	}
+}
+
+func testOSPFKeys(t *testing.T, key, plain string) {
 	srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		fmt.Fprintf(w, `{"meta":{"rc":"error","msg":"bad %s %s"}}`, key, plain)
@@ -228,5 +233,13 @@ func TestEncodingErrorHidesTheURLPassword(t *testing.T) {
 		if err == nil || strings.Contains(err.Error(), "synthetic") {
 			t.Errorf("%s: err = %v", name, err)
 		}
+	}
+}
+
+func TestShortSecretKeepsTheWordsAroundIt(t *testing.T) {
+	const text = `api.err.BadKey: "a" at area a, 1, 10 and a_b`
+	const want = `api.err.BadKey: "[redacted]" at area [redacted], [redacted], 10 and a_b`
+	if got := scrub(text, []string{"a", "1", ""}); got != want {
+		t.Errorf("got %s", got)
 	}
 }

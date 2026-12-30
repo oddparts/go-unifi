@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 //go:generate go run ../cmd/fields/ -output-dir=../unifi/
@@ -783,11 +785,15 @@ const redactedText = "[redacted]"
 
 var fourDigits = regexp.MustCompile(`^\d{4}$`)
 
-// scrub blots secrets out of text. It leaves one under five characters, which
-// would take ordinary words and error codes with it, unless it is a PIN.
+// scrub blots secrets out of text. One under five characters goes only where it
+// is a word of its own, as it can be part of ordinary ones, unless it is a PIN.
 func scrub(text string, secrets []string) string {
 	for _, secret := range secrets {
+		if secret == "" {
+			continue
+		}
 		if len(secret) < 5 && !fourDigits.MatchString(secret) {
+			text = replaceWord(text, secret, redactedText)
 			continue
 		}
 		text = strings.ReplaceAll(text, secret, redactedText)
@@ -796,6 +802,29 @@ func scrub(text string, secrets []string) string {
 		}
 	}
 	return text
+}
+
+// replaceWord replaces each old in text that no letter, digit or _ adjoins.
+func replaceWord(text, old, with string) string {
+	inWord := func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+	var out strings.Builder
+	for done := 0; ; {
+		i := strings.Index(text[done:], old)
+		if i < 0 {
+			return out.String() + text[done:]
+		}
+		start, end := done+i, done+i+len(old)
+		before, _ := utf8.DecodeLastRuneInString(text[:start])
+		after, _ := utf8.DecodeRuneInString(text[end:])
+		if inWord(before) || inWord(after) {
+			_, size := utf8.DecodeRuneInString(text[start:])
+			out.WriteString(text[done : start+size])
+			done = start + size
+			continue
+		}
+		out.WriteString(text[done:start] + with)
+		done = end
+	}
 }
 
 func Ptr[T any](in T) *T {

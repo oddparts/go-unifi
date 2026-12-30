@@ -192,7 +192,9 @@ var recordingRuns = []string{
 	recordingRun("^TestIntegrationApplicability", ""),
 }
 
-func recordingRun(run, skip string) string { return strings.TrimSpace("-run " + run + " -skip " + skip) }
+func recordingRun(run, skip string) string {
+	return strings.TrimSpace("-run " + run + " -skip " + skip)
+}
 
 // markUnmeasured lists every recording run once the lock names another artifact.
 func markUnmeasured(root string, before, after capturelock.Lock) error {

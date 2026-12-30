@@ -122,6 +122,59 @@ func TestProposeTakesItsBranchBackWithoutAPullRequest(t *testing.T) {
 	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 }
 
+func TestProposeKeepsABranchThatMayBeNeeded(t *testing.T) {
+	const branch = "schema-update-12.0.1-main"
+	for name, tc := range map[string]struct {
+		status int  // the answer, or 0 to drop the connection
+		moved  bool // somebody pushes to the branch before the answer
+	}{
+		"server error":                  {status: http.StatusBadGateway},
+		"answer lost":                   {},
+		"refused after a push":          {status: http.StatusUnprocessableEntity, moved: true},
+		"unclear after somebody's push": {status: http.StatusBadGateway, moved: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := captureClone(t)
+			p, _ := pullRequests(t, root, http.StatusCreated)
+			writeCapture(t, root, "12.0.1", newDigest)
+			tip := ""
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if tc.moved {
+					mustGit(t, root, "commit", "-q", "--allow-empty", "-m", "a fix by hand")
+					mustGit(t, root, "push", "-q", "origin", "HEAD:"+branch)
+				}
+				tip = mustGit(t, root, "rev-parse", "HEAD")
+				if tc.status == 0 {
+					panic(http.ErrAbortHandler)
+				}
+				w.WriteHeader(tc.status)
+			}))
+			t.Cleanup(server.Close)
+			p.API = server.URL
+
+			_, err := propose(t.Context(), http.DefaultClient, p)
+			require.ErrorContains(t, err, branch+" stays")
+			require.Contains(t, mustGit(t, root, "ls-remote", "origin", branch), tip)
+		})
+	}
+}
+
+// The branch can appear between the look for it and the push.
+func TestProposeDoesNotPushOverABranchThatJustAppeared(t *testing.T) {
+	root := captureClone(t)
+	p, opened := pullRequests(t, root, http.StatusCreated)
+	writeCapture(t, root, "12.0.1", newDigest)
+	hook := filepath.Join(root, ".git", "hooks", "pre-commit")
+	require.NoError(t, os.MkdirAll(filepath.Dir(hook), 0o755))
+	script := "#!/bin/sh\nexec git push -q origin origin/main:refs/heads/schema-update-12.0.1-main\n"
+	require.NoError(t, os.WriteFile(hook, []byte(script), 0o755))
+
+	_, err := propose(t.Context(), http.DefaultClient, p)
+	require.ErrorContains(t, err, "git push")
+	require.Empty(t, *opened)
+	require.Contains(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"), mustGit(t, root, "rev-parse", "origin/main"))
+}
+
 func TestHeldBy(t *testing.T) {
 	root := captureClone(t)
 	p, _ := pullRequests(t, root, http.StatusCreated)

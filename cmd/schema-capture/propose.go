@@ -89,46 +89,58 @@ func propose(ctx context.Context, client *http.Client, p proposal) (string, erro
 	for _, args := range [][]string{
 		{"add", "-A"},
 		{"commit", "-q", "-m", "schemas: capture UniFi Network " + version, "-m", "Regenerated from " + source},
-		{"push", "-q", "origin", "HEAD:refs/heads/" + branch},
+		// The empty lease refuses a branch that appeared since the look above.
+		{"push", "-q", "--force-with-lease=refs/heads/" + branch + ":", "origin", "HEAD:refs/heads/" + branch},
 	} {
 		if _, err := git(p.Root, args...); err != nil {
 			return "", err
 		}
 	}
-	if err := p.open(ctx, client, branch, "Update to UniFi Network "+version, body); err != nil {
-		// Left behind, the branch would make the next request a duplicate.
-		if _, undo := git(p.Root, "push", "-q", "origin", "--delete", branch); undo != nil {
-			return "", fmt.Errorf("%w (and %s stays: %w)", err, branch, undo)
-		}
+	pushed, err := git(p.Root, "rev-parse", "HEAD")
+	if err != nil {
 		return "", err
 	}
-	return branch, nil
+	refused, err := p.open(ctx, client, branch, "Update to UniFi Network "+version, body)
+	if err == nil {
+		return branch, nil
+	}
+	if !refused {
+		return "", fmt.Errorf("%w: the pull request may exist, so %s stays; open one from it or delete it", err, branch)
+	}
+	// Left behind, the branch would make the next request a duplicate. The lease
+	// keeps it if somebody has pushed to it.
+	if _, undo := git(p.Root, "push", "-q", "--force-with-lease=refs/heads/"+branch+":"+pushed, "origin", ":refs/heads/"+branch); undo != nil {
+		return "", fmt.Errorf("%w (and %s stays: %w)", err, branch, undo)
+	}
+	return "", err
 }
 
-// open makes the REST call GitHub and Forgejo share.
-func (p proposal) open(ctx context.Context, client *http.Client, branch, title, body string) error {
+// open makes the REST call GitHub and Forgejo share. refused says that the forge
+// turned it down, so that there is no pull request.
+func (p proposal) open(ctx context.Context, client *http.Client, branch, title, body string) (refused bool, err error) {
 	payload, err := json.Marshal(map[string]string{"title": title, "head": branch, "base": p.Base, "body": body})
 	if err != nil {
-		return err
+		return false, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.API+"/repos/"+p.Repository+"/pulls", bytes.NewReader(payload))
 	if err != nil {
-		return err
+		return false, err
 	}
 	req.Header.Set("Authorization", "token "+p.Token)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("open the pull request: %w", err)
+		return false, fmt.Errorf("open the pull request: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusCreated {
 		answer, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-		return fmt.Errorf("open the pull request: HTTP %s: %s", resp.Status, answer)
+		return resp.StatusCode/100 == 4 && resp.StatusCode != http.StatusRequestTimeout,
+			fmt.Errorf("open the pull request: HTTP %s: %s", resp.Status, answer)
 	}
-	return nil
+	return false, nil
 }
 
 // setOutput hands a value to the later steps of a workflow job.

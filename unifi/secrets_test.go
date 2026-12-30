@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -213,5 +214,19 @@ func TestErrorsHideTheKeyOfAnOSPFInterface(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "md5_authentication_keys") {
 		t.Errorf("the error does not carry the request: %v", err)
+	}
+}
+
+func TestEncodingErrorHidesTheURLPassword(t *testing.T) {
+	srv := scripted(t, func(http.ResponseWriter, *http.Request) {})
+	c := apiKeyClient(t, Config{BaseURL: strings.Replace(srv.URL, "http://", "http://user:synthetic-url-pw@", 1)})
+	bad := func() (any, error) { return math.NaN(), nil }
+	for name, err := range map[string]error{
+		"Do":      c.Do(context.Background(), http.MethodPost, "x", math.NaN(), nil),
+		"DoFresh": c.DoFresh(context.Background(), http.MethodPut, "x", bad, nil),
+	} {
+		if err == nil || strings.Contains(err.Error(), "synthetic") {
+			t.Errorf("%s: err = %v", name, err)
+		}
 	}
 }

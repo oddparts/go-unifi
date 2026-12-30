@@ -466,22 +466,20 @@ func (c *ApiClient) doRequest(
 ) error {
 	var (
 		reqReader io.Reader
-		err       error
 		reqBytes  []byte
 	)
-	if reqBody != nil {
-		reqBytes, err = json.Marshal(reqBody)
-		if err != nil {
-			return fmt.Errorf("unable to marshal JSON: %s %s %w", method, relativeURL, err)
-		}
-		reqReader = bytes.NewReader(reqBytes)
-	}
-
 	reqURL, err := url.Parse(relativeURL)
 	if err != nil {
 		return fmt.Errorf("unable to parse URL: %s %s %w", method, relativeURL, err)
 	}
 	target := reqURL.Redacted() // for errors: Do passes a whole URL
+	if reqBody != nil {
+		reqBytes, err = json.Marshal(reqBody)
+		if err != nil {
+			return fmt.Errorf("unable to marshal JSON: %s %s %w", method, target, err)
+		}
+		reqReader = bytes.NewReader(reqBytes)
+	}
 	// path.Join below would turn an object's path into its collection's.
 	if !reqURL.IsAbs() && (strings.HasSuffix(reqURL.Path, "/") || strings.Contains(reqURL.Path, "//")) {
 		return fmt.Errorf("%w: %s %s", errEmptyID, method, target)

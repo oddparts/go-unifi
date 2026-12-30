@@ -75,8 +75,10 @@ func loadSensitiveMetadata(path string) (sensitiveIndex, error) {
 // secretNameRe separates secret material from the anonymization-only entries
 // in sensitive_metadata.json (name, hostname, serial, usernames,
 // certificates, ...). ipsec_key_exchange is a protocol setting, which is why
-// the key match is suffix-anchored.
-var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$`)
+// the key match is suffix-anchored. The names at the end hold a key and do not
+// look it.
+var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$` +
+	`|^(x_wep|x_vwirekey|x_ssh_hostkey|wireguard_client_configuration_file)$`)
 
 // addSensitiveOverrides adds the fields overrides/fields.toml marks sensitive
 // to the index, under the resource's collection. A nested field whose own name

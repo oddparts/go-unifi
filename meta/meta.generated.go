@@ -2602,7 +2602,7 @@ var Resources = []ResourceMeta{
 			{Wire: "wan_vlan", GoName: "WANVLAN", Type: "int64", Pointer: true, Constraint: &Constraint{Pattern: "[0-9]|[1-9][0-9]{1,2}|[1-3][0-9]{3}|40[0-8][0-9]|409[0-4]|^$", Min: 0, Max: 4094, HasBounds: true}, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff}}},
 			{Wire: "wan_vlan_enabled", GoName: "WANVLANEnabled", Type: "bool", Pointer: true, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff}}},
 			{Wire: "wan_vlan_networkconf_id", GoName: "WANVLANNetworkID", Type: "string", Pointer: true, Since: "11.1.61", Constraint: &Constraint{Pattern: "[\\d\\w-]+|^$"}, Measured: []Measured{{Releases: 2, Swept: true}}},
-			{Wire: "wireguard_client_configuration_file", GoName: "WireguardClientConfigurationFile", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff, UISends: []string{"vpn_type=wireguard-client,wireguard_client_mode=file"}}}},
+			{Wire: "wireguard_client_configuration_file", GoName: "WireguardClientConfigurationFile", Type: "string", Pointer: true, Sensitive: true, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff, UISends: []string{"vpn_type=wireguard-client,wireguard_client_mode=file"}}}},
 			{Wire: "wireguard_client_configuration_filename", GoName: "WireguardClientConfigurationFilename", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff, UISends: []string{"vpn_type=wireguard-client,wireguard_client_mode=file"}}}},
 			{Wire: "wireguard_client_mode", GoName: "WireguardClientMode", Type: "string", Pointer: true, ClearStrategy: ClearNotPossible, Constraint: &Constraint{Pattern: "file|manual", Values: []string{"file", "manual"}}, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff, UISends: []string{"vpn_type=wireguard-client"}, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS", Null: "NULL-REJECTED"}}},
 			{Wire: "wireguard_client_peer_ip", GoName: "WireguardClientPeerIP", Type: "string", Pointer: true, ClearStrategy: ClearNotPossible, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff, UISends: []string{"vpn_type=wireguard-client,wireguard_client_mode=manual"}, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS", Null: "NULL-REJECTED"}}},
@@ -3318,7 +3318,7 @@ var Resources = []ResourceMeta{
 			{Wire: "wpa_psk_radius", GoName: "WPAPskRADIUS", Type: "string", Pointer: true, Constraint: &Constraint{Pattern: "disabled|optional|required", Values: []string{"disabled", "optional", "required"}}},
 			{Wire: "x_iapp_key", GoName: "IappKey", Type: "string", Pointer: true, ClearStrategy: ClearNotPossible, Constraint: &Constraint{Pattern: "[0-9A-Fa-f]{32}"}, Measured: []Measured{{Releases: 3, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS"}}},
 			{Wire: "x_passphrase", GoName: "Passphrase", Type: "string", Pointer: true, Sensitive: true, ClearStrategy: ClearNotPossible, Constraint: &Constraint{Pattern: "[\\x20-\\x7E]{8,255}|[0-9a-fA-F]{64}"}, Measured: []Measured{{Releases: 3, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS", Null: "NULL-REJECTED"}}},
-			{Wire: "x_wep", GoName: "WEP", Type: "string", Pointer: true},
+			{Wire: "x_wep", GoName: "WEP", Type: "string", Pointer: true, Sensitive: true},
 		}},
 	{Package: "unifi", GoType: "WLANGroup", Name: "WLANGroup", Collection: "wlangroup", Path: "wlangroup", Until: "11.1.61", Measured: []ResourceMeasured{{Releases: 2, NotServed: "known-good create refused: HTTP 400 api.err.InvalidObject"}},
 		Fields: []FieldMeta{

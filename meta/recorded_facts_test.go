@@ -28,18 +28,24 @@ func recorded(t *testing.T, release string) behavior.Artifact {
 	return a
 }
 
-// rule is the pattern meta publishes for a field, "" when it has none.
-func rule(t *testing.T, goType, wire string) string {
+func field(t *testing.T, goType, wire string) meta.FieldMeta {
 	t.Helper()
 	fs, ok := meta.Lookup("unifi", goType)
 	i := slices.IndexFunc(fs, func(f meta.FieldMeta) bool { return f.Wire == wire })
 	if !ok || i < 0 {
 		t.Fatalf("meta has no %s.%s", goType, wire)
 	}
-	if fs[i].Constraint == nil {
+	return fs[i]
+}
+
+// rule is the pattern meta publishes for a field, "" when it has none.
+func rule(t *testing.T, goType, wire string) string {
+	t.Helper()
+	c := field(t, goType, wire).Constraint
+	if c == nil {
 		return ""
 	}
-	return fs[i].Constraint.Pattern
+	return c.Pattern
 }
 
 // TestFirewallRuleIsAFloorResource pins the 10.6 answers that Network 11 does
@@ -494,6 +500,15 @@ func TestOwnershipHoldsTogether(t *testing.T) {
 					t.Errorf("%s: PortProfile.%s owns autoneg", r.Release, mode)
 				}
 			}
+		}
+	}
+}
+
+// These two hold a key under a name that does not say so.
+func TestPublishedSecretsWithPlainNames(t *testing.T) {
+	for goType, wire := range map[string]string{"WLAN": "x_wep", "Network": "wireguard_client_configuration_file"} {
+		if !field(t, goType, wire).Sensitive {
+			t.Errorf("%s.%s is not marked sensitive", goType, wire)
 		}
 	}
 }

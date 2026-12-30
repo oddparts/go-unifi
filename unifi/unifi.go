@@ -734,7 +734,7 @@ func isSensitiveKey(k string) bool {
 func isSecretKey(k string) bool {
 	lk := strings.ToLower(k)
 	return sensitiveNamePattern.MatchString(lk) || strings.Contains(lk, "pre_shared_key") ||
-		sensitiveWireFields[lk] && (strings.HasPrefix(lk, "x_") || lk == "wireguard_client_configuration_file")
+		sensitiveWireFields[lk] && strings.HasPrefix(lk, "x_")
 }
 
 // payloadSecrets returns the values a request body holds under secret names, as

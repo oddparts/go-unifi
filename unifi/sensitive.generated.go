@@ -125,11 +125,14 @@ var SensitiveFieldsByCollection = map[string][]string{
 		"x_baresip_password",
 		"x_ble_adopt_key",
 		"x_ble_auth_key",
+		"x_ssh_hostkey",
+		"x_vwirekey",
 	},
 	"dynamicdns": {
 		"x_password",
 	},
 	"networkconf": {
+		"wireguard_client_configuration_file",
 		"wireguard_client_preshared_key",
 		"x_auth_key",
 		"x_ca_key",
@@ -174,8 +177,9 @@ var SensitiveFieldsByCollection = map[string][]string{
 		"password",
 		"psk",
 		"x_passphrase",
+		"x_wep",
 	},
 }
 
 // sensitiveNamePattern is the generator's secret-name rule, shared with the generator.
-var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$")
+var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|wireguard_client_configuration_file)$")

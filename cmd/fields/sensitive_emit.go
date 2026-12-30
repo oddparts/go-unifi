@@ -27,9 +27,9 @@ import (
 func renderSensitiveFile(pkg string, sensitive sensitiveIndex) ([]byte, error) {
 	// The redactor takes every name the controller lists, anonymization-only
 	// entries (name, hostname, serial, certificates) included. Filtering it
-	// by the secret-name rule left x_wep, x_ssh_hostkey, x_vwirekey and
-	// wireguard_client_configuration_file in error text, and an error that
-	// over-redacts costs a little diagnosis where one that leaks costs a key.
+	// by the secret-name rule once left x_wep and three other keys in error
+	// text, and an error that over-redacts costs a little diagnosis where one
+	// that leaks costs a key.
 	//
 	// SensitiveFieldsByCollection stays filtered: it says which fields are
 	// secret, which consumers such as the Terraform specification act on.

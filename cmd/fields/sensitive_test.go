@@ -76,12 +76,18 @@ func TestSecretNameRe(t *testing.T) {
 		// and printing in full because of it.
 		{"wireguard_client_preshared_key", true},
 		{"md5_authentication_keys", true},
+		// Keys whose names follow no pattern.
+		{"x_wep", true},
+		{"x_vwirekey", true},
+		{"x_ssh_hostkey", true},
+		{"wireguard_client_configuration_file", true},
 
 		// Anonymization-only entries, which stay visible.
 		{"name", false},
 		{"wan_username", false},
 		{"hostname", false},
 		{"root_certificate", false},
+		{"wireguard_client_configuration_filename", false},
 		// A protocol setting that merely contains "key", which is why the
 		// key match is suffix-anchored.
 		{"ipsec_key_exchange", false},

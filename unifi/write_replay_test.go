@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 )
@@ -14,7 +15,14 @@ import (
 type refusedWrite struct {
 	console
 	stored string
+	mu     sync.Mutex // a dropped connection does not order the handler before the test
 	bodies []string
+}
+
+func (f *refusedWrite) writes() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.bodies
 }
 
 func (f *refusedWrite) start(t *testing.T, stored, changed string, refuse func(http.ResponseWriter)) *ApiClient {
@@ -28,6 +36,8 @@ func (f *refusedWrite) start(t *testing.T, stored, changed string, refuse func(h
 			return true
 		}
 		body, _ := io.ReadAll(r.Body)
+		f.mu.Lock()
+		defer f.mu.Unlock()
 		f.bodies = append(f.bodies, string(body))
 		if len(f.bodies) == 1 {
 			f.stored = changed
@@ -83,10 +93,10 @@ func TestReadModifyWriteNeverResendsAStaleBody(t *testing.T) {
 				if err := tc.patch(c); err != nil {
 					t.Fatal(err)
 				}
-				if len(f.bodies) != 2 {
-					t.Fatalf("writes = %q, want two", f.bodies)
+				if len(f.writes()) != 2 {
+					t.Fatalf("writes = %q, want two", f.writes())
 				}
-				wantWrite(t, recordedWrite{Body: []byte(f.bodies[1])}, tc.fresh)
+				wantWrite(t, recordedWrite{Body: []byte(f.writes()[1])}, tc.fresh)
 			})
 		}
 		for failure, fail := range map[string]func(http.ResponseWriter){
@@ -102,8 +112,8 @@ func TestReadModifyWriteNeverResendsAStaleBody(t *testing.T) {
 				if err := tc.patch(c); !errors.Is(err, ErrOutcomeUnknown) {
 					t.Errorf("err = %v", err)
 				}
-				if len(f.bodies) != 1 {
-					t.Errorf("writes = %q, want one", f.bodies)
+				if len(f.writes()) != 1 {
+					t.Errorf("writes = %q, want one", f.writes())
 				}
 			})
 		}
@@ -115,8 +125,8 @@ func TestReadModifyWriteNeverResendsAStaleBody(t *testing.T) {
 				var f refusedWrite
 				err := tc.patch(f.start(t, tc.stored, tc.changed, refuse))
 				var apiErr *APIError
-				if !errors.As(err, &apiErr) || errors.Is(err, ErrOutcomeUnknown) || len(f.bodies) != 1 {
-					t.Errorf("err = %v after %d writes", err, len(f.bodies))
+				if !errors.As(err, &apiErr) || errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+					t.Errorf("err = %v after %d writes", err, len(f.writes()))
 				}
 			})
 		}
@@ -127,8 +137,8 @@ func TestReadModifyWriteStopsWhenTheObjectIsGone(t *testing.T) {
 	var f refusedWrite
 	c := f.start(t, `[{"_id":"id1"}]`, `[]`, answer(http.StatusUnauthorized, loginRequiredBody))
 	_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
-	if !errors.Is(err, ErrNotFound) || len(f.bodies) != 1 {
-		t.Errorf("err = %v after %d writes", err, len(f.bodies))
+	if !errors.Is(err, ErrNotFound) || len(f.writes()) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.writes()))
 	}
 }
 
@@ -154,8 +164,8 @@ func TestReadModifyWriteKeepsTheRetryLimits(t *testing.T) {
 		f.bodies, *waits, hint = nil, nil, tc.hint
 		_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
 		var limited *RateLimitError
-		if !errors.As(err, &limited) || len(f.bodies) != tc.writes || len(*waits) != tc.waited {
-			t.Errorf("Retry-After %s: err = %v after %d writes and waits %v", tc.hint, err, len(f.bodies), *waits)
+		if !errors.As(err, &limited) || len(f.writes()) != tc.writes || len(*waits) != tc.waited {
+			t.Errorf("Retry-After %s: err = %v after %d writes and waits %v", tc.hint, err, len(f.writes()), *waits)
 		}
 	}
 }
@@ -166,8 +176,8 @@ func TestReadModifyWriteStopsOnCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	onWait(c, func(time.Duration) time.Duration { cancel(); return time.Hour })
 	_, err := c.PatchFirewallPolicy(ctx, "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
-	if !errors.Is(err, context.Canceled) || errors.Is(err, ErrOutcomeUnknown) || len(f.bodies) != 1 {
-		t.Errorf("err = %v after %d writes", err, len(f.bodies))
+	if !errors.Is(err, context.Canceled) || errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.writes()))
 	}
 }
 
@@ -189,24 +199,24 @@ func TestDoFreshBuildsEachBodyAnew(t *testing.T) {
 		if err := put(c); err != nil {
 			t.Fatal(err)
 		}
-		if len(f.bodies) != 2 {
-			t.Fatalf("writes = %q, want two", f.bodies)
+		if len(f.writes()) != 2 {
+			t.Fatalf("writes = %q, want two", f.writes())
 		}
-		wantWrite(t, recordedWrite{Body: []byte(f.bodies[1])}, `{"enabled":false,"name":"new"}`)
+		wantWrite(t, recordedWrite{Body: []byte(f.writes()[1])}, `{"enabled":false,"name":"new"}`)
 	})
 	t.Run("answer lost", func(t *testing.T) {
 		var f refusedWrite
 		c := f.start(t, `{"enabled":true}`, `{"enabled":false}`, hangUp)
-		if err := put(c); !errors.Is(err, ErrOutcomeUnknown) || len(f.bodies) != 1 {
-			t.Errorf("err = %v after %d writes", err, len(f.bodies))
+		if err := put(c); !errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+			t.Errorf("err = %v after %d writes", err, len(f.writes()))
 		}
 	})
 	t.Run("nothing to write", func(t *testing.T) {
 		var f refusedWrite
 		c := f.start(t, `{}`, `{}`, hangUp)
 		nothing := func() (any, error) { return nil, nil }
-		if err := c.DoFresh(context.Background(), http.MethodPut, "x", nothing, nil); err != nil || len(f.bodies) != 0 {
-			t.Errorf("err = %v after %d writes", err, len(f.bodies))
+		if err := c.DoFresh(context.Background(), http.MethodPut, "x", nothing, nil); err != nil || len(f.writes()) != 0 {
+			t.Errorf("err = %v after %d writes", err, len(f.writes()))
 		}
 		if err := c.DoFresh(context.Background(), http.MethodPut, "//elsewhere/x", nothing, nil); err == nil {
 			t.Error("a path that names a host was accepted")

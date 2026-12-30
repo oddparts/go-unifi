@@ -158,11 +158,13 @@ jobs:
             echo "nothing new was measured"
             exit 0
           fi
+          checked_out=$(git rev-parse HEAD)
           git config user.name "github-actions[bot]"
           git config user.email "41898062+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "schemas: measure UniFi Network $(cat schemas/VERSION)" -m "Recorded by -run $RUN"
-          git push origin "HEAD:refs/heads/$BRANCH"
+          # The lease keeps a deleted branch deleted.
+          git push --force-with-lease="refs/heads/$BRANCH:$checked_out" origin "HEAD:refs/heads/$BRANCH"
 
   measure-2:
     needs: [capture, measure-1]

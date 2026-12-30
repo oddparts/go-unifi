@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -195,5 +196,45 @@ func TestHeldBy(t *testing.T) {
 		got, err := heldBy(root, digest)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
+	}
+}
+
+// The measurement job's own push step, run against a branch that was deleted or
+// moved while the job measured.
+func TestMeasurementPushNeedsTheBranchItCheckedOut(t *testing.T) {
+	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
+	require.NoError(t, err)
+	_, step, found := strings.Cut(string(raw), "- name: Push the measurement\n")
+	require.True(t, found)
+	_, step, _ = strings.Cut(step, "        run: |\n")
+	step, _, _ = strings.Cut(step, "\n\n")
+	const branch = "schema-update-11.0.0"
+	for name, meanwhile := range map[string][]string{
+		"unchanged": nil,
+		"deleted":   {"push", "-q", "origin", ":" + branch},
+		"moved":     {"push", "-q", "-f", "origin", "HEAD~:refs/heads/" + branch},
+	} {
+		root := captureClone(t)
+		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"), []byte("{}"), 0o644))
+		mustGit(t, root, "add", "-A")
+		mustGit(t, root, "commit", "-q", "-m", "capture")
+		mustGit(t, root, "push", "-q", "origin", "HEAD:refs/heads/"+branch)
+		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"), []byte(`{"a":1}`), 0o644))
+		if meanwhile != nil {
+			mustGit(t, root, meanwhile...)
+		}
+		before := mustGit(t, root, "ls-remote", "origin", branch)
+		cmd := exec.Command("bash", "-c", step)
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "BRANCH="+branch, "RUN=^TestX")
+		out, err := cmd.CombinedOutput()
+		after := mustGit(t, root, "ls-remote", "origin", branch)
+		if name == "unchanged" {
+			require.NoError(t, err, string(out))
+			require.NotEqual(t, before, after)
+			continue
+		}
+		require.Error(t, err, name)
+		require.Equal(t, before, after, name)
 	}
 }

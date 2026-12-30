@@ -100,5 +100,9 @@ func (c *ApiClient) PatchSite(ctx context.Context, site string, p *SitePatch) (*
 			return &respBody.Data[i], nil
 		}
 	}
-	return nil, &NotFoundError{Type: "Site", Attr: "Name", Value: site}
+	stored, err := c.GetSiteByName(ctx, site)
+	if err == nil && value(stored.Description) != desc {
+		stored, err = nil, errors.New("the site has another description")
+	}
+	return stored, afterWrite(err)
 }

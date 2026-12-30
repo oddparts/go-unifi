@@ -107,7 +107,7 @@ facts imports `oddparts.dev/go-unifi/meta`.
 ## New
 
 - `LANPatch.Purpose` moves a network between corporate, guest and vlan-only.
-- `PatchSite` changes a site's description.
+- `PatchSite` changes a site's description, and reads the site if the answer lacks it.
 
 ## The client reports more failures
 

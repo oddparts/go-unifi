@@ -1,9 +1,28 @@
 package unifi
 
 import (
+	"errors"
 	"net/http"
 	"testing"
 )
+
+// The command is acknowledged without the site, so only a read tells.
+func TestPatchSiteReadsTheSiteBack(t *testing.T) {
+	for list, want := range map[string]error{
+		`[{"_id":"s1","name":"default","desc":"New"}]`: nil,
+		`[{"_id":"s1","name":"default","desc":"Old"}]`: ErrOutcomeUnknown,
+		`[]`:   ErrOutcomeUnknown,
+		`null`: ErrOutcomeUnknown,
+	} {
+		srv, _ := recordingServer(t, map[string]string{
+			"/proxy/network/api/self/sites": `{"meta":{"rc":"ok"},"data":` + list + `}`,
+		}, `{"meta":{"rc":"ok"},"data":[]}`)
+		got, err := recordingClient(t, srv).PatchSite(t.Context(), "default", &SitePatch{Description: Set("New")})
+		if !errors.Is(err, want) || (got != nil) != (want == nil) {
+			t.Errorf("site list %s: %+v, %v", list, got, err)
+		}
+	}
+}
 
 func TestPatchSite(t *testing.T) {
 	srv, seen := recordingServer(t, map[string]string{

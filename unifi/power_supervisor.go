@@ -187,6 +187,9 @@ func (c *ApiClient) PatchPowerSupervisor(ctx context.Context, site, id string, p
 // rawPowerSupervisor reads one supervisor exactly as the controller stores
 // it, listing and picking the way GetPowerSupervisor does.
 func (c *ApiClient) rawPowerSupervisor(ctx context.Context, site, id string) (json.RawMessage, error) {
+	if id == "" {
+		return nil, errEmptyID
+	}
 	var respBody []json.RawMessage
 	err := c.do(ctx, http.MethodGet, c.powerSupervisorsPath(site), nil, &respBody)
 	if err != nil {

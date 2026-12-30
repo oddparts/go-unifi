@@ -128,6 +128,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
 - `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
   `matching_target` of `EXTERNAL_SOURCE` on Network 10 and 11, where one such
   policy makes the site's policy list answer 500.
+- An empty site or id is an error. A delete or update without an id used to go to
+  the whole collection.
 - One call waits at most two minutes between its attempts. A `Retry-After` beyond
   that returns the error at once, where the client used to sleep it out.
 - A redirect that would turn a write into a `GET` is an error. The `GET`'s answer

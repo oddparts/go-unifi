@@ -85,6 +85,9 @@ func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id 
 // collection has no per-peer GET, so this lists and picks, as
 // GetWireGuardPeer does through the typed struct.
 func (c *ApiClient) rawWireGuardPeer(ctx context.Context, site, networkID, id string) (json.RawMessage, error) {
+	if id == "" {
+		return nil, errEmptyID
+	}
 	var respBody []json.RawMessage
 	err := c.do(ctx, http.MethodGet, c.wireGuardPeersPath(site, networkID), nil, &respBody)
 	if err != nil {
@@ -104,5 +107,8 @@ func (c *ApiClient) rawWireGuardPeer(ctx context.Context, site, networkID, id st
 }
 
 func (c *ApiClient) DeleteWireGuardPeer(ctx context.Context, site, networkID, id string) error {
+	if id == "" {
+		return errEmptyID
+	}
 	return c.do(ctx, http.MethodPost, c.wireGuardPeersPath(site, networkID)+"/batch_delete", []string{id}, nil)
 }

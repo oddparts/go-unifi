@@ -125,6 +125,9 @@ func bareOne[T any](ctx context.Context, c *ApiClient, method, path string, body
 // rawFindByID reads one v2 object exactly as the controller stores it. The
 // id sits in _id on most collections and in id on a few, so either matches.
 func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.RawMessage, error) {
+	if id == "" {
+		return nil, errEmptyID
+	}
 	var items []json.RawMessage
 	if err := c.do(ctx, http.MethodGet, listPath, nil, &items); err != nil {
 		return nil, err
@@ -147,6 +150,9 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 // reading one of them means listing them all and picking the match. idOf names
 // the field carrying the id, which generics cannot reach on their own.
 func findByID[T any](items []T, id string, idOf func(*T) string) (*T, error) {
+	if id == "" {
+		return nil, errEmptyID
+	}
 	for i := range items {
 		if idOf(&items[i]) == id {
 			return &items[i], nil

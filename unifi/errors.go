@@ -20,6 +20,8 @@ var (
 	ErrOutcomeUnknown = errors.New("the controller may or may not have made this change")
 )
 
+var errEmptyID = errors.New("the site and the id must not be empty")
+
 const codeLoginRequired = "api.err.LoginRequired"
 
 // RateLimitError indicates the controller rejected a request with HTTP 429

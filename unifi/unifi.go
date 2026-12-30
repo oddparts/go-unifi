@@ -460,6 +460,10 @@ func (c *ApiClient) doRequest(
 		return fmt.Errorf("unable to parse URL: %s %s %w", method, relativeURL, err)
 	}
 	target := reqURL.Redacted() // for errors: Do passes a whole URL
+	// path.Join below would turn an object's path into its collection's.
+	if !reqURL.IsAbs() && (strings.HasSuffix(reqURL.Path, "/") || strings.Contains(reqURL.Path, "//")) {
+		return fmt.Errorf("%w: %s %s", errEmptyID, method, target)
+	}
 
 	if len(query) > 0 {
 		queryValues := reqURL.Query()

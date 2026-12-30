@@ -95,7 +95,7 @@ func TestTransportBackoff(t *testing.T) {
 		{"429 seconds", 429, "7", 7 * time.Second, 7 * time.Second},
 		{"429 beyond the cap", 429, "120", 2 * time.Minute, 2 * time.Minute},
 		{"429 zero", 429, "0", 0, 0},
-		{"503 date", 503, time.Now().Add(time.Hour).UTC().Format(http.TimeFormat), 59 * time.Minute, time.Hour},
+		{"503 date", 503, time.Now().Add(time.Minute).UTC().Format(http.TimeFormat), 58 * time.Second, time.Minute},
 		{"503 past date", 503, "Fri, 31 Dec 1999 23:59:59 GMT", 0, 0},
 		{"429 unparseable", 429, "soon", time.Second, time.Second},
 		{"429 negative", 429, "-1", time.Second, time.Second},
@@ -116,6 +116,35 @@ func TestTransportBackoff(t *testing.T) {
 			}
 			if len(*waits) != 1 || (*waits)[0] < tc.min || (*waits)[0] > tc.max {
 				t.Errorf("waits = %v, want one in [%v, %v]", *waits, tc.min, tc.max)
+			}
+		})
+	}
+}
+
+func TestTransportBoundsTheTotalWait(t *testing.T) {
+	for _, tc := range []struct {
+		status     int
+		retryAfter string
+		waits      []time.Duration
+	}{
+		{http.StatusServiceUnavailable, "86400", nil},
+		{http.StatusTooManyRequests, "121", nil},
+		{http.StatusTooManyRequests, "50", []time.Duration{50 * time.Second, 50 * time.Second}},
+	} {
+		t.Run(fmt.Sprint(tc.status, " ", tc.retryAfter), func(t *testing.T) {
+			srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Retry-After", tc.retryAfter)
+				w.WriteHeader(tc.status)
+			})
+			c := apiKeyClient(t, Config{BaseURL: srv.URL})
+			waits := recordWaits(c)
+			err := c.do(context.Background(), http.MethodGet, "api/thing", nil, nil)
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) || apiErr.Status != tc.status {
+				t.Errorf("err = %v", err)
+			}
+			if !slices.Equal(*waits, tc.waits) {
+				t.Errorf("waits = %v, want %v", *waits, tc.waits)
 			}
 		})
 	}

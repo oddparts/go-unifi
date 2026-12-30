@@ -116,6 +116,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
   `*RateLimitError` first if you handle both. `errors.Is` with `ErrNotFound` or
   `ErrLoginRequired` works too. A login that answers 404 matches only `*APIError`,
   with the login's path, so a failed login never looks like a missing object.
+- One call waits at most two minutes between its attempts. A `Retry-After` beyond
+  that returns the error at once, where the client used to sleep it out.
 - A redirect that would turn a write into a `GET` is an error. The `GET`'s answer
   used to count as the write's.
 - An answer that is not JSON is an `*APIError` with the text in `Body`.

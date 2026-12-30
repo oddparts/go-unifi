@@ -19,6 +19,10 @@ import (
 	"time"
 )
 
+// maxRetryWait bounds what one call spends waiting between attempts. The HTTP
+// timeout covers each attempt alone.
+const maxRetryWait = 2 * time.Minute
+
 // retryClient is an http.Client that sends a request again when that is safe.
 type retryClient struct {
 	http             *http.Client
@@ -104,6 +108,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 		l.Printf("[DEBUG] %s %s", req.Method, target)
 	}
 
+	var waited time.Duration
 	for attempt := 0; ; attempt++ {
 		// http.Client adds cookies to the request it is given and consumes its body.
 		try := req.Clone(ctx)
@@ -129,11 +134,12 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 			}
 		}
 
-		if retry && attempt < c.retryMax {
+		wait := c.backoff(attempt, resp)
+		if retry && attempt < c.retryMax && wait <= maxRetryWait-waited {
+			waited += wait
 			if err == nil {
 				drain(resp)
 			}
-			wait := c.backoff(attempt, resp)
 			desc := req.Method + " " + target
 			if resp != nil {
 				desc = fmt.Sprintf("%s (status: %d)", desc, resp.StatusCode)
@@ -216,14 +222,14 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 	return resp.StatusCode >= 500 && resp.StatusCode != http.StatusNotImplemented && !reportsCode(resp), nil
 }
 
-// backoff honours Retry-After on 429 and 503, uncapped, and otherwise doubles
-// from waitMin up to waitMax.
+// backoff honours Retry-After on 429 and 503, and otherwise doubles from waitMin
+// up to waitMax.
 func (c *retryClient) backoff(attempt int, resp *http.Response) time.Duration {
 	if resp != nil && (resp.StatusCode == http.StatusTooManyRequests ||
 		resp.StatusCode == http.StatusServiceUnavailable) {
 		v := resp.Header.Get("Retry-After")
 		if secs, err := strconv.ParseInt(v, 10, 64); err == nil && secs >= 0 {
-			return time.Duration(secs) * time.Second
+			return time.Duration(min(secs, math.MaxInt32)) * time.Second
 		}
 		if at, err := time.Parse(time.RFC1123, v); err == nil {
 			return max(time.Until(at), 0)

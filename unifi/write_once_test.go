@@ -28,6 +28,9 @@ func TestWriteThatMayBeDoneIsNotRepeated(t *testing.T) {
 			return err
 		},
 		"delete without an id": func(c *ApiClient) error { return c.DeleteBGPConfig(ctx, "default") },
+		"cleared fingerprint": func(c *ApiClient) error {
+			return c.OverrideClientFingerprint(ctx, "default", "00:00:5e:00:53:01", 0)
+		},
 	} {
 		for failure, fail := range map[string]func(http.ResponseWriter){
 			"502": answer(http.StatusBadGateway, ""), "503": answer(http.StatusServiceUnavailable, ""),

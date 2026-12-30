@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 
 	"oddparts.dev/go-unifi/unifi/types"
 )
@@ -101,31 +102,18 @@ func (c *ApiClient) OverrideClientFingerprint(
 		"search_query":    "",
 	}
 
-	var reqMethod string
-	if devIdOveride == 0 {
-		reqMethod = "DELETE"
-	} else {
-		reqMethod = "PUT"
-	}
-
 	var respBody struct {
 		Mac           string `json:"mac"`
 		DevIdOverride int64  `json:"dev_id_override"`
 		SearchQuery   string `json:"search_query"`
 	}
 
-	err := c.do(
-		ctx,
-		reqMethod,
-		fmt.Sprintf("v2/api/site/%s/station/%s/fingerprint_override", site, mac),
-		reqBody,
-		&respBody,
-	)
-	if err != nil {
-		return err
+	path := fmt.Sprintf("v2/api/site/%s/station/%s/fingerprint_override", site, mac)
+	if devIdOveride == 0 {
+		// Repeated after an unknown outcome it could delete a newer override.
+		return c.writeFresh(ctx, http.MethodDelete, path, func() (any, error) { return reqBody, nil }, &respBody)
 	}
-
-	return nil
+	return c.do(ctx, http.MethodPut, path, reqBody, &respBody)
 }
 
 // ListClient returns all clients, optionally filtered by query parameters.

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"slices"
 	"strconv"
 
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -55,26 +54,28 @@ func (c *ApiClient) settingDocument(ctx context.Context, site, key string) (*Set
 	); err != nil {
 		return nil, nil, confirmMissing(err, key, func() error {
 			all, err := notNull(c.ListSettings(ctx, site))
-			if err != nil || slices.ContainsFunc(all, func(s settings.RawSetting) bool { return s.GetKey() == key }) {
-				return err
+			if err == nil {
+				_, err = findBy(all, &NotFoundError{Attr: "key", Value: key}, func(s *settings.RawSetting) string { return s.GetKey() })
 			}
-			return &NotFoundError{}
+			return err
 		})
 	}
 
 	if respBody.Data == nil {
 		return nil, nil, fmt.Errorf("%w: the %q setting", errNoList, key)
 	}
-	var setting *Setting
+	unnamed := false
 	for _, d := range respBody.Data {
+		var setting Setting
 		if err := json.Unmarshal(d, &setting); err != nil {
 			return nil, nil, err
 		}
 		if setting.Key == key {
-			return setting, d, nil
+			return &setting, d, nil
 		}
+		unnamed = unnamed || setting.Key == ""
 	}
-	return nil, nil, &NotFoundError{}
+	return nil, nil, notListed(&NotFoundError{Attr: "key", Value: key}, unnamed)
 }
 
 // ListSettings retrieves all settings for a site

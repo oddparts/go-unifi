@@ -72,12 +72,14 @@ func (c *ApiClient) storedPortOverrides(ctx context.Context, site, id string) (j
 	if err != nil {
 		return nil, nil, err
 	}
+	unnamed := false
 	for _, raw := range devices {
 		var device map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &device); err != nil {
 			return nil, nil, fmt.Errorf("unable to read a stored device: %w", err)
 		}
 		if string(device["_id"]) != strconv.Quote(id) {
+			unnamed = unnamed || len(bytes.Trim(device["_id"], `nul"`)) == 0
 			continue
 		}
 		var stored []json.RawMessage
@@ -88,7 +90,7 @@ func (c *ApiClient) storedPortOverrides(ctx context.Context, site, id string) (j
 		}
 		return raw, stored, nil
 	}
-	return nil, nil, &NotFoundError{Type: "Device", Attr: "_id", Value: id}
+	return nil, nil, notListed(&NotFoundError{Type: "Device", Attr: "_id", Value: id}, unnamed)
 }
 
 // sameEntries compares two arrays of overrides as JSON values, ignoring member

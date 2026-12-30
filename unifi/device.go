@@ -208,13 +208,7 @@ func (c *ApiClient) GetDevice(ctx context.Context, site, id string) (*Device, er
 		return nil, err
 	}
 
-	for _, d := range devices {
-		if d.ID == id {
-			return &d, nil
-		}
-	}
-
-	return nil, &NotFoundError{}
+	return findByID(devices, id, func(d *Device) string { return d.ID })
 }
 
 func (c *ApiClient) AdoptDevice(ctx context.Context, site, mac string) error {

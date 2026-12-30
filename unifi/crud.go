@@ -208,7 +208,7 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 		}
 		unnamed = unnamed || ids.UnderscoreID == "" && ids.ID == ""
 	}
-	return nil, notListed(id, unnamed)
+	return nil, notListed(&NotFoundError{Attr: "_id", Value: id}, unnamed)
 }
 
 // findByID picks one v2 object out of a collection.
@@ -220,27 +220,32 @@ func findByID[T any](items []T, id string, idOf func(*T) string) (*T, error) {
 	if id == "" {
 		return nil, errEmptyID
 	}
+	return findBy(items, &NotFoundError{Attr: "_id", Value: id}, idOf)
+}
+
+// findBy picks the item whose key is the Value of missing, the error for none.
+func findBy[T any](items []T, missing *NotFoundError, keyOf func(*T) string) (*T, error) {
 	if items == nil {
 		return nil, errNoList
 	}
 	unnamed := false
 	for i := range items {
-		switch idOf(&items[i]) {
-		case id:
+		switch keyOf(&items[i]) {
+		case missing.Value:
 			return &items[i], nil
 		case "":
 			unnamed = true
 		}
 	}
-	return nil, notListed(id, unnamed)
+	return nil, notListed(missing, unnamed)
 }
 
-// notListed says that no entry has id, unless one without any id could be it.
-func notListed(id string, unnamed bool) error {
+// notListed is missing, unless an entry without the key could be the object.
+func notListed(missing *NotFoundError, unnamed bool) error {
 	if unnamed {
-		return fmt.Errorf("an entry of the list has no id, so %q may be on it", id)
+		return fmt.Errorf("an entry of the list has no %s, so %q may be on it", missing.Attr, missing.Value)
 	}
-	return &NotFoundError{Attr: "_id", Value: id}
+	return missing
 }
 
 // deleteResource deletes one object. The empty object is the request body the

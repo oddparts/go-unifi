@@ -126,13 +126,8 @@ func (c *ApiClient) GetPowerSupervisorByMAC(
 		return nil, err
 	}
 
-	for i := range supervisors {
-		if value(supervisors[i].ClientMAC) == mac {
-			return &supervisors[i], nil
-		}
-	}
-
-	return nil, &NotFoundError{Type: "power_supervisor", Attr: "client_mac", Value: mac}
+	return findBy(supervisors, &NotFoundError{Type: "power_supervisor", Attr: "client_mac", Value: mac},
+		func(v *PowerSupervisor) string { return value(v.ClientMAC) })
 }
 
 func (c *ApiClient) CreatePowerSupervisor(

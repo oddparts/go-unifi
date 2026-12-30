@@ -113,7 +113,38 @@ func TestEntryWithoutAnIDMayBeTheObject(t *testing.T) {
 		"supervisor": func(c *ApiClient) error { _, err := c.GetPowerSupervisor(ctx, "default", "id1"); return err },
 		"peer":       func(c *ApiClient) error { _, err := c.GetWireGuardPeer(ctx, "default", "net1", "id1"); return err },
 	} {
-		for body, missing := range map[string]bool{`[{"_id":"id2"},{"name":"rule"}]`: false, `[{"_id":"id2","id":"id2"}]`: true} {
+		for body, missing := range map[string]bool{`[{"_id":"id2"},{"other":"x"}]`: false, `[{"_id":"id2","id":"id2"}]`: true} {
+			c, _ := answering(t, http.StatusOK, body)
+			if err := read(c); err == nil || errors.Is(err, ErrNotFound) != missing {
+				t.Errorf("%s from %s: err = %v", name, body, err)
+			}
+		}
+	}
+	const mac = "00:00:5e:00:53:01"
+	for name, tc := range map[string]struct {
+		read  func(*ApiClient) error
+		other string
+	}{
+		"device": {func(c *ApiClient) error { _, err := c.GetDevice(ctx, "default", "id1"); return err }, `{"_id":"id2"}`},
+		"ports": {func(c *ApiClient) error {
+			_, err := c.PatchDevicePorts(ctx, "default", "id1", nil, []int64{1})
+			return err
+		}, `{"_id":"id2"}`},
+		"site by name": {func(c *ApiClient) error { _, err := c.GetSiteByName(ctx, "x"); return err }, `{"name":"y"}`},
+		"wlan by name": {func(c *ApiClient) error { _, err := c.GetWLANByName(ctx, "default", "x"); return err }, `{"name":"y"}`},
+		"client":       {func(c *ApiClient) error { _, err := c.GetClientByMAC(ctx, "default", mac); return err }, `{"mac":"00:00:5e:00:53:02"}`},
+		"setting":      {func(c *ApiClient) error { _, _, err := c.settingDocument(ctx, "default", "ntp"); return err }, `{"key":"mgmt"}`},
+	} {
+		for body, missing := range map[string]bool{`{"data":[` + tc.other + `,{"other":"x"}]}`: false, `{"data":[` + tc.other + `]}`: true} {
+			c, _ := answering(t, http.StatusOK, body)
+			if err := tc.read(c); err == nil || errors.Is(err, ErrNotFound) != missing {
+				t.Errorf("%s from %s: err = %v", name, body, err)
+			}
+		}
+	}
+	supervisor := func(c *ApiClient) error { _, err := c.GetPowerSupervisorByMAC(ctx, "default", mac); return err }
+	for name, read := range map[string]func(*ApiClient) error{"supervisor by mac": supervisor} {
+		for body, missing := range map[string]bool{`[{"_id":"id2"}]`: false, `[{"client_mac":"00:00:5e:00:53:02"}]`: true} {
 			c, _ := answering(t, http.StatusOK, body)
 			if err := read(c); err == nil || errors.Is(err, ErrNotFound) != missing {
 				t.Errorf("%s from %s: err = %v", name, body, err)

@@ -23,7 +23,7 @@ func (c *ApiClient) sysinfo(ctx context.Context, site string) (*sysInfo, error) 
 	}
 
 	if len(respBody.Data) != 1 {
-		return nil, &NotFoundError{}
+		return nil, fmt.Errorf("sysinfo answered with %d entries", len(respBody.Data))
 	}
 
 	return &respBody.Data[0], nil

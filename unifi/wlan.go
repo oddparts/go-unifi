@@ -10,15 +10,6 @@ func (c *ApiClient) GetWLANByName(ctx context.Context, site, name string) (*WLAN
 		return nil, err
 	}
 
-	for _, w := range wlans {
-		if value(w.Name) == name {
-			return &w, nil
-		}
-	}
-
-	return nil, &NotFoundError{
-		Type:  "WLAN",
-		Attr:  "Name",
-		Value: name,
-	}
+	return findBy(wlans, &NotFoundError{Type: "WLAN", Attr: "Name", Value: name},
+		func(w *WLAN) string { return value(w.Name) })
 }

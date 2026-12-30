@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"slices"
 
 	"oddparts.dev/go-unifi/unifi/types"
 )
@@ -22,15 +21,8 @@ func (c *ApiClient) GetClientByMAC(ctx context.Context, site, mac string) (*Clie
 	if err != nil {
 		return nil, err
 	}
-	mac = types.NormalizeMAC(mac)
-	if i := slices.IndexFunc(resp, func(d Client) bool {
-		return types.NormalizeMAC(value(d.MAC)) == mac
-	}); i >= 0 {
-		d := resp[i]
-		return &d, nil
-	} else {
-		return nil, &NotFoundError{}
-	}
+	return findBy(resp, &NotFoundError{Type: "Client", Attr: "mac", Value: types.NormalizeMAC(mac)},
+		func(d *Client) string { return types.NormalizeMAC(value(d.MAC)) })
 }
 
 func (c *ApiClient) stamgr(

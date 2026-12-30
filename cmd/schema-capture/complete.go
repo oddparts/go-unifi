@@ -88,6 +88,9 @@ func pinImage(ctx context.Context, client *http.Client, image string) (imageRef,
 	return parseImageRef(name + "@" + digest)
 }
 
+// maxImageConfig bounds what imageLabels reads into memory.
+const maxImageConfig = 4 << 20
+
 func imageLabels(ctx context.Context, client *http.Client, ref imageRef, platform string) (map[string]string, error) {
 	r := &registryClient{http: client, ref: ref}
 	if err := r.authenticate(ctx); err != nil {
@@ -102,7 +105,11 @@ func imageLabels(ctx context.Context, client *http.Client, ref imageRef, platfor
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	file, err := r.blob(ctx, manifest.Config.Digest, dir)
+	if manifest.Config.Size > maxImageConfig {
+		return nil, fmt.Errorf("image config %s is %d bytes, over the %d a config may have",
+			manifest.Config.Digest, manifest.Config.Size, maxImageConfig)
+	}
+	file, err := r.blob(ctx, manifest.Config, dir)
 	if err != nil {
 		return nil, err
 	}

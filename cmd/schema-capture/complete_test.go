@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -20,7 +21,7 @@ func fakeRegistry(t *testing.T, seededPublished bool) (*http.Client, string) {
 	t.Helper()
 	config := `{"config":{"Labels":{"org.opencontainers.image.title":"unifi-os-server",` +
 		`"org.opencontainers.image.version":"6.1.0-2","org.unifi-containers.network-version":"12.0.1-40000-1"}}}`
-	manifest := `{"config":{"digest":"` + sha256Digest([]byte(config)) + `"},"layers":[]}`
+	manifest := fmt.Sprintf(`{"config":{"digest":%q,"size":%d},"layers":[]}`, sha256Digest([]byte(config)), len(config))
 	serve := map[string]string{
 		"/token": `{"token":"t"}`,
 		"/v2/o/unifi-os-server/manifests/12.0.1-uos6.1.0":                   manifest,

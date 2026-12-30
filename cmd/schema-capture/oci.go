@@ -188,9 +188,10 @@ func (r *registryClient) manifest(ctx context.Context, digest string) (manifestD
 }
 
 // blob streams a blob into a new file under dir, hashing as it goes, and
-// removes the file unless it hashes to digest. Nothing unverified reaches the
+// removes the file unless it has the size and digest its manifest gives. Nothing unverified reaches the
 // caller, and so nothing unverified reaches the content store.
-func (r *registryClient) blob(ctx context.Context, digest, dir string) (string, error) {
+func (r *registryClient) blob(ctx context.Context, blob descriptor, dir string) (string, error) {
+	digest := blob.Digest
 	resp, err := r.get(ctx, "blobs", digest, "")
 	if err != nil {
 		return "", err
@@ -202,13 +203,17 @@ func (r *registryClient) blob(ctx context.Context, digest, dir string) (string, 
 	}
 	name := out.Name()
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(out, h), resp.Body)
+	n, err := io.Copy(io.MultiWriter(out, h), io.LimitReader(resp.Body, blob.Size+1))
 	if closeErr := out.Close(); err == nil {
 		err = closeErr
 	}
 	if err != nil {
 		os.Remove(name)
 		return "", fmt.Errorf("download blob %s: %w", digest, err)
+	}
+	if n != blob.Size {
+		os.Remove(name)
+		return "", fmt.Errorf("blob %s is not the %d bytes its manifest gives", digest, blob.Size)
 	}
 	if got := "sha256:" + hex.EncodeToString(h.Sum(nil)); got != digest {
 		os.Remove(name)
@@ -257,7 +262,7 @@ func fetchImageLayer(ctx context.Context, client *http.Client, ref, platform, di
 		default:
 			return "", "", "", fmt.Errorf("layer %s has media type %q, which a capture cannot read", layer.Digest, layer.MediaType)
 		}
-		file, err := r.blob(ctx, layer.Digest, dir)
+		file, err := r.blob(ctx, layer, dir)
 		if err != nil {
 			return "", "", "", err
 		}

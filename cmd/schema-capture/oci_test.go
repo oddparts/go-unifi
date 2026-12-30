@@ -4,8 +4,13 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -48,5 +53,49 @@ func TestLayerHasMember(t *testing.T) {
 	}
 	if has, err := layerHasMember(file, ociLayerGzip, "usr/lib/unifi/lib/missing.jar"); err != nil || has {
 		t.Fatalf("layerHasMember for an absent member = %v, %v; want false", has, err)
+	}
+}
+
+// A registry may answer a config or a layer with more than the manifest gives.
+func TestBlobSizesAreBounded(t *testing.T) {
+	config := []byte(`{"config":{}}`)
+	digest := sha256Digest(config)
+	for name, tc := range map[string]struct {
+		size, served int
+		want         string
+	}{
+		"as described":     {len(config), 1, ""},
+		"too large to own": {maxImageConfig + 1, 1, "over the"},
+		"endless answer":   {len(config), 1 << 20, "is not the"},
+	} {
+		sent := 0
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			manifest := fmt.Sprintf(`{"config":{"digest":%q,"size":%d}}`, digest, tc.size)
+			switch {
+			case r.URL.Path == "/token":
+				io.WriteString(w, `{"token":"t"}`) //nolint:errcheck
+			case strings.Contains(r.URL.Path, "/manifests/"):
+				io.WriteString(w, manifest) //nolint:errcheck
+			default:
+				for range tc.served {
+					n, err := w.Write(config)
+					sent += n
+					if err != nil {
+						return
+					}
+				}
+			}
+		}))
+		client := server.Client()
+		ref := imageRef{registry: strings.TrimPrefix(server.URL, "https://"), repository: "o/i"}
+		ref.digest = sha256Digest(fmt.Appendf(nil, `{"config":{"digest":%q,"size":%d}}`, digest, tc.size))
+		_, err := imageLabels(t.Context(), client, ref, "linux/amd64")
+		server.Close()
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: err = %v, want %q", name, err, tc.want)
+		}
+		if sent == tc.served*len(config) && tc.served > 1 {
+			t.Errorf("%s: read all %d bytes", name, sent)
+		}
 	}
 }

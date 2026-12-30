@@ -100,7 +100,7 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 	if len(reply) > 0 && reply[0] == '[' {
 		var items []json.RawMessage
 		if err := json.Unmarshal(reply, &items); err != nil {
-			return nil, err
+			return nil, afterWrite(err)
 		}
 		reply = nil
 		if len(items) == 1 {
@@ -111,10 +111,11 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 	blank := len(reply) == 0 || string(reply) == "null" || string(reply) == "{}"
 	if blank || (hasWireID(stored) && !hasWireID(reply)) {
 		if reply, err = d.fetch(ctx); err != nil {
-			return nil, err
+			return nil, afterWrite(err)
 		}
 	}
-	return decodeDocument[T](reply)
+	out, err := decodeDocument[T](reply)
+	return out, afterWrite(err)
 }
 
 // writeFresh sends the body build makes from what the controller holds. If the

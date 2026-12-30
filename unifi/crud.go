@@ -137,9 +137,20 @@ func envelopeUpdate[T any](
 		return nil, confirmMissing(err, "", func() error { _, err := reread(); return err })
 	}
 	if len(resp.Data) == 0 {
-		return reread()
+		stored, err := reread()
+		return stored, afterWrite(err)
 	}
-	return onlyElement(resp.Data)
+	written, err := onlyElement(resp.Data)
+	return written, afterWrite(err)
+}
+
+// afterWrite marks a failure to read what a write stored. The write was carried
+// out, so the caller must not take the object to be as before.
+func afterWrite(err error) error {
+	if err == nil || errors.Is(err, ErrNotFound) {
+		return err
+	}
+	return fmt.Errorf("%w, as its result cannot be read: %w", ErrOutcomeUnknown, err)
 }
 
 // bareList reads a v2 collection, whose body is the array itself.

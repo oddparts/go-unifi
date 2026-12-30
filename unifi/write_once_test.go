@@ -3,9 +3,12 @@ package unifi
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 )
@@ -117,5 +120,67 @@ func TestZoneCreateThatIsStoredDespiteItsErrorIsUncertain(t *testing.T) {
 	_, err := c.CreateFirewallZone(context.Background(), "default", &FirewallZone{Name: new("lab")})
 	if !errors.Is(err, ErrOutcomeUnknown) || errors.Is(err, ErrNotFound) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// The controller accepts the write, answers without the object, and then fails
+// the read that looks for it.
+func TestWriteThatCannotBeReadBackIsUncertain(t *testing.T) {
+	ctx := context.Background()
+	const v1 = `{"meta":{"rc":"ok"},"data":[%s]}`
+	for name, tc := range map[string]struct {
+		stored, none string
+		write        func(*ApiClient) error
+	}{
+		"merging patch": {fmt.Sprintf(v1, `{"_id":"id1"}`), fmt.Sprintf(v1, ""), func(c *ApiClient) error {
+			_, err := c.PatchWLAN(ctx, "default", "id1", &WLANPatch{Name: Set("x")})
+			return err
+		}},
+		"replacing patch": {`[{"_id":"id1"}]`, `[]`, func(c *ApiClient) error {
+			_, err := c.PatchACLRule(ctx, "default", "id1", &ACLRulePatch{Name: Set("x")})
+			return err
+		}},
+		"batch": {`[{"_id":"id1"}]`, `[]`, func(c *ApiClient) error {
+			_, err := c.PatchWireGuardPeer(ctx, "default", "net1", "id1", &WireGuardPeerPatch{Name: Set("x")})
+			return err
+		}},
+		"ports": {fmt.Sprintf(v1, `{"_id":"id1"}`), fmt.Sprintf(v1, ""), func(c *ApiClient) error {
+			_, err := c.PatchDevicePorts(ctx, "default", "id1", []DevicePortOverridesPatch{{PortIDX: Set(int64(1)), Name: Set("x")}}, nil)
+			return err
+		}},
+		"radios": {fmt.Sprintf(v1, `{"_id":"id1"}`), fmt.Sprintf(v1, ""), func(c *ApiClient) error {
+			_, err := c.PatchDeviceRadios(ctx, "default", "id1", []DeviceRadioTablePatch{{Name: Set("ra0")}})
+			return err
+		}},
+		"create": {`[]`, `[]`, func(c *ApiClient) error {
+			_, err := c.CreatePowerSupervisor(ctx, "default", &PowerSupervisor{ClientMAC: new("00:00:5e:00:53:01")})
+			return err
+		}},
+	} {
+		for after, missing := range map[string]bool{`{"meta":{"rc":"error","msg":"api.err.Broken"}}`: false, tc.none: true} {
+			written := false
+			c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.Method != http.MethodGet:
+					written = true
+					if strings.Contains(r.URL.Path, "/v2/") {
+						return
+					}
+					_, _ = fmt.Fprintf(w, v1, "")
+				case !written:
+					_, _ = io.WriteString(w, tc.stored)
+				default:
+					if !missing {
+						w.WriteHeader(http.StatusInternalServerError)
+					}
+					_, _ = io.WriteString(w, after)
+				}
+			}).URL})
+			err := tc.write(c)
+			var api *APIError
+			if !written || errors.Is(err, ErrOutcomeUnknown) == missing || errors.Is(err, ErrNotFound) != missing || errors.As(err, &api) == missing {
+				t.Errorf("%s, then %s: err = %v", name, after, err)
+			}
+		}
 	}
 }

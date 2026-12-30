@@ -62,7 +62,8 @@ func (c *ApiClient) PatchDevicePorts(ctx context.Context, site, id string, entri
 	if unchanged != nil {
 		return decodeDocument[Device](unchanged)
 	}
-	return c.GetDevice(ctx, site, id)
+	device, err := c.GetDevice(ctx, site, id)
+	return device, afterWrite(err)
 }
 
 // storedPortOverrides reads one device as stored, and its overrides.

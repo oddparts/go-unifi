@@ -158,6 +158,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
   `*APIError` is still in it. Writes are repeated after a 429, after a connection
   that never opened and after a 401. A console that is starting answers 502 like a
   failing proxy, so a write sent then fails too.
+- A write that succeeded matches `ErrOutcomeUnknown` too when the client has to
+  read the object back and cannot. The cause is still in the error. If the object
+  is gone by then, that is still `*NotFoundError`.
 - `CreateFirewallZone` can match `ErrOutcomeUnknown` after a 404: Network 10
   stores the first zone of a site without the predefined ones all the same.
 - A delete by id is still repeated, since that can only delete the same object.

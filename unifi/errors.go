@@ -16,7 +16,8 @@ var (
 	ErrNotFound      = errors.New("not found")
 	ErrLoginRequired = errors.New("login required")
 	// ErrOutcomeUnknown marks a write that failed in a way that leaves open
-	// whether the controller carried it out. Read the object before repeating it.
+	// whether the controller carried it out, or one it accepted whose result could
+	// not be read. Read the object before repeating it.
 	ErrOutcomeUnknown = errors.New("the controller may or may not have made this change")
 )
 

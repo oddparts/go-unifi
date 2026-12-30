@@ -115,7 +115,11 @@ func (c *ApiClient) PatchSetting(ctx context.Context, site string, patch setting
 		return err
 	}
 	if err := decodeSetting(*stored, out); err != nil {
-		return fmt.Errorf("failed to unmarshal response: %w", err)
+		err = fmt.Errorf("failed to unmarshal response: %w", err)
+		if string(body) != "{}" {
+			err = afterWrite(err)
+		}
+		return err
 	}
 	return nil
 }

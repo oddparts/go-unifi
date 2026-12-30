@@ -49,5 +49,6 @@ func (c *ApiClient) PatchDeviceRadios(ctx context.Context, site, id string, entr
 		map[string]any{"_id": id, radioTableMember: declared}, &respBody); err != nil {
 		return nil, err
 	}
-	return c.GetDevice(ctx, site, id)
+	device, err := c.GetDevice(ctx, site, id)
+	return device, afterWrite(err)
 }

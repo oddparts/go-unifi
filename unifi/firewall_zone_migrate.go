@@ -46,19 +46,23 @@ func (c *ApiClient) MigrateZoneBasedFirewall(ctx context.Context, site string) (
 		return nil, fmt.Errorf("migrate site %s to the zone-based firewall: %w", site, err)
 	}
 
+	readBack := afterWrite
+	if err != nil { // the route is gone, and nothing was written
+		readBack = func(err error) error { return err }
+	}
 	var lastErr error
 	for check := range zoneMigrationChecks {
 		if check > 0 {
 			select {
 			case <-ctx.Done():
-				return nil, ctx.Err()
+				return nil, readBack(ctx.Err())
 			case <-time.After(zoneMigrationCheckInterval):
 			}
 		}
 		zones, err := c.ListFirewallZone(ctx, site)
 		switch {
 		case err != nil:
-			lastErr = fmt.Errorf("list firewall zones on site %s after the migration: %w", site, err)
+			lastErr = readBack(fmt.Errorf("list firewall zones on site %s after the migration: %w", site, err))
 		case len(zones) == 0:
 			lastErr = fmt.Errorf("site %s: %w", site, ErrNoFirewallZones)
 		default:

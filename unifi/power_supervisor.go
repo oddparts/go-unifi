@@ -155,7 +155,8 @@ func (c *ApiClient) CreatePowerSupervisor(
 	// Fall back to listing and matching on the device MAC so callers always get
 	// the server-assigned id back.
 	if respBody.ID == "" {
-		return c.GetPowerSupervisorByMAC(ctx, site, value(d.ClientMAC))
+		stored, err := c.GetPowerSupervisorByMAC(ctx, site, value(d.ClientMAC))
+		return stored, afterWrite(err)
 	}
 
 	return &respBody, nil

@@ -34,13 +34,13 @@
   ],
   "packageRules": [
     {
-      "description": "The Network 10 images are the oldest supported release, whose version moves with schemas/FLOOR_VERSION. Only their digests are refreshed.",
+      "description": "Each controller image is pinned to a captured release: Network 10 to schemas/FLOOR_VERSION, Network 11 to schemas/VERSION, which schema capture moves with the pin. Only their digests are refreshed.",
       "matchPackageNames": [
         "ghcr.io/oddparts/unifi-network",
         "ghcr.io/oddparts/unifi-os-server"
       ],
-      "matchCurrentValue": "/^10\\./",
       "matchUpdateTypes": [
+        "major",
         "minor",
         "patch"
       ],

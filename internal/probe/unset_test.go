@@ -89,6 +89,23 @@ func TestMeasureUnset(t *testing.T) {
 	}
 }
 
+func TestMeasureUnsetFailsWhenTheAnswerIsNotARefusal(t *testing.T) {
+	for _, answer := range []Refusal{
+		{401, "api.err.LoginRequired"}, {403, "api.err.NoPermission"}, {404, ""}, {429, "api.err.RateLimited"}, {500, ""}, {502, ""},
+	} {
+		fail := func(map[string]any, any) (int, string) { return answer.Status, answer.Code }
+		got, err := MeasureUnset("f", nil, false, mergingStore(map[string]any{"f": "b"}, fail))
+		if err == nil {
+			t.Errorf("HTTP %d %s was measured as %+v", answer.Status, answer.Code, got)
+		}
+	}
+	for _, answer := range []Refusal{{400, ""}, {422, ""}, {404, "api.err.OspfDeviceNotFound"}} {
+		if !Refused(answer.Status, answer.Code) {
+			t.Errorf("HTTP %d %s is a refusal", answer.Status, answer.Code)
+		}
+	}
+}
+
 func TestMeasureUnsetRefusesAnUnmeasurableSeed(t *testing.T) {
 	for name, tc := range map[string]struct {
 		seed, def any

@@ -125,7 +125,7 @@ func TestIntegrationOSPFRouterStoredWhenWritten(t *testing.T) {
 			continue
 		}
 		stored, why := write(func(r map[string]any) { r[c.wire] = c.values[0] })
-		got[c.wire] = writeOutcome(stored, c.wire, c.values[0], lastStatus, lastRefusal, why)
+		got[c.wire] = writeOutcome(t, stored, c.wire, c.values[0], lastStatus, lastRefusal, why)
 	}
 
 	baseIface := iface()
@@ -139,7 +139,7 @@ func TestIntegrationOSPFRouterStoredWhenWritten(t *testing.T) {
 			continue
 		}
 		stored, why := write(func(r map[string]any) { r["interfaces"].([]any)[0].(map[string]any)[c.wire] = c.values[0] })
-		got[key] = writeOutcome(firstIface(stored), c.wire, c.values[0], lastStatus, lastRefusal, why)
+		got[key] = writeOutcome(t, firstIface(stored), c.wire, c.values[0], lastStatus, lastRefusal, why)
 	}
 
 	// The keys, each with the authentication type that takes it. A refusal
@@ -150,7 +150,7 @@ func TestIntegrationOSPFRouterStoredWhenWritten(t *testing.T) {
 		i["authentication_type"] = "plain_text"
 		i["plain_text_authentication_key"] = plainKey
 	})
-	got["interfaces[].plain_text_authentication_key"] = secretOutcome(firstIface(stored), "plain_text_authentication_key", plainKey, lastStatus, lastRefusal, why)
+	got["interfaces[].plain_text_authentication_key"] = secretOutcome(t, firstIface(stored), "plain_text_authentication_key", plainKey, lastStatus, lastRefusal, why)
 
 	keys := []any{map[string]any{"id": 1, "key": md5Key}}
 	stored, why = write(func(r map[string]any) {
@@ -162,13 +162,13 @@ func TestIntegrationOSPFRouterStoredWhenWritten(t *testing.T) {
 	if i := firstIface(stored); i != nil {
 		if list := asSlice(i["md5_authentication_keys"]); len(list) > 0 {
 			md5k, _ := list[0].(map[string]any)
-			md5 = secretOutcome(md5k, "key", md5Key, lastStatus, lastRefusal, why)
+			md5 = secretOutcome(t, md5k, "key", md5Key, lastStatus, lastRefusal, why)
 		} else if why == "" {
 			md5 = behavior.OutcomeStripped
 		}
 	}
 	if md5 == "" {
-		md5 = secretOutcome(nil, "key", md5Key, lastStatus, lastRefusal, why)
+		md5 = secretOutcome(t, nil, "key", md5Key, lastStatus, lastRefusal, why)
 	}
 	got["interfaces[].md5_authentication_keys[].key"] = md5
 
@@ -219,13 +219,14 @@ func ospfInterfaceCandidates(t *testing.T, root, running string) []applicability
 // secretOutcome is writeOutcome for a credential: a refusal gives only the
 // key's length, and "stored" means a read returns the key as written, in
 // clear.
-func secretOutcome(stored map[string]any, field string, sent any, status int, refusal any, why string) string {
+func secretOutcome(t *testing.T, stored map[string]any, field string, sent any, status int, refusal any, why string) string {
+	t.Helper()
 	if strings.HasPrefix(why, "rejected ") {
 		code := ""
 		if fields := strings.Fields(verdict(status, refusal)); len(fields) > 2 {
 			code = fields[2]
 		}
-		return behavior.OutcomeRefused(status, code, sent, true)
+		return refusedOutcome(t, status, code, sent, true)
 	}
-	return writeOutcome(stored, field, sent, status, refusal, why)
+	return writeOutcome(t, stored, field, sent, status, refusal, why)
 }

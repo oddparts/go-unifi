@@ -653,6 +653,16 @@ func verdict(status int, body any) string {
 	return fmt.Sprintf("rejected %d", status)
 }
 
+// refusedOutcome is behavior.OutcomeRefused for an answer that refused the
+// write. Any other failure would be published as the controller's rule.
+func refusedOutcome(t *testing.T, status int, code string, sent any, secret bool) string {
+	t.Helper()
+	if !probe.Refused(status, code) {
+		t.Fatalf("a write answered HTTP %d %s, which measures nothing", status, code)
+	}
+	return behavior.OutcomeRefused(status, code, sent, secret)
+}
+
 // checkFacts compares what a probe saw with the answers recorded for this
 // lane. A case missing from the recording fails as UNPINNED.
 func checkFacts(t *testing.T, probe string, running string, got map[string]string, recorded map[string]map[string]string) {

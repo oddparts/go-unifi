@@ -401,7 +401,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 			code := verdict(status, reply)
 			refusedBy[code] = append(refusedBy[code], c.wire)
 			results[c.wire] = behavior.FieldApplicability{Refused: true}
-			outcomes[c.wire] = refusalOutcome(status, reply, values[0], r.sensitive[c.wire])
+			outcomes[c.wire] = refusalOutcome(r.t, status, reply, values[0], r.sensitive[c.wire])
 			continue
 		}
 		if id == "" || stored == nil {
@@ -519,7 +519,7 @@ func (r *applicabilityRun) invalidTry(base func() map[string]any, c applicabilit
 		if marker := prereqErrorMarker(reply); marker != "" {
 			return behavior.OutcomeSkipped("the scaffolding was refused: " + marker), true
 		}
-		return refusalOutcome(status, reply, c.invalid, r.sensitive[c.wire]), true
+		return refusalOutcome(r.t, status, reply, c.invalid, r.sensitive[c.wire]), true
 	}
 	if id == "" || stored == nil {
 		if id != "" && !r.remove(id) {
@@ -538,9 +538,10 @@ func (r *applicabilityRun) invalidTry(base func() map[string]any, c applicabilit
 
 // refusalOutcome spells a refused create for FieldOutcomes, with the
 // controller's code as verdict reads it.
-func refusalOutcome(status int, reply, sent any, secret bool) string {
+func refusalOutcome(t *testing.T, status int, reply, sent any, secret bool) string {
+	t.Helper()
 	code := strings.TrimSpace(strings.TrimPrefix(verdict(status, reply), fmt.Sprintf("rejected %d", status)))
-	return behavior.OutcomeRefused(status, code, sent, secret)
+	return refusedOutcome(t, status, code, sent, secret)
 }
 
 // readOnly writes alt to a stored field and reads it back: true when the

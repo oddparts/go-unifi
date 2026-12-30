@@ -381,7 +381,7 @@ func TestIntegrationV2ClassFieldsStored(t *testing.T) {
 			if why == "" && stored == nil {
 				why = "stored, but the reread has no " + side
 			}
-			outcomes[branch][key] = writeOutcome(stored, c.wire, c.values[0], lastStatus, lastRefusal, why)
+			outcomes[branch][key] = writeOutcome(t, stored, c.wire, c.values[0], lastStatus, lastRefusal, why)
 		}
 
 		for _, f := range v2ClassDroppedFirewallFields {
@@ -429,7 +429,7 @@ func TestIntegrationV2ClassFieldsStored(t *testing.T) {
 			continue
 		}
 		stored, why := createDoc(basePair, func(doc map[string]any) { doc[c.wire] = c.values[0] })
-		topLevel[c.wire] = writeOutcome(stored, c.wire, c.values[0], lastStatus, lastRefusal, why)
+		topLevel[c.wire] = writeOutcome(t, stored, c.wire, c.values[0], lastStatus, lastRefusal, why)
 	}
 
 	if behaviorWriteRequested() {

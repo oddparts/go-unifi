@@ -146,14 +146,15 @@ func v2TopLevelCandidates(t *testing.T, root, running, document string, typ refl
 // that was answered with a refusal is that refusal; one that measured
 // nothing for another reason (why) is unmeasured; otherwise the reread
 // says whether the field was kept.
-func writeOutcome(stored map[string]any, field string, sent any, status int, refusal any, why string) string {
+func writeOutcome(t *testing.T, stored map[string]any, field string, sent any, status int, refusal any, why string) string {
+	t.Helper()
 	switch {
 	case strings.HasPrefix(why, "rejected "):
 		code := ""
 		if fields := strings.Fields(verdict(status, refusal)); len(fields) > 2 {
 			code = fields[2]
 		}
-		return behavior.OutcomeRefused(status, code, sent, false)
+		return refusedOutcome(t, status, code, sent, false)
 	case why != "":
 		return behavior.OutcomeUnmeasured(strings.TrimPrefix(why, "unmeasured: "))
 	case stored == nil:

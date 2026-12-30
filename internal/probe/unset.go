@@ -33,6 +33,18 @@ type Refusal struct {
 
 func (r *Refusal) Error() string { return fmt.Sprintf("refused with HTTP %d %s", r.Status, r.Code) }
 
+// Refused reports an answer that judged the write itself. Login, permission,
+// throttling and server failures say nothing about the value sent.
+func Refused(status int, code string) bool {
+	switch status {
+	case 400, 422:
+		return true
+	case 401, 403, 408, 429:
+		return false
+	}
+	return status/100 == 4 && strings.HasPrefix(code, "api.err.")
+}
+
 // Unavailable reports an attribute the controller will not hold as it is set
 // up, as opposed to a measurement that broke. It refuses such a write with 400.
 func Unavailable(err error) bool {
@@ -95,6 +107,9 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 		return "", err
 	}
 	if status/100 != 2 {
+		if !Refused(status, code) {
+			return "", fmt.Errorf("the write answered HTTP %d %s, which measures nothing", status, code)
+		}
 		return fmt.Sprintf("%s-REJECTED (%d %s)", kind, status, code), nil
 	}
 	after, err := in.Read()

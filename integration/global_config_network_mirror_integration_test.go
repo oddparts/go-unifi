@@ -266,13 +266,13 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 				qualified := side.goType + "." + k
 				// The side holds its original value again. First the value
 				// it read back after the v2 write, a real change.
-				outcome := sideWriteOutcome(side, k, after[name][k], "as "+name+" read it after the v2 write")
+				outcome := sideWriteOutcome(t, side, k, after[name][k], "as "+name+" read it after the v2 write")
 				facts[label+" "+qualified+" write back"] = outcome
 				// Then, once per field, the value it holds, unchanged, in
 				// its own spelling: a setting that refuses even that cannot
 				// write the field at all, whatever its vocabulary.
 				if strings.HasPrefix(side.goType, "Setting") && writeBacks[side.goType][k] == "" {
-					unchanged := sideWriteOutcome(side, k, side.read()[k], "the value "+name+" holds, unchanged")
+					unchanged := sideWriteOutcome(t, side, k, side.read()[k], "the value "+name+" holds, unchanged")
 					facts[qualified+" rewrite unchanged"] = unchanged
 					if writeBacks[side.goType] == nil {
 						writeBacks[side.goType] = map[string]string{}
@@ -318,11 +318,12 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 // where it came from: "refused 400 api.err.Invalid (sent "BLOCK_ALL", as
 // global_network read it after the v2 write)". A consumer can then tell a
 // refusal of the side's own spelling from a refusal of a foreign one.
-func sideWriteOutcome(side mirrorSide, field string, value any, provenance string) string {
+func sideWriteOutcome(t *testing.T, side mirrorSide, field string, value any, provenance string) string {
+	t.Helper()
 	status, body := side.write(field, value)
 	switch {
 	case status/100 != 2:
-		refused := behavior.OutcomeRefused(status, v1ErrCode(body), value, false)
+		refused := refusedOutcome(t, status, v1ErrCode(body), value, false)
 		return strings.TrimSuffix(refused, ")") + ", " + provenance + ")"
 	case !jsonEqual(side.read()[field], value):
 		return fmt.Sprintf("%s (sent %s, %s)", behavior.OutcomeNotAsSent, jsonText(value), provenance)

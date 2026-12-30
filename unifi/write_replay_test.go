@@ -170,3 +170,46 @@ func TestReadModifyWriteStopsOnCancel(t *testing.T) {
 		t.Errorf("err = %v after %d writes", err, len(f.bodies))
 	}
 }
+
+func TestDoFreshBuildsEachBodyAnew(t *testing.T) {
+	put := func(c *ApiClient) error {
+		const path = "api/s/default/rest/thing/id1"
+		return c.DoFresh(context.Background(), http.MethodPut, path, func() (any, error) {
+			var stored map[string]any
+			if err := c.Do(context.Background(), http.MethodGet, path, nil, &stored); err != nil {
+				return nil, err
+			}
+			stored["name"] = "new"
+			return stored, nil
+		}, nil)
+	}
+	t.Run("refused", func(t *testing.T) {
+		var f refusedWrite
+		c := f.start(t, `{"enabled":true}`, `{"enabled":false}`, answer(http.StatusTooManyRequests, ""))
+		if err := put(c); err != nil {
+			t.Fatal(err)
+		}
+		if len(f.bodies) != 2 {
+			t.Fatalf("writes = %q, want two", f.bodies)
+		}
+		wantWrite(t, recordedWrite{Body: []byte(f.bodies[1])}, `{"enabled":false,"name":"new"}`)
+	})
+	t.Run("answer lost", func(t *testing.T) {
+		var f refusedWrite
+		c := f.start(t, `{"enabled":true}`, `{"enabled":false}`, hangUp)
+		if err := put(c); !errors.Is(err, ErrOutcomeUnknown) || len(f.bodies) != 1 {
+			t.Errorf("err = %v after %d writes", err, len(f.bodies))
+		}
+	})
+	t.Run("nothing to write", func(t *testing.T) {
+		var f refusedWrite
+		c := f.start(t, `{}`, `{}`, hangUp)
+		nothing := func() (any, error) { return nil, nil }
+		if err := c.DoFresh(context.Background(), http.MethodPut, "x", nothing, nil); err != nil || len(f.bodies) != 0 {
+			t.Errorf("err = %v after %d writes", err, len(f.bodies))
+		}
+		if err := c.DoFresh(context.Background(), http.MethodPut, "//elsewhere/x", nothing, nil); err == nil {
+			t.Error("a path that names a host was accepted")
+		}
+	})
+}

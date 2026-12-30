@@ -406,13 +406,34 @@ func (c *ApiClient) setServerVersion(ctx context.Context) error {
 // relative to the Network API; with one it starts at the console's root. Escape
 // site and ID segments with url.PathEscape. out gets the whole response body.
 func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) error {
+	target, err := c.resolve(path)
+	if err != nil {
+		return err
+	}
+	return c.do(ctx, method, target, body, out)
+}
+
+// DoFresh is Do for a write whose body replaces something the controller holds.
+// build reads that and returns the body, or nil to write nothing. It runs again
+// before every repeat, and a write with an open outcome is not repeated but
+// fails with ErrOutcomeUnknown.
+func (c *ApiClient) DoFresh(ctx context.Context, method, path string, build func() (any, error), out any) error {
+	target, err := c.resolve(path)
+	if err != nil {
+		return err
+	}
+	return c.writeFresh(ctx, method, target, build, out)
+}
+
+// resolve turns a path given to Do into the whole URL.
+func (c *ApiClient) resolve(path string) (string, error) {
 	ref, err := url.Parse(path)
 	if err != nil {
-		return fmt.Errorf("unable to parse path: %w", err)
+		return "", fmt.Errorf("unable to parse path: %w", err)
 	}
 	// The credentials go with the request, so the path may not pick its host.
 	if ref.Scheme != "" || ref.Host != "" {
-		return fmt.Errorf("path must not name a scheme or host: %q", ref.Redacted())
+		return "", fmt.Errorf("path must not name a scheme or host: %q", ref.Redacted())
 	}
 
 	// Built here because doRequest's path.Join drops escapes and trailing slashes.
@@ -424,11 +445,11 @@ func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) 
 		escaped = "/v1/connector/consoles/" + url.PathEscape(c.cloudConsoleID) + escaped
 	}
 	if ref.Path, err = url.PathUnescape(escaped); err != nil {
-		return fmt.Errorf("unable to parse path: %w", err)
+		return "", fmt.Errorf("unable to parse path: %w", err)
 	}
 	ref.RawPath = escaped
 
-	return c.do(ctx, method, c.baseURL.ResolveReference(ref).String(), body, out)
+	return c.baseURL.ResolveReference(ref).String(), nil
 }
 
 // doRequest sends one request through client in session s. It is separated from

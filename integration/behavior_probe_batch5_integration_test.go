@@ -59,7 +59,8 @@ func TestIntegrationBGPConfigWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		skipUnmeasured(t, "no emulated gateway available for this controller target")
+		livetest.NoDevice(t, "gateway")
+		t.SkipNow()
 	}
 	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
@@ -160,7 +161,8 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		skipUnmeasured(t, "no emulated gateway available for this controller target")
+		livetest.NoDevice(t, "gateway")
+		t.SkipNow()
 	}
 	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
@@ -642,7 +644,7 @@ func TestIntegrationDeviceTagWriteContract(t *testing.T) {
 	// shape of a never-before-seen addition auto-create a tag?
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(devices) != 1 {
-		t.Log("no emulated device available for this controller target; assignment-create probe skipped")
+		livetest.NoDevice(t, "switch to assign")
 		return
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
@@ -707,7 +709,7 @@ func TestIntegrationUnmeasurableResourcesRecheck(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
-		t.Log("no emulated switch available for this controller target; PowerSupervisor recheck skipped")
+		livetest.NoDevice(t, "switch to supervise")
 		return
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)

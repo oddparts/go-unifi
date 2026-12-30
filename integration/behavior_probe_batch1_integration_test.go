@@ -168,8 +168,7 @@ func TestIntegrationAPGroupWriteContract(t *testing.T) {
 	// is asserted rather than left as a documented gap.
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "U7PRO"})
 	if len(devices) != 1 {
-		t.Log("no emulated AP available on this target; for_wlanconf=true stays unmeasured " +
-			"(nothing here contradicts the base-branch contract above)")
+		livetest.NoDevice(t, "access point, so for_wlanconf=true stays unmeasured")
 	} else {
 		adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 

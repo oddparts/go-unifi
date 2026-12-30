@@ -219,7 +219,8 @@ func TestIntegrationSpatialRecordWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		skipUnmeasured(t, "no emulated gateway available for this controller target")
+		livetest.NoDevice(t, "gateway")
+		t.SkipNow()
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 

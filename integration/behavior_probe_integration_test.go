@@ -1184,7 +1184,8 @@ func TestIntegrationDevicePortOverridesDiscard(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
-		skipUnmeasured(t, "no emulated switch available for this controller target")
+		livetest.NoDevice(t, "switch")
+		t.SkipNow()
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 
@@ -1391,7 +1392,8 @@ func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "U7PRO"})
 	if len(emulated) != 1 {
-		skipUnmeasured(t, "no emulated access point available for this controller target")
+		livetest.NoDevice(t, "access point")
+		t.SkipNow()
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)

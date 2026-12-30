@@ -35,7 +35,8 @@ func TestIntegrationDeviceWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		skipUnmeasured(t, "no emulated gateway available for this controller target")
+		livetest.NoDevice(t, "gateway")
+		t.SkipNow()
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
@@ -177,7 +178,8 @@ func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
-		skipUnmeasured(t, "no emulated switch available for this controller target")
+		livetest.NoDevice(t, "switch")
+		t.SkipNow()
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)

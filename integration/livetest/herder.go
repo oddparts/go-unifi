@@ -49,6 +49,17 @@ func herderOptions(c *Controller, devices []DeviceRequest) herder.Options {
 	}
 }
 
+// NoDevice reports that StartDevices gave no device. In a recording run that is
+// fatal, for the last release's answers would stay, except on the UniFi OS
+// simulator, which never has one.
+func NoDevice(t testing.TB, what string) {
+	t.Helper()
+	if os.Getenv("BEHAVIOR_WRITE") == "1" && !harnessIs("uos") {
+		t.Fatalf("not measured: no emulated %s", what)
+	}
+	t.Logf("no emulated %s on this controller", what)
+}
+
 // StartDevices runs a herder child process that starts devices as containers
 // on the controller's own network, and returns the identities it published.
 // It returns nil when the controller has no network to herd on: a

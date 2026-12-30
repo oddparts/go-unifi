@@ -34,7 +34,8 @@ func AdoptGateway(ctx context.Context, t *testing.T, c *Controller, s *Session) 
 
 	devices := StartDevices(ctx, t, c, DeviceRequest{Model: GatewayModel})
 	if devices == nil {
-		t.Skip("no emulated devices available for this controller target")
+		NoDevice(t, "gateway")
+		t.SkipNow()
 	}
 	if len(devices) != 1 {
 		t.Fatalf("herder started %d devices, want 1", len(devices))

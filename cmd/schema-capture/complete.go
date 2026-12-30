@@ -128,9 +128,26 @@ func imageLabels(ctx context.Context, client *http.Client, ref imageRef, platfor
 	return config.Config.Labels, nil
 }
 
-// repinSeeded points the live tests at the locked release's seeded image,
-// leaving a pin that already names it alone.
-func repinSeeded(ctx context.Context, client *http.Client, root string, lock capturelock.Lock) (string, error) {
+// carriesCaptured fails unless the image holds the very build that was captured.
+func carriesCaptured(ctx context.Context, client *http.Client, ref imageRef, platform string, lock capturelock.Lock) error {
+	labels, err := imageLabels(ctx, client, ref, platform)
+	if err != nil {
+		return err
+	}
+	r, err := releaseFromLabels(labels)
+	if err != nil {
+		return err
+	}
+	if r.Build != lock.Controller.Build || r.UOSVersion != lock.Controller.UOSVersion {
+		return fmt.Errorf("%s carries Network %s on UniFi OS %s, but the capture is %s on %s",
+			ref.digest, r.Build, r.UOSVersion, lock.Controller.Build, lock.Controller.UOSVersion)
+	}
+	return nil
+}
+
+// repinSeeded points the live tests at the captured build's seeded image,
+// leaving a pin that already carries it alone.
+func repinSeeded(ctx context.Context, client *http.Client, root, platform string, lock capturelock.Lock) (string, error) {
 	path := filepath.Join(root, filepath.FromSlash(seededImagePath))
 	src, err := os.ReadFile(path)
 	if err != nil {
@@ -145,9 +162,15 @@ func repinSeeded(ctx context.Context, client *http.Client, root string, lock cap
 	repository := name[:strings.LastIndex(name, ":")]
 	want := repository + ":" + seededTag(lock.Controller.NetworkVersion, lock.Controller.UOSVersion)
 	if name == want {
-		return current, nil
+		ref, err := pinImage(ctx, client, current)
+		if err == nil && carriesCaptured(ctx, client, ref, platform, lock) == nil {
+			return current, nil
+		}
 	}
 	ref, err := pinImage(ctx, client, want)
+	if err == nil {
+		err = carriesCaptured(ctx, client, ref, platform, lock)
+	}
 	if err != nil {
 		return "", fmt.Errorf("no seeded image to measure, %s: %w", want, err)
 	}
@@ -236,7 +259,7 @@ func completeCapture(ctx context.Context, client *http.Client, config completeCo
 	if err != nil {
 		return err
 	}
-	seeded, seededErr := repinSeeded(ctx, client, config.Root, lock)
+	seeded, seededErr := repinSeeded(ctx, client, config.Root, config.Platform, lock)
 
 	if err := run(nil, os.Stdout, ".github/scripts/fetch-locked-artifacts.sh", store); err != nil {
 		return fmt.Errorf("fetch the locked artifacts: %w", err)

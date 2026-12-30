@@ -19,18 +19,28 @@ import (
 // when published, and the labels of its config.
 func fakeRegistry(t *testing.T, seededPublished bool) (*http.Client, string) {
 	t.Helper()
-	config := `{"config":{"Labels":{"org.opencontainers.image.title":"unifi-os-server",` +
-		`"org.opencontainers.image.version":"6.1.0-2","org.unifi-containers.network-version":"12.0.1-40000-1"}}}`
-	manifest := fmt.Sprintf(`{"config":{"digest":%q,"size":%d},"layers":[]}`, sha256Digest([]byte(config)), len(config))
-	serve := map[string]string{
-		"/token": `{"token":"t"}`,
-		"/v2/o/unifi-os-server/manifests/12.0.1-uos6.1.0":                   manifest,
-		"/v2/o/unifi-os-server/manifests/" + sha256Digest([]byte(manifest)): manifest,
-		"/v2/o/unifi-os-server/blobs/" + sha256Digest([]byte(config)):       config,
-	}
+	serve := map[string]string{"/token": `{"token":"t"}`}
+	publish(serve, "12.0.1-uos6.1.0", "6.1.0-2", "12.0.1-40000-1")
 	if seededPublished {
-		serve["/v2/o/unifi-os-server/manifests/12.0.1-uos6.1.0-seeded"] = "seeded"
+		publish(serve, "12.0.1-uos6.1.0-seeded", "6.1.0-2", "12.0.1-40000-1")
 	}
+	return registryOf(t, serve)
+}
+
+// publish adds an image with a release's labels, under its tag and digest.
+func publish(serve map[string]string, tag, uos, network string) (digest string) {
+	config := fmt.Sprintf(`{"config":{"Labels":{"org.opencontainers.image.title":"unifi-os-server",`+
+		`"org.opencontainers.image.version":%q,"org.unifi-containers.network-version":%q}},"tag":%q}`, uos, network, tag)
+	manifest := fmt.Sprintf(`{"config":{"digest":%q,"size":%d},"layers":[]}`, sha256Digest([]byte(config)), len(config))
+	digest = sha256Digest([]byte(manifest))
+	serve["/v2/o/unifi-os-server/manifests/"+tag] = manifest
+	serve["/v2/o/unifi-os-server/manifests/"+digest] = manifest
+	serve["/v2/o/unifi-os-server/blobs/"+sha256Digest([]byte(config))] = config
+	return digest
+}
+
+func registryOf(t *testing.T, serve map[string]string) (*http.Client, string) {
+	t.Helper()
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, ok := serve[r.URL.Path]
 		if !ok {
@@ -75,6 +85,9 @@ func fakeRun(t *testing.T, root string, ran *[]string, probes error) commandRunn
 			lock, err := capturelock.LoadFile(path)
 			require.NoError(t, err)
 			lock.Controller.NetworkVersion, lock.Controller.UOSVersion = "12.0.1", "6.1.0-2"
+			lock.Controller.Build = "v12.0.1+atag-12.0.1-40000"
+			lock.Source.SHA256 = strings.Repeat("1", 64)
+			lock.Source.ContentStoreLocator = "sha256/" + lock.Source.SHA256
 			require.NoError(t, capturelock.WriteFile(path, lock))
 		case strings.Contains(line, "integration,probe"):
 			require.Contains(t, env, "BEHAVIOR_WRITE=1")
@@ -114,7 +127,8 @@ func TestCompleteCaptureMakesTheWholeChange(t *testing.T) {
 
 	images, err := os.ReadFile(filepath.Join(root, seededImagePath))
 	require.NoError(t, err)
-	require.Contains(t, string(images), "/o/unifi-os-server:12.0.1-uos6.1.0-seeded@"+sha256Digest([]byte("seeded")))
+	seeded := publish(map[string]string{}, "12.0.1-uos6.1.0-seeded", "6.1.0-2", "12.0.1-40000-1")
+	require.Contains(t, string(images), "/o/unifi-os-server:12.0.1-uos6.1.0-seeded@"+seeded)
 	require.Contains(t, body, "was re-measured")
 }
 
@@ -137,4 +151,44 @@ func TestCompleteCaptureKeepsAPartialMeasurement(t *testing.T) {
 func TestReleaseFromLabelsRefusesAnImageItCannotMeasure(t *testing.T) {
 	_, err := releaseFromLabels(map[string]string{"org.opencontainers.image.title": "unifi-network"})
 	require.ErrorContains(t, err, "only a unifi-os-server image")
+}
+
+// A seeded tag names neither the application build nor the image revision.
+func TestRepinSeededWantsTheCapturedBuild(t *testing.T) {
+	const tag = "12.0.1-uos6.1.0-seeded"
+	lock := capturelock.Lock{Controller: capturelock.Controller{
+		NetworkVersion: "12.0.1", UOSVersion: "6.1.0-2", Build: "v12.0.1+atag-12.0.1-40000",
+	}}
+	for name, tc := range map[string]struct {
+		pinned, published [2]string // UniFi OS version, Network version
+		want              string    // the pin that stays, or the error
+	}{
+		"the same build":    {[2]string{"6.1.0-2", "12.0.1-40000-1"}, [2]string{"6.1.0-3", "12.0.1-40000-1"}, "pinned"},
+		"rebuilt since":     {[2]string{"6.1.0-1", "12.0.1-39000-1"}, [2]string{"6.1.0-2", "12.0.1-40000-1"}, "published"},
+		"old application":   {[2]string{"6.1.0-2", "12.0.1-39000-1"}, [2]string{"6.1.0-2", "12.0.1-39000-1"}, "12.0.1-39000"},
+		"another packaging": {[2]string{"6.1.0-1", "12.0.1-40000-1"}, [2]string{"6.1.0-1", "12.0.1-40000-1"}, "6.1.0-1"},
+	} {
+		serve := map[string]string{"/token": `{"token":"t"}`}
+		pinned := publish(serve, tag, tc.pinned[0], tc.pinned[1])
+		published := publish(serve, tag, tc.published[0], tc.published[1])
+		client, registry := registryOf(t, serve)
+		root := scratchRepo(t, registry)
+		before := `const uosSeededImage = "` + registry + "/o/unifi-os-server:" + tag + "@" + pinned + `"`
+		require.NoError(t, os.WriteFile(filepath.Join(root, seededImagePath), []byte(before), 0o644))
+
+		got, err := repinSeeded(t.Context(), client, root, "linux/amd64", lock)
+		switch tc.want {
+		case "pinned":
+			require.NoError(t, err, name)
+			require.Contains(t, got, pinned, name)
+		case "published":
+			require.NoError(t, err, name)
+			require.Contains(t, got, published, name)
+		default:
+			require.ErrorContains(t, err, tc.want, name)
+			after, readErr := os.ReadFile(filepath.Join(root, seededImagePath))
+			require.NoError(t, readErr)
+			require.Equal(t, before, string(after), name)
+		}
+	}
 }

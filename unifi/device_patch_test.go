@@ -188,3 +188,43 @@ func TestPatchDevice(t *testing.T) {
 	// The id is in the path; like the other v1 patches it is not repeated.
 	wantWrite(t, w, `{"name":"x"}`)
 }
+
+// The controller sends some numbers as text, and a reader sees the same port.
+func TestPatchDevicePortsMatchesAQuotedIndex(t *testing.T) {
+	stored := `{"meta":{"rc":"ok"},"data":[{"_id":"dev1","port_overrides":[{"port_idx":"3","name":"desk"},{"port_idx":4}]}]}`
+	srv, seen := recordingServer(t, map[string]string{statDevice: stored}, `{"meta":{"rc":"ok"},"data":[]}`)
+	c := recordingClient(t, srv)
+	if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", []DevicePortOverridesPatch{{PortIDX: Set(int64(3)), PoeMode: Set("off")}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", nil, []int64{3}); err != nil {
+		t.Fatal(err)
+	}
+	if len(*seen) != 2 {
+		t.Fatalf("writes = %d, want 2", len(*seen))
+	}
+	wantWrite(t, (*seen)[0], `{"_id":"dev1","port_overrides":[{"port_idx":3,"name":"desk","poe_mode":"off"},{"port_idx":4}]}`)
+	wantWrite(t, (*seen)[1], `{"_id":"dev1","port_overrides":[{"port_idx":4}]}`)
+}
+
+func TestPatchDevicePortsRefusesAPortHeldOrNamedTwice(t *testing.T) {
+	stored := `{"meta":{"rc":"ok"},"data":[{"_id":"dev1","port_overrides":[{"port_idx":1},{"port_idx":3,"name":"a"},{"port_idx":"3","name":"b"}]}]}`
+	srv, seen := recordingServer(t, map[string]string{statDevice: stored}, `{"meta":{"rc":"ok"},"data":[]}`)
+	c := recordingClient(t, srv)
+	port := func(idx int64) DevicePortOverridesPatch {
+		return DevicePortOverridesPatch{PortIDX: Set(idx), Name: Set("x")}
+	}
+	for name, entries := range map[string][]DevicePortOverridesPatch{"stored": {port(3)}, "declared": {port(1), port(1)}} {
+		if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", entries, nil); err == nil || !strings.Contains(err.Error(), "twice") {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	if len(*seen) != 0 {
+		t.Fatalf("writes = %d, want none", len(*seen))
+	}
+	// Removing the port is the way out.
+	if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", nil, []int64{3}); err != nil || len(*seen) != 1 {
+		t.Fatalf("remove: err = %v after %d writes", err, len(*seen))
+	}
+	wantWrite(t, (*seen)[0], `{"_id":"dev1","port_overrides":[{"port_idx":1}]}`)
+}

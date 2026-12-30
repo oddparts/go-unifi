@@ -25,10 +25,6 @@ func (c *ApiClient) PatchDevicePorts(ctx context.Context, site, id string, entri
 	for i := range entries {
 		declared[i] = entries[i]
 	}
-	removed := make([]string, len(remove))
-	for i, port := range remove {
-		removed[i] = strconv.FormatInt(port, 10)
-	}
 
 	var respBody struct {
 		Meta meta              `json:"meta"`
@@ -52,7 +48,7 @@ func (c *ApiClient) PatchDevicePorts(ctx context.Context, site, id string, entri
 				return nil, fmt.Errorf("unable to read the stored port overrides: %w", err)
 			}
 		}
-		merged, err := overlayKeyed(stored, portOverridesKey, declared, removed)
+		merged, err := overlayKeyed(stored, portOverridesKey, declared, remove)
 		if err != nil {
 			return nil, err
 		}

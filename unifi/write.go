@@ -127,23 +127,26 @@ func hasWireID(raw json.RawMessage) bool {
 	return json.Unmarshal(raw, &ids) == nil && (ids.UnderscoreID != "" || ids.ID != "")
 }
 
-// overlayKeyed merges each entry into the stored one with the same key member,
-// appending it when there is none. remove holds keys as JSON text.
-func overlayKeyed(stored []json.RawMessage, key string, entries []any, remove []string) ([]json.RawMessage, error) {
-	keyOf := func(raw json.RawMessage) (string, error) {
+// overlayKeyed merges each entry into the stored one with the same number in its
+// key member, appending it when there is none, and drops those in remove.
+func overlayKeyed(stored []json.RawMessage, key string, entries []any, remove []int64) ([]json.RawMessage, error) {
+	keyOf := func(raw json.RawMessage) (int64, error) {
 		var entry map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &entry); err != nil {
-			return "", fmt.Errorf("unable to read an entry: %w", err)
+			return 0, fmt.Errorf("unable to read an entry: %w", err)
 		}
-		v, ok := entry[key]
-		if !ok || string(v) == "null" || types.IsDelete(v) {
-			return "", fmt.Errorf("an entry carries no %q to address it by", key)
+		var n types.Number // the controller may send it as text
+		_ = json.Unmarshal(entry[key], &n)
+		k, err := n.Int64()
+		if err != nil {
+			return 0, fmt.Errorf("an entry carries no %q to address it by", key)
 		}
-		return string(v), nil
+		return k, nil
 	}
 
 	out := make([]json.RawMessage, 0, len(stored)+len(entries))
-	at := map[string]int{}
+	at := map[int64]int{}
+	twice := map[int64]bool{}
 	for _, raw := range stored {
 		k, err := keyOf(raw)
 		if err != nil {
@@ -152,11 +155,11 @@ func overlayKeyed(stored []json.RawMessage, key string, entries []any, remove []
 		if slices.Contains(remove, k) {
 			continue
 		}
-		if _, seen := at[k]; !seen {
-			at[k] = len(out)
-		}
+		_, twice[k] = at[k]
+		at[k] = len(out)
 		out = append(out, raw)
 	}
+	declared := map[int64]bool{}
 	for _, e := range entries {
 		patch, err := encodePatch(e)
 		if err != nil {
@@ -167,7 +170,14 @@ func overlayKeyed(stored []json.RawMessage, key string, entries []any, remove []
 			return nil, fmt.Errorf("declared entry: %w", err)
 		}
 		if slices.Contains(remove, k) {
-			return nil, fmt.Errorf("entry %s=%s is both patched and removed", key, k)
+			return nil, fmt.Errorf("entry %s=%d is both patched and removed", key, k)
+		}
+		if declared[k] {
+			return nil, fmt.Errorf("entry %s=%d is declared twice", key, k)
+		}
+		declared[k] = true
+		if twice[k] {
+			return nil, fmt.Errorf("entry %s=%d is stored twice; remove it first", key, k)
 		}
 		i, found := at[k]
 		if !found {
@@ -176,7 +186,7 @@ func overlayKeyed(stored []json.RawMessage, key string, entries []any, remove []
 			out = append(out, json.RawMessage(`{}`))
 		}
 		if out[i], err = overlayPatch(out[i], patch); err != nil {
-			return nil, fmt.Errorf("entry %s=%s: %w", key, k, err)
+			return nil, fmt.Errorf("entry %s=%d: %w", key, k, err)
 		}
 	}
 	return out, nil

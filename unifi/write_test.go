@@ -253,7 +253,7 @@ func TestOverlayKeyed(t *testing.T) {
 			Nested: SetSlice([]testInnerPatch{{ZoneID: Set("z"), Port: Delete[string]()}}),
 		},
 		testPortPatch{PortIDX: Set(int64(4)), Name: Set("new"), PoeMode: Delete[string]()},
-	}, []string{"3", "9"})
+	}, []int64{3, 9})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestOverlayKeyed(t *testing.T) {
 		"and removed": testPortPatch{PortIDX: Set(int64(3))},
 		"element":     map[string]any{"port_idx": 1, "nested": []any{Delete[string]()}},
 	} {
-		if _, err := overlayKeyed(stored, "port_idx", []any{entry}, []string{"3"}); err == nil {
+		if _, err := overlayKeyed(stored, "port_idx", []any{entry}, []int64{3}); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}

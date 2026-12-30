@@ -127,6 +127,9 @@ func newHTTPClient(cfg *Config) (*http.Client, error) {
 	if !ok {
 		return nil, fmt.Errorf("CABundle and AllowInsecure need an *http.Transport, and HTTPClient has a %T", client.Transport)
 	}
+	if len(cfg.CABundle) > 0 && transport.TLSClientConfig != nil && transport.TLSClientConfig.InsecureSkipVerify {
+		return nil, errors.New("CABundle has no effect with InsecureSkipVerify set on HTTPClient's transport")
+	}
 	transport = transport.Clone()
 	if transport.TLSClientConfig == nil {
 		transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}

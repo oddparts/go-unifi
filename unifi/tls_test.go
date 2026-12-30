@@ -121,3 +121,12 @@ func TestTLSOptionsKeepTransportSettings(t *testing.T) {
 		})
 	}
 }
+
+func TestCABundleRefusesATransportThatSkipsVerification(t *testing.T) {
+	own := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // the setting under test
+	srv, _ := tlsController(t)
+	_, err := New(context.Background(), &Config{BaseURL: srv.URL, APIKey: "k", HTTPClient: own, CABundle: unrelatedCA(t)})
+	if err == nil || !strings.Contains(err.Error(), "InsecureSkipVerify") {
+		t.Errorf("err = %v", err)
+	}
+}

@@ -91,12 +91,11 @@ func TestCustomHTTPClient(t *testing.T) {
 }
 
 func TestCloudConnectorReportsARefusedKey(t *testing.T) {
-	refuse := roundTripper(func(r *http.Request) (*http.Response, error) {
+	// A RoundTripper need not set Response.Request, and this one does not.
+	refuse := roundTripper(func(*http.Request) (*http.Response, error) {
 		w := httptest.NewRecorder()
 		w.WriteHeader(http.StatusUnauthorized)
-		resp := w.Result()
-		resp.Request = r
-		return resp, nil
+		return w.Result(), nil
 	})
 	_, err := New(context.Background(), &Config{
 		CloudConnector: true, APIKey: "test-key", HTTPClient: &http.Client{Transport: refuse},

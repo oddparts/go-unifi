@@ -116,6 +116,9 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 		}
 
 		resp, err := client.Do(try)
+		if resp != nil && resp.Request == nil { // a custom RoundTripper need not set it
+			resp.Request = try
+		}
 		retry, ctxErr := shouldRetry(ctx, req.Method, resp, err)
 		if err != nil {
 			switch l := c.logger.(type) {

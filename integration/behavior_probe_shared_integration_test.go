@@ -37,6 +37,7 @@ func requiredFieldSweep(t *testing.T, fields []string, attempt func(field string
 	var required []string
 	for _, field := range fields {
 		status, body := attempt(field)
+		mustJudge(t, field, status, body)
 		if status/100 == 2 {
 			t.Logf("create without %-28s accepted (HTTP %d) -- not required", field, status)
 			continue
@@ -205,7 +206,8 @@ func measureSimpleV1Contract(
 		default:
 			updateVerb, updatePath = "PUT", "api/s/{site}/rest/"+spec.collection+"/{id}"
 		}
-		s.PutJSON(ctx, path+"/"+id, clone(writeBase)) //nolint:errcheck // restore
+		_, restored, _ := s.PutJSON(ctx, path+"/"+id, clone(writeBase))
+		mustRestore(t, spec.rename, restored)
 	} else {
 		after, putStatus, err := s.PutJSON(ctx, path+"/"+id, clone(writeBase))
 		if putStatus/100 == 2 {

@@ -458,6 +458,7 @@ func measureContentFilteringContract(ctx context.Context, t *testing.T, s *livet
 		}
 		t.Logf("content-filtering create without %-12s rejected (HTTP %d, %s) -- required on create",
 			field, status, v2Rejection(stored))
+		mustJudge(t, field, status, stored)
 		required = append(required, field)
 	}
 
@@ -615,6 +616,7 @@ func measureNatContract(ctx context.Context, t *testing.T, s *livetest.Session, 
 			continue
 		}
 		t.Logf("NAT create without %-18s rejected (HTTP %d) -- required on create", field, status)
+		mustJudge(t, field, status, nil)
 		required = append(required, field)
 	}
 	sort.Strings(required)
@@ -673,6 +675,7 @@ func measureFirewallPolicyContract(ctx context.Context, t *testing.T, s *livetes
 		}
 		t.Logf("policy create without %s.zone_id rejected (HTTP %d, %s) -- required on create",
 			side, status, v2ErrCode(m))
+		mustJudge(t, side+".zone_id", status, m)
 		required = append(required, side+".zone_id")
 	}
 
@@ -870,6 +873,7 @@ func TestIntegrationHotspotPackageWriteContract(t *testing.T) {
 		}
 		t.Logf("hotspot package create without %-32s rejected (HTTP %d, %s) -- required on create",
 			field, status, v1ErrCode(body))
+		mustJudge(t, field, status, body)
 		required = append(required, field)
 	}
 	sort.Strings(required)
@@ -1080,6 +1084,7 @@ func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
 			continue
 		}
 		t.Logf("OSPF create without %-32s rejected (HTTP %d): %v -- required on create", field, status, body)
+		mustJudge(t, field, status, body)
 		required = append(required, field)
 	}
 
@@ -1110,6 +1115,7 @@ func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
 	} else {
 		t.Logf("OSPF create with empty areas[].network_ids rejected (HTTP %d, %s) -- one entry is "+
 			"the measured minimum", status, v2ErrCode(body))
+		mustJudge(t, "areas[].network_ids", status, body)
 		minItems = map[string]int{"areas[].network_ids": 1}
 	}
 
@@ -1123,6 +1129,7 @@ func TestIntegrationOSPFRouterWriteContract(t *testing.T) {
 	} else {
 		t.Logf("OSPF create with absent areas[].network_ids rejected (HTTP %d, %s) -- required on "+
 			"create", status, v2ErrCode(body))
+		mustJudge(t, "areas[].network_ids", status, body)
 		required = append(required, "areas[].network_ids")
 	}
 	sort.Strings(required)
@@ -1861,6 +1868,7 @@ func TestIntegrationFirewallGroupWriteContract(t *testing.T) {
 		}
 		t.Logf("firewall group create without %-14s rejected (HTTP %d, %s) -- required on create",
 			field, status, v1ErrCode(body))
+		mustJudge(t, field, status, body)
 		required = append(required, field)
 	}
 	sort.Strings(required)
@@ -2881,6 +2889,7 @@ func portForwardRequiredOnCreate(
 		}
 		t.Logf("port forward create without %-24s rejected (HTTP %d, %s) -- required on create",
 			field, status, v1ErrCode(body))
+		mustJudge(t, field, status, body)
 		required = append(required, field)
 	}
 	sort.Strings(required)
@@ -3383,6 +3392,7 @@ func dnsRecordRequiredOnCreate(
 			}
 			t.Logf("%-3s create without %-12s rejected (HTTP %d, %s) -- required on create",
 				branch.recordType, field, status, v2Rejection(body))
+			mustJudge(t, field, status, body)
 			required = append(required, field)
 			// A 500 is a crash, not a considered rejection, and a crash can
 			// still have written. Nothing else here would notice.
@@ -3879,6 +3889,7 @@ func v1UpdateContract(ctx context.Context, t *testing.T, s *livetest.Session, pa
 		}
 		t.Logf("update without %-32s rejected (HTTP %d, %s) -- required on update",
 			wire, putStatus, v1ErrCode(after))
+		mustJudge(t, wire, putStatus, after)
 		required = append(required, wire)
 	}
 	sort.Strings(required)

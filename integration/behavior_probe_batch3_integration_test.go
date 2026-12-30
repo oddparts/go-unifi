@@ -162,6 +162,7 @@ func TestIntegrationRADIUSProfileWriteContract(t *testing.T) {
 			}
 			t.Logf("%s create with an item missing %-10s rejected (HTTP %d, %s) -- required on create",
 				server, field, status, v1ErrCode(body))
+			mustJudge(t, key, status, body)
 			if field != "port" {
 				nestedRequired = append(nestedRequired, key)
 				nestedEmpty[key] = behavior.EmptySemantics{Empty: "EMPTY-REJECTED", Omit: "OMIT-REJECTED"}
@@ -329,6 +330,7 @@ func TestIntegrationSpatialRecordWriteContract(t *testing.T) {
 			continue
 		}
 		t.Logf("a device item missing %-10s rejected (HTTP %d, %s) -- required on create", field, status, v1ErrCode(body))
+		mustJudge(t, "devices."+field, status, body)
 		nestedRequired = append(nestedRequired, "devices."+field)
 	}
 	for _, axis := range []string{"x", "y", "z"} {
@@ -343,6 +345,7 @@ func TestIntegrationSpatialRecordWriteContract(t *testing.T) {
 			continue
 		}
 		t.Logf("a position missing %-3s rejected (HTTP %d, %s) -- required on create", axis, status, v1ErrCode(body))
+		mustJudge(t, "devices.position."+axis, status, body)
 		nestedRequired = append(nestedRequired, "devices.position."+axis)
 	}
 
@@ -846,6 +849,7 @@ func TestIntegrationRoutingWriteContract(t *testing.T) {
 			} else {
 				t.Logf("%s without %-24s rejected (HTTP %d, %s) -- required on this branch",
 					branch.routeType, branch.extra, status, v1ErrCode(body))
+				mustJudge(t, branch.extra, status, body)
 				extra = []string{branch.extra}
 			}
 		} else {

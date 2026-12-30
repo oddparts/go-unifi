@@ -232,3 +232,26 @@ func TestUnavailableIsNotAFailedProbe(t *testing.T) {
 		}
 	}
 }
+
+func TestJudgedWantsAnAnswerAboutTheWrite(t *testing.T) {
+	for _, tc := range []struct {
+		field  string
+		status int
+		code   string
+		judged bool
+	}{
+		{"name", 200, "", true},
+		{"name", 400, "api.err.InvalidValue", true},
+		{"name", 404, "api.err.Missing", true},
+		{"name", 404, "", false},
+		{"name", 401, "api.err.NoSiteContext", false},
+		{"name", 502, "", false},
+		{"enabled", 500, "", false},
+		{"record_type", 500, "", true},
+		{"record_type", 502, "", false},
+	} {
+		if err := Judged(tc.field, tc.status, tc.code); (err == nil) != tc.judged {
+			t.Errorf("%s, HTTP %d %s: err = %v", tc.field, tc.status, tc.code, err)
+		}
+	}
+}

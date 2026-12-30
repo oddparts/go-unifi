@@ -45,6 +45,20 @@ func Refused(status int, code string) bool {
 	return status/100 == 4 && strings.HasPrefix(code, "api.err.")
 }
 
+// crashesWithout are the fields whose absence was measured to crash the create,
+// which then answers HTTP 500 and stores nothing: the name of a v1 object on 11,
+// Nat's three, the DNS record's and the route's.
+var crashesWithout = []string{"name", "protocol", "source_filter", "destination_filter", "record_type", "static-route_type"}
+
+// Judged fails unless the answer to a write without field, or with it empty, was
+// about the write. Any other would be recorded as the controller's rule.
+func Judged(field string, status int, code string) error {
+	if status/100 == 2 || Refused(status, code) || status == 500 && slices.Contains(crashesWithout, field) {
+		return nil
+	}
+	return fmt.Errorf("the write for %s answered HTTP %d %s, which measures nothing", field, status, code)
+}
+
 // Unavailable reports an attribute the controller will not hold as it is set
 // up, as opposed to a measurement that broke. It refuses such a write with 400.
 func Unavailable(err error) bool {

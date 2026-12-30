@@ -500,6 +500,7 @@ func storedEmptySemantics(
 	}
 
 	classify := func(prefix string, status int) string {
+		mustJudge(t, field, status, nil)
 		if status/100 != 2 {
 			return prefix + "-REJECTED"
 		}
@@ -523,12 +524,12 @@ func storedEmptySemantics(
 	doc := clone(seed)
 	doc[field] = blank
 	empty := classify("EMPTY", put(doc))
-	put(clone(seed)) // reset
+	mustRestore(t, field, put(clone(seed)))
 
 	doc = clone(seed)
 	delete(doc, field)
 	omit := classify("OMIT", put(doc))
-	put(clone(seed)) // reset
+	mustRestore(t, field, put(clone(seed)))
 
 	return behavior.EmptySemantics{Empty: empty, Omit: omit}
 }
@@ -563,6 +564,7 @@ func neverHeldEmptySemantics(
 	}
 
 	classify := func(prefix string, status int) string {
+		mustJudge(t, field, status, nil)
 		if status/100 != 2 {
 			return prefix + "-REJECTED"
 		}
@@ -575,12 +577,12 @@ func neverHeldEmptySemantics(
 	doc := clone(stored)
 	doc[field] = ""
 	empty := classify("EMPTY", put(doc))
-	put(clone(stored)) // reset
+	mustRestore(t, field, put(clone(stored)))
 
 	doc = clone(stored)
 	delete(doc, field)
 	omit := classify("OMIT", put(doc))
-	put(clone(stored)) // reset
+	mustRestore(t, field, put(clone(stored)))
 
 	return behavior.EmptySemantics{Empty: empty, Omit: omit}
 }
@@ -651,6 +653,24 @@ func verdict(status int, body any) string {
 		return fmt.Sprintf("rejected %d %s", status, code)
 	}
 	return fmt.Sprintf("rejected %d", status)
+}
+
+// mustJudge stops the probe unless the answer to a write without field, or with
+// it empty, was about that write.
+func mustJudge(t *testing.T, field string, status int, body any) {
+	t.Helper()
+	code := strings.TrimPrefix(verdict(status, body), fmt.Sprintf("rejected %d ", status))
+	if err := probe.Judged(field, status, code); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// mustRestore puts the seed back; the next measurement starts from it.
+func mustRestore(t *testing.T, field string, status int) {
+	t.Helper()
+	if status/100 != 2 {
+		t.Fatalf("the document could not be restored after the probe of %s: HTTP %d", field, status)
+	}
 }
 
 // refusedOutcome is behavior.OutcomeRefused for an answer that refused the

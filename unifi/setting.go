@@ -99,6 +99,9 @@ func (c *ApiClient) PatchSetting(ctx context.Context, site string, patch setting
 	if key != patch.SettingKey() {
 		return fmt.Errorf("a %q patch cannot be read into %T, the %q section", patch.SettingKey(), out, key)
 	}
+	if reflect.ValueOf(out).IsNil() {
+		return fmt.Errorf("the %q section cannot be read into a nil %T", key, out)
+	}
 	body, err := encodePatch(patch)
 	if err != nil {
 		return err

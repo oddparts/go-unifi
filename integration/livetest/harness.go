@@ -5,14 +5,18 @@ package livetest
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	tcexec "github.com/testcontainers/testcontainers-go/exec"
+	"oddparts.dev/go-unifi/internal/capturelock"
+	"oddparts.dev/go-unifi/internal/fields"
 	"oddparts.dev/unifi-containers/testkit"
 	"oddparts.dev/unifi-emu/herder"
 )
@@ -81,8 +85,27 @@ func withoutDevices(c *Controller) { c.Network, c.InformURL = "", "" }
 func StartUOSSeeded(ctx context.Context, t testing.TB) *Controller {
 	t.Helper()
 	c := testkit.Start(t, seededOptions())
+	if err := mayRecord(fields.ModuleRoot(), c.Labels); err != nil {
+		t.Fatal(err)
+	}
 	logCoreStartup(c, t.Logf)
 	return c
+}
+
+// mayRecord refuses a recording run on an image of any build but the captured
+// one: the running controller reports only its version, which rebuilds share.
+func mayRecord(root string, labels map[string]string) error {
+	if os.Getenv("BEHAVIOR_WRITE") != "1" {
+		return nil
+	}
+	lock, err := capturelock.LoadFile(filepath.Join(root, "schemas", "capture.lock.json"))
+	if err != nil {
+		return err
+	}
+	if err := lock.CarriedBy(labels); err != nil {
+		return fmt.Errorf("not recording: %w", err)
+	}
+	return nil
 }
 
 // StartForHarness boots what UNIFI_TEST_HARNESS names: "uos", "uos-seeded"

@@ -160,11 +160,6 @@ func TestCompleteCaptureKeepsAPartialMeasurement(t *testing.T) {
 	require.Equal(t, behavior.RecordingRuns, unmeasured(t, root))
 }
 
-func TestReleaseFromLabelsRefusesAnImageItCannotMeasure(t *testing.T) {
-	_, err := releaseFromLabels(map[string]string{"org.opencontainers.image.title": "unifi-network"})
-	require.ErrorContains(t, err, "only a unifi-os-server image")
-}
-
 // A seeded tag names neither the application build nor the image revision.
 func TestRepinSeededWantsTheCapturedBuild(t *testing.T) {
 	const tag = "12.0.1-uos6.1.0-seeded"

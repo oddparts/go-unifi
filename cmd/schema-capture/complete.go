@@ -38,27 +38,6 @@ type completeConfig struct {
 // process's, writing its output to out.
 type commandRunner func(env []string, out io.Writer, argv ...string) error
 
-// release is what a controller image's labels say it carries.
-type release struct{ Product, Build, NetworkVersion, UOSVersion string }
-
-func releaseFromLabels(labels map[string]string) (release, error) {
-	r := release{
-		Product:    labels["org.opencontainers.image.title"],
-		UOSVersion: labels["org.opencontainers.image.version"],
-	}
-	if r.Product != "unifi-os-server" {
-		return release{}, fmt.Errorf("image is %q; only a unifi-os-server image can be measured", r.Product)
-	}
-	// 11.1.61-38169-1: version, application build, package revision.
-	parts := strings.Split(labels["org.unifi-containers.network-version"], "-")
-	if len(parts) < 2 || r.UOSVersion == "" {
-		return release{}, fmt.Errorf("image labels name no Network build and UniFi OS version: %v", labels)
-	}
-	r.NetworkVersion = parts[0]
-	r.Build = fmt.Sprintf("v%s+atag-%s-%s", parts[0], parts[0], parts[1])
-	return r, nil
-}
-
 // seededTag names the image of a release that runs with an owner seeded.
 func seededTag(networkVersion, uosVersion string) string {
 	base, _, _ := strings.Cut(uosVersion, "-")
@@ -136,13 +115,8 @@ func carriesCaptured(ctx context.Context, client *http.Client, ref imageRef, pla
 	if err != nil {
 		return err
 	}
-	r, err := releaseFromLabels(labels)
-	if err != nil {
-		return err
-	}
-	if r.Build != lock.Controller.Build || r.UOSVersion != lock.Controller.UOSVersion {
-		return fmt.Errorf("%s carries Network %s on UniFi OS %s, but the capture is %s on %s",
-			ref.digest, r.Build, r.UOSVersion, lock.Controller.Build, lock.Controller.UOSVersion)
+	if err := lock.CarriedBy(labels); err != nil {
+		return fmt.Errorf("%s: %w", ref.digest, err)
 	}
 	return nil
 }
@@ -278,7 +252,7 @@ func completeCapture(ctx context.Context, client *http.Client, config completeCo
 		if err != nil {
 			return err
 		}
-		r, err := releaseFromLabels(labels)
+		r, err := capturelock.ControllerFromLabels(labels)
 		if err != nil {
 			return err
 		}

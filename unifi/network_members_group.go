@@ -12,25 +12,11 @@ import (
 // for the per-id operations, which the generated client cannot express.
 
 func (c *ApiClient) ListNetworkMembersGroups(ctx context.Context, site string) ([]NetworkMembersGroup, error) {
-	var respBody []NetworkMembersGroup
-
-	err := c.do(ctx, "GET", fmt.Sprintf("v2/api/site/%s/network-members-groups", site), nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody, nil
+	return bareList[NetworkMembersGroup](ctx, c, fmt.Sprintf("v2/api/site/%s/network-members-groups", site))
 }
 
 func (c *ApiClient) GetNetworkMembersGroup(ctx context.Context, site string, id string) (*NetworkMembersGroup, error) {
-	var respBody NetworkMembersGroup
-
-	err := c.do(ctx, "GET", fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return &respBody, nil
+	return bareOne[NetworkMembersGroup](ctx, c, http.MethodGet, fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil)
 }
 
 func (c *ApiClient) CreateNetworkMembersGroup(ctx context.Context, site string, d *NetworkMembersGroup) (*NetworkMembersGroup, error) {

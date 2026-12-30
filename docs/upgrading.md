@@ -120,6 +120,13 @@ facts imports `oddparts.dev/go-unifi/meta`.
   `*RateLimitError` first if you handle both. `errors.Is` with `ErrNotFound` or
   `ErrLoginRequired` works too. A login that answers 404 matches only `*APIError`,
   with the login's path, so a failed login never looks like a missing object.
+- `*NotFoundError` means the controller answered for that object, or that a list
+  was read and lacks it. A 404 for the list itself or after a redirect, as from
+  `ListClientInfo` on a controller without that endpoint, is only an `*APIError`
+  with `Status` 404. An answer of `null` is an error too when you asked for
+  one object. Both used to look like a deleted object. A list that is `null` is
+  still empty.
+- A create answered with no object is `ErrCreateNotStored`, not `*NotFoundError`.
 - A patch that has to read an object and write all of it back is no longer sent
   again as it was, which could undo a change made meanwhile. If the controller
   refused it for its login or rate limit, the client reads again and reapplies the

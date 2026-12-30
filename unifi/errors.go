@@ -65,6 +65,9 @@ func (err *LoginRequiredError) Error() string {
 	return "login required"
 }
 
+// NotFoundError says that an object does not exist: the controller answered 404
+// for it, or a list it should be in was read and lacks it. A 404 for the list, or
+// after a redirect, is only an *APIError.
 type NotFoundError struct {
 	Type  string
 	Attr  string
@@ -117,14 +120,14 @@ type APIError struct {
 	// in it are redacted.
 	Body string
 
-	login         bool // the refused request was the client's own login
+	notObject     bool // not an answer about the object asked for: a login, a list, or after a redirect
 	loginRequired bool // the answer as a whole said so, not one item in it
 }
 
 func (err *APIError) Is(target error) bool {
 	switch target {
 	case ErrNotFound:
-		return err.Status == http.StatusNotFound && !err.login
+		return err.Status == http.StatusNotFound && !err.notObject
 	case ErrLoginRequired:
 		return err.Status == http.StatusUnauthorized || err.Code == codeLoginRequired
 	}

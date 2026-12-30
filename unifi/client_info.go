@@ -22,23 +22,9 @@ import (
 type ClientList []ClientInfo
 
 func (c *ApiClient) ListClientInfo(ctx context.Context, site string) (ClientList, error) {
-	var respBody []ClientInfo
-
-	err := c.do(
-		ctx,
-		http.MethodGet,
-		fmt.Sprintf("v2/api/site/%s/clients/active", site),
-		nil,
-		&respBody,
-		map[string]string{
-			"includeUnifiDevices": "true",
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody, nil
+	return bareList[ClientInfo](ctx, c, fmt.Sprintf("v2/api/site/%s/clients/active", site), map[string]string{
+		"includeUnifiDevices": "true",
+	})
 }
 
 func (c *ApiClient) GetClientInfo(ctx context.Context, site string, mac string) (*ClientInfo, error) {
@@ -64,23 +50,9 @@ func (c *ApiClient) GetClientInfo(ctx context.Context, site string, mac string) 
 // ListClientHistory returns all historical clients, including offline devices.
 // The withinHours parameter controls how far back to look (0 = all time).
 func (c *ApiClient) ListClientHistory(ctx context.Context, site string, withinHours int) ([]ClientInfo, error) {
-	var respBody []ClientInfo
-
-	err := c.do(
-		ctx,
-		http.MethodGet,
-		fmt.Sprintf("v2/api/site/%s/clients/history", site),
-		nil,
-		&respBody,
-		map[string]string{
-			"includeUnifiDevices": "true",
-			"onlyNonBlocked":      "false",
-			"withinHours":         fmt.Sprintf("%d", withinHours),
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody, nil
+	return bareList[ClientInfo](ctx, c, fmt.Sprintf("v2/api/site/%s/clients/history", site), map[string]string{
+		"includeUnifiDevices": "true",
+		"onlyNonBlocked":      "false",
+		"withinHours":         fmt.Sprintf("%d", withinHours),
+	})
 }

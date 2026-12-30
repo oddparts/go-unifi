@@ -203,7 +203,7 @@ func (c *ApiClient) PatchDevice(ctx context.Context, site, id string, p *DeviceP
 }
 
 func (c *ApiClient) GetDevice(ctx context.Context, site, id string) (*Device, error) {
-	devices, err := c.ListDevice(ctx, site)
+	devices, err := notNull(c.ListDevice(ctx, site))
 	if err != nil {
 		return nil, err
 	}

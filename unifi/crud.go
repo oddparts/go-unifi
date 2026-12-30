@@ -1,6 +1,7 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -23,13 +24,48 @@ type envelope[T any] struct {
 }
 
 // onlyElement returns the sole element of a collection, and NotFoundError when
-// the collection does not hold exactly one. Reading one v1 object means asking
-// for a collection and insisting it came back with one thing in it.
+// the collection is empty. Reading one v1 object means asking for a collection
+// and insisting it came back with one thing in it.
 func onlyElement[T any](items []T) (*T, error) {
-	if len(items) != 1 {
+	switch {
+	case items == nil:
+		return nil, errNoList
+	case len(items) == 0:
 		return nil, &NotFoundError{}
+	case len(items) > 1:
+		return nil, fmt.Errorf("the controller answered with %d objects where one was asked for", len(items))
 	}
 	return &items[0], nil
+}
+
+var errNoList = errors.New("the answer holds no list")
+
+// notNull passes on a list that was read to look for one object. Some
+// controllers may answer null for an empty list, but that is too little to call
+// the object gone.
+func notNull[T any](items []T, err error) ([]T, error) {
+	if err == nil && items == nil {
+		err = errNoList
+	}
+	return items, err
+}
+
+// readList reads a collection into resp. A 404 for the collection says nothing
+// about an object in it.
+func readList(ctx context.Context, c *ApiClient, path string, resp any, query []map[string]string) error {
+	return notOfAnObject(c.do(ctx, http.MethodGet, path, nil, resp, query...))
+}
+
+// notOfAnObject turns a 404 for an endpoint into an error that does not say an
+// object is missing.
+func notOfAnObject(err error) error {
+	var notFound *NotFoundError
+	if !errors.As(err, &notFound) || notFound.api == nil {
+		return err
+	}
+	api := notFound.api
+	api.notObject = true
+	return fmt.Errorf("%w (%d) for %s %s", api, api.Status, api.Method, api.Path)
 }
 
 // envelopeList reads a v1 collection.
@@ -40,14 +76,14 @@ func envelopeList[T any](
 	query ...map[string]string,
 ) ([]T, error) {
 	var resp envelope[T]
-	if err := c.do(ctx, http.MethodGet, path, nil, &resp, query...); err != nil {
+	if err := readList(ctx, c, path, &resp, query); err != nil {
 		return nil, err
 	}
 	return resp.Data, nil
 }
 
 // envelopeOne issues a v1 request that answers with exactly one object: a read
-// by id, or a create.
+// by id.
 func envelopeOne[T any](ctx context.Context, c *ApiClient, method, path string, body any) (*T, error) {
 	var resp envelope[T]
 	if err := c.do(ctx, method, path, body, &resp); err != nil {
@@ -67,14 +103,14 @@ var ErrCreateNotStored = errors.New("controller acknowledged the create but stor
 // assigned. A reply without one is not an object a caller can address
 // again, so it is an error, not a success with an empty ID.
 func envelopeCreate[T any](ctx context.Context, c *ApiClient, method, path string, body any, idOf func(*T) string) (*T, error) {
-	created, err := envelopeOne[T](ctx, c, method, path, body)
-	if err != nil {
+	var resp envelope[T]
+	if err := c.do(ctx, method, path, body, &resp); err != nil {
 		return nil, err
 	}
-	if idOf(created) == "" {
+	if len(resp.Data) != 1 || idOf(&resp.Data[0]) == "" {
 		return nil, fmt.Errorf("%w: %s %s answered with no _id", ErrCreateNotStored, method, path)
 	}
-	return created, nil
+	return &resp.Data[0], nil
 }
 
 // envelopeUpdate issues a v1 PUT.
@@ -107,7 +143,7 @@ func bareList[T any](
 	query ...map[string]string,
 ) ([]T, error) {
 	var resp []T
-	if err := c.do(ctx, http.MethodGet, path, nil, &resp, query...); err != nil {
+	if err := readList(ctx, c, path, &resp, query); err != nil {
 		return nil, err
 	}
 	return resp, nil
@@ -115,11 +151,14 @@ func bareList[T any](
 
 // bareOne issues a v2 request whose body is the object itself.
 func bareOne[T any](ctx context.Context, c *ApiClient, method, path string, body any) (*T, error) {
-	var resp T
+	var resp *T
 	if err := c.do(ctx, method, path, body, &resp); err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	if resp == nil && method == http.MethodGet {
+		return nil, fmt.Errorf("the answer holds no object: GET %s", path)
+	}
+	return cmp.Or(resp, new(T)), nil
 }
 
 // rawFindByID reads one v2 object exactly as the controller stores it. The
@@ -128,8 +167,8 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 	if id == "" {
 		return nil, errEmptyID
 	}
-	var items []json.RawMessage
-	if err := c.do(ctx, http.MethodGet, listPath, nil, &items); err != nil {
+	items, err := notNull(bareList[json.RawMessage](ctx, c, listPath))
+	if err != nil {
 		return nil, err
 	}
 	for _, raw := range items {
@@ -137,7 +176,10 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 			UnderscoreID string `json:"_id"`
 			ID           string `json:"id"`
 		}
-		if json.Unmarshal(raw, &ids) == nil && (ids.UnderscoreID == id || ids.ID == id) {
+		if err := json.Unmarshal(raw, &ids); err != nil {
+			return nil, fmt.Errorf("unable to read an entry of %s: %w", listPath, err)
+		}
+		if ids.UnderscoreID == id || ids.ID == id {
 			return raw, nil
 		}
 	}
@@ -152,6 +194,9 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 func findByID[T any](items []T, id string, idOf func(*T) string) (*T, error) {
 	if id == "" {
 		return nil, errEmptyID
+	}
+	if items == nil {
+		return nil, errNoList
 	}
 	for i := range items {
 		if idOf(&items[i]) == id {

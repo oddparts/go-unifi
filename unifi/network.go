@@ -23,7 +23,7 @@ func (c *ApiClient) ListNetwork(ctx context.Context, site string) ([]Network, er
 }
 
 func (c *ApiClient) GetNetworkByName(ctx context.Context, site, name string) (*Network, error) {
-	networks, err := c.listNetwork(ctx, site)
+	networks, err := notNull(c.listNetwork(ctx, site))
 	if err != nil {
 		return nil, err
 	}

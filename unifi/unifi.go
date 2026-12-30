@@ -404,7 +404,8 @@ func (c *ApiClient) setServerVersion(ctx context.Context) error {
 
 // Do calls an endpoint the SDK does not model. A path without a leading slash is
 // relative to the Network API; with one it starts at the console's root. Escape
-// site and ID segments with url.PathEscape. out gets the whole response body.
+// site and ID segments with url.PathEscape. out gets the whole response body. A
+// 404 is a *NotFoundError even when path names a list.
 func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) error {
 	target, err := c.resolve(path)
 	if err != nil {
@@ -547,7 +548,8 @@ func (c *ApiClient) doRequest(
 	if refused || notJSON || envelopeRefuses(body) {
 		apiErr := decodeAPIError(body, append(c.secrets(resp), payloadSecrets(reqBytes)...))
 		apiErr.Status, apiErr.Method, apiErr.Path = resp.StatusCode, method, reqURL.EscapedPath()
-		apiErr.login = relativeURL == c.loginPath
+		redirected := resp.Request.Response != nil
+		apiErr.notObject = relativeURL == c.loginPath || redirected
 		if notJSON {
 			apiErr.Message = "the answer is not JSON"
 		}

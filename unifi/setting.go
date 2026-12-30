@@ -55,6 +55,9 @@ func (c *ApiClient) settingDocument(ctx context.Context, site, key string) (*Set
 		return nil, nil, err
 	}
 
+	if respBody.Data == nil {
+		return nil, nil, fmt.Errorf("%w: the %q setting", errNoList, key)
+	}
 	var setting *Setting
 	for _, d := range respBody.Data {
 		if err := json.Unmarshal(d, &setting); err != nil {
@@ -70,23 +73,7 @@ func (c *ApiClient) settingDocument(ctx context.Context, site, key string) (*Set
 // ListSettings retrieves all settings for a site
 // The endpoint returns an array of all setting objects identified by their 'key' attribute.
 func (c *ApiClient) ListSettings(ctx context.Context, site string) ([]settings.RawSetting, error) {
-	var respBody struct {
-		Meta meta                  `json:"meta"`
-		Data []settings.RawSetting `json:"data"`
-	}
-
-	err := c.do(
-		ctx,
-		"GET",
-		fmt.Sprintf("api/s/%s/get/setting", site),
-		nil,
-		&respBody,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody.Data, nil
+	return envelopeList[settings.RawSetting](ctx, c, fmt.Sprintf("api/s/%s/get/setting", site))
 }
 
 // PatchSetting writes the fields set in patch to its section and decodes the

@@ -19,7 +19,7 @@ import (
 // TestSiteCommandsShareOnePath keeps the composition in one place, so the
 // next command cannot reintroduce the same defect privately.
 func (c *ApiClient) siteCommand(ctx context.Context, site, manager string, req, resp any) error {
-	return c.do(ctx, http.MethodPost, fmt.Sprintf("api/s/%s/cmd/%s", site, manager), req, resp)
+	return notOfAnObject(c.do(ctx, http.MethodPost, fmt.Sprintf("api/s/%s/cmd/%s", site, manager), req, resp))
 }
 
 // commandResult is the envelope the command managers answer a request they

@@ -22,14 +22,7 @@ type deviceTagAssignment struct {
 }
 
 func (c *ApiClient) ListDeviceTags(ctx context.Context, site string) ([]DeviceTag, error) {
-	var respBody []DeviceTag
-
-	err := c.do(ctx, "GET", fmt.Sprintf("v2/api/site/%s/device-tags", site), nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody, nil
+	return bareList[DeviceTag](ctx, c, fmt.Sprintf("v2/api/site/%s/device-tags", site))
 }
 
 // AssignDeviceTag adds and removes device tag IDs for the given device MAC address.

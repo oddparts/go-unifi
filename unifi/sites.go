@@ -6,21 +6,11 @@ import (
 )
 
 func (c *ApiClient) ListSites(ctx context.Context) ([]Site, error) {
-	var respBody struct {
-		Meta meta   `json:"meta"`
-		Data []Site `json:"data"`
-	}
-
-	err := c.do(ctx, "GET", "api/self/sites", nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody.Data, nil
+	return envelopeList[Site](ctx, c, "api/self/sites")
 }
 
 func (c *ApiClient) GetSite(ctx context.Context, id string) (*Site, error) {
-	sites, err := c.ListSites(ctx)
+	sites, err := notNull(c.ListSites(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +29,7 @@ func (c *ApiClient) GetSite(ctx context.Context, id string) (*Site, error) {
 }
 
 func (c *ApiClient) GetSiteByName(ctx context.Context, name string) (*Site, error) {
-	sites, err := c.ListSites(ctx)
+	sites, err := notNull(c.ListSites(ctx))
 	if err != nil {
 		return nil, err
 	}

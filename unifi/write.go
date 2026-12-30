@@ -98,11 +98,14 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 	}
 	// Batch endpoints answer with an array.
 	if len(reply) > 0 && reply[0] == '[' {
-		var items []T
+		var items []json.RawMessage
 		if err := json.Unmarshal(reply, &items); err != nil {
 			return nil, err
 		}
-		return onlyElement(items)
+		reply = nil
+		if len(items) == 1 {
+			reply = items[0]
+		}
 	}
 	// Some writes do not echo the object they stored, so read it again.
 	blank := len(reply) == 0 || string(reply) == "null" || string(reply) == "{}"

@@ -99,14 +99,7 @@ func (c *ApiClient) ListPowerSupervisors(
 	ctx context.Context,
 	site string,
 ) ([]PowerSupervisor, error) {
-	var respBody []PowerSupervisor
-
-	err := c.do(ctx, http.MethodGet, c.powerSupervisorsPath(site), nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody, nil
+	return bareList[PowerSupervisor](ctx, c, c.powerSupervisorsPath(site))
 }
 
 // GetPowerSupervisor fetches a single supervisor by ID by listing and filtering.
@@ -114,7 +107,7 @@ func (c *ApiClient) GetPowerSupervisor(
 	ctx context.Context,
 	site, id string,
 ) (*PowerSupervisor, error) {
-	supervisors, err := c.ListPowerSupervisors(ctx, site)
+	supervisors, err := notNull(c.ListPowerSupervisors(ctx, site))
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +127,7 @@ func (c *ApiClient) GetPowerSupervisorByMAC(
 	ctx context.Context,
 	site, mac string,
 ) (*PowerSupervisor, error) {
-	supervisors, err := c.ListPowerSupervisors(ctx, site)
+	supervisors, err := notNull(c.ListPowerSupervisors(ctx, site))
 	if err != nil {
 		return nil, err
 	}
@@ -177,35 +170,7 @@ func (c *ApiClient) CreatePowerSupervisor(
 // PatchPowerSupervisor overlays p on the stored supervisor and writes it back,
 // keeping keys this client does not model.
 func (c *ApiClient) PatchPowerSupervisor(ctx context.Context, site, id string, p *PowerSupervisorPatch) (*PowerSupervisor, error) {
-	return replaceRMW[PowerSupervisor](ctx, c, document{
-		fetch:  func(ctx context.Context) (json.RawMessage, error) { return c.rawPowerSupervisor(ctx, site, id) },
-		method: http.MethodPut,
-		path:   c.powerSupervisorsPath(site) + "/" + id,
-	}, p)
-}
-
-// rawPowerSupervisor reads one supervisor exactly as the controller stores
-// it, listing and picking the way GetPowerSupervisor does.
-func (c *ApiClient) rawPowerSupervisor(ctx context.Context, site, id string) (json.RawMessage, error) {
-	if id == "" {
-		return nil, errEmptyID
-	}
-	var respBody []json.RawMessage
-	err := c.do(ctx, http.MethodGet, c.powerSupervisorsPath(site), nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, raw := range respBody {
-		var supervisor struct {
-			ID string `json:"id"`
-		}
-		if json.Unmarshal(raw, &supervisor) == nil && supervisor.ID == id {
-			return raw, nil
-		}
-	}
-
-	return nil, &NotFoundError{Type: "power_supervisor", Attr: "id", Value: id}
+	return replaceRMW[PowerSupervisor](ctx, c, c.listed(c.powerSupervisorsPath(site), id), p)
 }
 
 func (c *ApiClient) DeletePowerSupervisor(

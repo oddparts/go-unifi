@@ -18,12 +18,9 @@ import (
 // passing AA:BB:CC:DD:EE:FF or aa-bb-cc-dd-ee-ff finds the same client
 // instead of silently missing.
 func (c *ApiClient) GetClientByMAC(ctx context.Context, site, mac string) (*Client, error) {
-	resp, err := c.ListClient(ctx, site)
+	resp, err := notNull(c.ListClient(ctx, site))
 	if err != nil {
 		return nil, err
-	}
-	if len(resp) == 0 {
-		return nil, &NotFoundError{}
 	}
 	mac = types.NormalizeMAC(mac)
 	if i := slices.IndexFunc(resp, func(d Client) bool {
@@ -57,6 +54,9 @@ func (c *ApiClient) stamgr(
 		return nil, err
 	}
 
+	if respBody.Data == nil {
+		return nil, fmt.Errorf("%w: %s", errNoList, cmd)
+	}
 	return respBody.Data, nil
 }
 

@@ -67,7 +67,7 @@ func (c *ApiClient) PatchDevicePorts(ctx context.Context, site, id string, entri
 
 // storedPortOverrides reads one device as stored, and its overrides.
 func (c *ApiClient) storedPortOverrides(ctx context.Context, site, id string) (json.RawMessage, []json.RawMessage, error) {
-	devices, err := envelopeList[json.RawMessage](ctx, c, fmt.Sprintf("api/s/%s/stat/device", site))
+	devices, err := notNull(envelopeList[json.RawMessage](ctx, c, fmt.Sprintf("api/s/%s/stat/device", site)))
 	if err != nil {
 		return nil, nil, err
 	}

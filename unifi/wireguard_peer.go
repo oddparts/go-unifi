@@ -19,21 +19,13 @@ func (c *ApiClient) wireGuardPeersPath(site, networkID string) string {
 }
 
 func (c *ApiClient) ListWireGuardPeers(ctx context.Context, site, networkID string) ([]WireGuardPeer, error) {
-	var respBody []WireGuardPeer
-
-	err := c.do(ctx, http.MethodGet, c.wireGuardPeersPath(site, networkID), nil, &respBody,
-		map[string]string{"networkId": networkID})
-	if err != nil {
-		return nil, err
-	}
-
-	return respBody, nil
+	return bareList[WireGuardPeer](ctx, c, c.wireGuardPeersPath(site, networkID), map[string]string{"networkId": networkID})
 }
 
 // GetWireGuardPeer fetches a single peer by ID. The controller has no
 // single-peer endpoint, so this lists and filters.
 func (c *ApiClient) GetWireGuardPeer(ctx context.Context, site, networkID, id string) (*WireGuardPeer, error) {
-	peers, err := c.ListWireGuardPeers(ctx, site, networkID)
+	peers, err := notNull(c.ListWireGuardPeers(ctx, site, networkID))
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +52,7 @@ func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID str
 	}
 
 	if len(respBody) != 1 {
-		return nil, &NotFoundError{Type: "wireguard_peer"}
+		return nil, fmt.Errorf("%w: the batch answered with %d peers", ErrCreateNotStored, len(respBody))
 	}
 
 	return &respBody[0], nil
@@ -72,38 +64,13 @@ func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID str
 func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id string, p *WireGuardPeerPatch) (*WireGuardPeer, error) {
 	return replaceRMW[WireGuardPeer](ctx, c, document{
 		fetch: func(ctx context.Context) (json.RawMessage, error) {
-			return c.rawWireGuardPeer(ctx, site, networkID, id)
+			return rawFindByID(ctx, c, c.wireGuardPeersPath(site, networkID), id)
 		},
 		method:   http.MethodPut,
 		path:     c.wireGuardPeersPath(site, networkID) + "/batch",
 		body:     func(peer json.RawMessage) any { return []json.RawMessage{peer} },
 		readOnly: measuredReadOnly["WireGuardPeer"],
 	}, p)
-}
-
-// rawWireGuardPeer reads one peer exactly as the controller stores it. The
-// collection has no per-peer GET, so this lists and picks, as
-// GetWireGuardPeer does through the typed struct.
-func (c *ApiClient) rawWireGuardPeer(ctx context.Context, site, networkID, id string) (json.RawMessage, error) {
-	if id == "" {
-		return nil, errEmptyID
-	}
-	var respBody []json.RawMessage
-	err := c.do(ctx, http.MethodGet, c.wireGuardPeersPath(site, networkID), nil, &respBody)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, raw := range respBody {
-		var peer struct {
-			ID string `json:"_id"`
-		}
-		if json.Unmarshal(raw, &peer) == nil && peer.ID == id {
-			return raw, nil
-		}
-	}
-
-	return nil, &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: id}
 }
 
 func (c *ApiClient) DeleteWireGuardPeer(ctx context.Context, site, networkID, id string) error {

@@ -13,14 +13,15 @@ func (c *ApiClient) PatchBGPConfig(ctx context.Context, site string, p *BGPConfi
 	path := fmt.Sprintf("v2/api/site/%s/bgp/config", site)
 	return replaceRMW[BGPConfig](ctx, c, document{
 		fetch: func(ctx context.Context) (json.RawMessage, error) {
-			var stored []json.RawMessage
-			if err := c.do(ctx, http.MethodGet, path, nil, &stored); err != nil {
+			stored, err := bareList[json.RawMessage](ctx, c, path)
+			if err != nil {
 				return nil, err
 			}
-			if len(stored) != 1 {
-				return nil, &NotFoundError{}
+			only, err := onlyElement(stored)
+			if err != nil {
+				return nil, err
 			}
-			return stored[0], nil
+			return *only, nil
 		},
 		method:   http.MethodPost,
 		path:     path,

@@ -5,7 +5,7 @@ import (
 )
 
 func (c *ApiClient) GetWLANByName(ctx context.Context, site, name string) (*WLAN, error) {
-	wlans, err := c.ListWLAN(ctx, site)
+	wlans, err := notNull(c.ListWLAN(ctx, site))
 	if err != nil {
 		return nil, err
 	}

@@ -197,6 +197,12 @@ func TestPatchDevicePortsMatchesAQuotedIndex(t *testing.T) {
 	stored := `{"meta":{"rc":"ok"},"data":[{"_id":"dev1","port_overrides":[{"port_idx":"3","name":"desk"},{"port_idx":4}]}]}`
 	srv, seen := recordingServer(t, map[string]string{statDevice: stored}, `{"meta":{"rc":"ok"},"data":[]}`)
 	c := recordingClient(t, srv)
+	if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", []DevicePortOverridesPatch{{PortIDX: Set(int64(3)), Name: Set("desk")}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(*seen) != 0 {
+		t.Fatalf("writes = %d for a patch that changes nothing", len(*seen))
+	}
 	if _, err := c.PatchDevicePorts(t.Context(), "default", "dev1", []DevicePortOverridesPatch{{PortIDX: Set(int64(3)), PoeMode: Set("off")}}, nil); err != nil {
 		t.Fatal(err)
 	}

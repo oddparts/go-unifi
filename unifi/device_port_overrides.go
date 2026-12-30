@@ -90,7 +90,8 @@ func (c *ApiClient) storedPortOverrides(ctx context.Context, site, id string) (j
 	return nil, nil, &NotFoundError{Type: "Device", Attr: "_id", Value: id}
 }
 
-// sameEntries compares two arrays as JSON values, ignoring member order.
+// sameEntries compares two arrays of overrides as JSON values, ignoring member
+// order and whether port_idx is text.
 func sameEntries(a, b []json.RawMessage) (bool, error) {
 	if len(a) != len(b) {
 		return false, nil
@@ -99,6 +100,11 @@ func sameEntries(a, b []json.RawMessage) (bool, error) {
 		d := json.NewDecoder(bytes.NewReader(raw))
 		d.UseNumber()
 		err = d.Decode(&v)
+		if entry, ok := v.(map[string]any); ok {
+			if text, ok := entry[portOverridesKey].(string); ok {
+				entry[portOverridesKey] = json.Number(text)
+			}
+		}
 		return v, err
 	}
 	for i := range a {

@@ -120,3 +120,31 @@ func TestNullListIsEmptyToAList(t *testing.T) {
 		}
 	}
 }
+
+// The controller drops a WireGuard server's peers with it, and then refuses the
+// path they were under.
+func TestPeersOfADeletedServerAreMissing(t *testing.T) {
+	ctx := context.Background()
+	for name, call := range map[string]func(*ApiClient) error{
+		"get": func(c *ApiClient) error { _, err := c.GetWireGuardPeer(ctx, "default", "net1", "id1"); return err },
+		"patch": func(c *ApiClient) error {
+			_, err := c.PatchWireGuardPeer(ctx, "default", "net1", "id1", &WireGuardPeerPatch{Name: Set("x")})
+			return err
+		},
+		"delete": func(c *ApiClient) error { return c.DeleteWireGuardPeer(ctx, "default", "net1", "id1") },
+	} {
+		for body, missing := range map[string]bool{
+			`{"code":"api.err.CannotFindNetworkBySiteAndId","errorCode":404}`: true,
+			`{"code":"api.err.NotFound","errorCode":404}`:                     false,
+			``: false,
+		} {
+			c, _ := answering(t, http.StatusNotFound, body)
+			err := call(c)
+			var typed *NotFoundError
+			var api *APIError
+			if errors.Is(err, ErrNotFound) != missing || errors.As(err, &typed) != missing || !errors.As(err, &api) {
+				t.Errorf("%s answered %q: err = %v", name, body, err)
+			}
+		}
+	}
+}

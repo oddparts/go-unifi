@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -27,7 +28,7 @@ func (c *ApiClient) ListWireGuardPeers(ctx context.Context, site, networkID stri
 func (c *ApiClient) GetWireGuardPeer(ctx context.Context, site, networkID, id string) (*WireGuardPeer, error) {
 	peers, err := notNull(c.ListWireGuardPeers(ctx, site, networkID))
 	if err != nil {
-		return nil, err
+		return nil, peerError(err, id)
 	}
 
 	for i := range peers {
@@ -37,6 +38,17 @@ func (c *ApiClient) GetWireGuardPeer(ctx context.Context, site, networkID, id st
 	}
 
 	return nil, &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: id}
+}
+
+// peerError makes of err, from a request to the server's path, one about peer id.
+// The code says that the server is gone, and its peers with it: measured on
+// 11.1.61, and 10.6.109 has it too. Another 404 says nothing about the peer.
+func peerError(err error, id string) error {
+	var api *APIError
+	if errors.As(err, &api) && api.Status == http.StatusNotFound && api.Code == "api.err.CannotFindNetworkBySiteAndId" {
+		return &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: id, api: api}
+	}
+	return notOfAnObject(err)
 }
 
 func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID string, d *WireGuardPeer) (*WireGuardPeer, error) {
@@ -62,7 +74,7 @@ func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID str
 // back through the batch endpoint, keeping keys this client does not model. The
 // batch PUT does not merge: it answers 500 to a body without the other fields.
 func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id string, p *WireGuardPeerPatch) (*WireGuardPeer, error) {
-	return replaceRMW[WireGuardPeer](ctx, c, document{
+	peer, err := replaceRMW[WireGuardPeer](ctx, c, document{
 		fetch: func(ctx context.Context) (json.RawMessage, error) {
 			return rawFindByID(ctx, c, c.wireGuardPeersPath(site, networkID), id)
 		},
@@ -71,11 +83,13 @@ func (c *ApiClient) PatchWireGuardPeer(ctx context.Context, site, networkID, id 
 		body:     func(peer json.RawMessage) any { return []json.RawMessage{peer} },
 		readOnly: measuredReadOnly["WireGuardPeer"],
 	}, p)
+	return peer, peerError(err, id)
 }
 
 func (c *ApiClient) DeleteWireGuardPeer(ctx context.Context, site, networkID, id string) error {
 	if id == "" {
 		return errEmptyID
 	}
-	return c.do(ctx, http.MethodPost, c.wireGuardPeersPath(site, networkID)+"/batch_delete", []string{id}, nil)
+	err := c.do(ctx, http.MethodPost, c.wireGuardPeersPath(site, networkID)+"/batch_delete", []string{id}, nil)
+	return peerError(err, id)
 }

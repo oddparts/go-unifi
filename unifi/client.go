@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 
@@ -25,11 +26,12 @@ func (c *ApiClient) GetClientByMAC(ctx context.Context, site, mac string) (*Clie
 		func(d *Client) string { return types.NormalizeMAC(value(d.MAC)) })
 }
 
+// stamgr sends a command about the client with mac.
 func (c *ApiClient) stamgr(
 	ctx context.Context,
-	site, cmd string,
+	site, cmd, mac string,
 	data map[string]any,
-) ([]Client, error) {
+) error {
 	reqBody := map[string]any{}
 
 	maps.Copy(reqBody, data)
@@ -43,65 +45,48 @@ func (c *ApiClient) stamgr(
 
 	err := c.siteCommand(ctx, site, "stamgr", reqBody, &respBody)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	if respBody.Data == nil {
-		return nil, fmt.Errorf("%w: %s", errNoList, cmd)
+		return afterWrite(fmt.Errorf("%w: %s", errNoList, cmd))
 	}
-	return respBody.Data, nil
+	if len(respBody.Data) == 1 {
+		return nil
+	}
+	// The answer does not say why it names no client.
+	_, err = c.GetClientByMAC(ctx, site, mac)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return err
+	case err == nil:
+		err = fmt.Errorf("%s answered with %d clients", cmd, len(respBody.Data))
+	}
+	return afterWrite(err)
 }
 
 func (c *ApiClient) BlockClientByMAC(ctx context.Context, site, mac string) error {
-	users, err := c.stamgr(ctx, site, "block-sta", map[string]any{
+	return c.stamgr(ctx, site, "block-sta", mac, map[string]any{
 		"mac": types.NormalizeMAC(mac),
 	})
-	if err != nil {
-		return err
-	}
-	if len(users) != 1 {
-		return &NotFoundError{}
-	}
-	return nil
 }
 
 func (c *ApiClient) UnblockClientByMAC(ctx context.Context, site, mac string) error {
-	users, err := c.stamgr(ctx, site, "unblock-sta", map[string]any{
+	return c.stamgr(ctx, site, "unblock-sta", mac, map[string]any{
 		"mac": types.NormalizeMAC(mac),
 	})
-	if err != nil {
-		return err
-	}
-	if len(users) != 1 {
-		return &NotFoundError{}
-	}
-	return nil
 }
 
 func (c *ApiClient) DeleteClientByMAC(ctx context.Context, site, mac string) error {
-	users, err := c.stamgr(ctx, site, "forget-sta", map[string]any{
+	return c.stamgr(ctx, site, "forget-sta", mac, map[string]any{
 		"macs": []string{types.NormalizeMAC(mac)},
 	})
-	if err != nil {
-		return err
-	}
-	if len(users) != 1 {
-		return &NotFoundError{}
-	}
-	return nil
 }
 
 func (c *ApiClient) KickClientByMAC(ctx context.Context, site, mac string) error {
-	users, err := c.stamgr(ctx, site, "kick-sta", map[string]any{
+	return c.stamgr(ctx, site, "kick-sta", mac, map[string]any{
 		"mac": types.NormalizeMAC(mac),
 	})
-	if err != nil {
-		return err
-	}
-	if len(users) != 1 {
-		return &NotFoundError{}
-	}
-	return nil
 }
 
 func (c *ApiClient) OverrideClientFingerprint(

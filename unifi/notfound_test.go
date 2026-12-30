@@ -153,6 +153,23 @@ func TestEntryWithoutAnIDMayBeTheObject(t *testing.T) {
 	}
 }
 
+func TestClientCommandThatNamesNoClient(t *testing.T) {
+	const mac = "00:00:5e:00:53:01"
+	for list, missing := range map[string]bool{`[{"mac":"` + mac + `"}]`: false, `[{}]`: false, `[]`: true} {
+		c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
+			data := `[]`
+			if r.Method == http.MethodGet {
+				data = list
+			}
+			_, _ = io.WriteString(w, `{"meta":{"rc":"ok"},"data":`+data+`}`)
+		}).URL})
+		err := c.DeleteClientByMAC(context.Background(), "default", mac)
+		if errors.Is(err, ErrNotFound) != missing || errors.Is(err, ErrOutcomeUnknown) == missing {
+			t.Errorf("listed %s: err = %v", list, err)
+		}
+	}
+}
+
 func TestNullListIsEmptyToAList(t *testing.T) {
 	for body, list := range map[string]func(*ApiClient) (int, error){
 		`null`: func(c *ApiClient) (int, error) {

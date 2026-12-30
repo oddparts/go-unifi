@@ -131,6 +131,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
 - An object is not called missing while its list has an entry without the id,
   name, MAC address or key it is looked up by, which could be that object. The
   read returns an error instead.
+- Blocking, unblocking, kicking or forgetting a client is `*NotFoundError` only
+  when the site does not list the client. An answer that names no client, for one
+  that is listed, matches `ErrOutcomeUnknown`.
 - A create answered with no object is `ErrCreateNotStored`, not `*NotFoundError`.
 - A patch that has to read an object and write all of it back is no longer sent
   again as it was, which could undo a change made meanwhile. If the controller

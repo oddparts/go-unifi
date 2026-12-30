@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"sync"
@@ -130,6 +131,76 @@ func TestReadModifyWriteNeverResendsAStaleBody(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// The login after the session ran out can take minutes, and the object can change
+// meanwhile.
+func TestReadModifyWriteBuildsAfterTheLogin(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, `[{"_id":"id1","enabled":true}]`, `[{"_id":"id1"}]`, answer(http.StatusOK, "{}"))
+	serve := f.onRequest
+	reads := 0
+	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodGet {
+			if reads++; reads == 1 {
+				w.Header().Set("X-Token-Expire-Time", fmt.Sprint(time.Now().Add(-time.Minute).UnixMilli()))
+			}
+		}
+		return serve(w, r)
+	}
+	f.onLogin = func(int32, http.ResponseWriter) bool {
+		f.stored = `[{"_id":"id1","enabled":false}]`
+		return false
+	}
+	_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Description: Set("new")})
+	if err != nil || len(f.writes()) != 1 {
+		t.Fatalf("err = %v after writes %q", err, f.writes())
+	}
+	wantWrite(t, recordedWrite{Body: []byte(f.writes()[0])}, `{"_id":"id1","description":"new","enabled":false}`)
+}
+
+// A console whose clock runs behind hands out sessions that look expired.
+func TestReadModifyWriteToleratesAClockBehind(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, `[{"_id":"id1"}]`, `[{"_id":"id1"}]`, answer(http.StatusOK, "{}"))
+	f.onLogin = func(_ int32, w http.ResponseWriter) bool {
+		w.Header().Set("X-Token-Expire-Time", fmt.Sprint(time.Now().Add(-time.Minute).UnixMilli()))
+		return false
+	}
+	c.session.expiry = time.Now().Add(-time.Minute)
+	_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
+	if err != nil || len(f.writes()) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.writes()))
+	}
+}
+
+func TestReadModifyWriteIsNotRedirected(t *testing.T) {
+	for _, status := range []int{http.StatusFound, http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		var f refusedWrite
+		c := f.start(t, `[{"_id":"id1"}]`, `[{"_id":"id1"}]`, func(w http.ResponseWriter) {
+			w.Header().Set("Location", "/moved")
+			w.WriteHeader(status)
+		})
+		_, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
+		if !errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+			t.Errorf("%d: err = %v after %d writes", status, err, len(f.writes()))
+		}
+	}
+}
+
+// Run under -race: another caller logs in while the body is built.
+func TestDoFreshWhileAnotherCallerLogsIn(t *testing.T) {
+	var f console
+	c := f.client(t)
+	old := c.session
+	err := c.DoFresh(context.Background(), http.MethodPut, "x", func() (any, error) {
+		go func() { _, _ = c.currentSession(context.Background(), old) }()
+		time.Sleep(50 * time.Millisecond) // waiting for the login would order it before the write
+		return "body", nil
+	}, nil)
+	if err != nil {
+		t.Error(err)
 	}
 }
 

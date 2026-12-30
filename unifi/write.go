@@ -123,18 +123,28 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build func() (any, error), reply any) error {
 	once := *c.c
 	once.retryMax = 0
-	renewed := false
+	client := *once.http
+	// Following a 307 or 308 would send the old body a second time.
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return errRedirectedWrite }
+	once.http = &client
+	renewed, expired := false, false
+	attempt := 0
 	var waited time.Duration
-	for attempt := 0; ; attempt++ {
+	for {
+		if c.usesPassword() {
+			if _, err := c.currentSession(ctx, nil); err != nil {
+				return err
+			}
+		}
 		body, err := build()
 		if err != nil || body == nil {
 			return err
 		}
-		s := c.session
-		if c.usesPassword() {
-			if s, err = c.currentSession(ctx, nil); err != nil {
-				return err
-			}
+		// Logging in now could take minutes and make the body stale.
+		s, usable := c.heldSession()
+		if !usable && !expired {
+			expired = true
+			continue
 		}
 		err = c.doRequest(ctx, &once, s, method, path, body, reply)
 		if err == nil {
@@ -152,6 +162,7 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 				return err
 			}
 			waited += wait
+			attempt++
 			select {
 			case <-ctx.Done():
 				return fmt.Errorf("%w, waiting to repeat a write: %w", ctx.Err(), err)

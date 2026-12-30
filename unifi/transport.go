@@ -50,7 +50,7 @@ var permanentErrorRe = regexp.MustCompile(
 
 var (
 	errUnsafeRedirect  = errors.New("refused a redirect to another scheme, host or port; set the base URL to the address that serves the API")
-	errRedirectedWrite = errors.New("refused a redirect that turns a write into a read; the write may have been carried out")
+	errRedirectedWrite = errors.New("refused to follow a redirect of a write; the write may have been carried out")
 )
 
 // checkRedirect keeps credentials with the service they were given for: net/http

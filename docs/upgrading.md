@@ -132,6 +132,7 @@ facts imports `oddparts.dev/go-unifi/meta`.
   refused it for its login or rate limit, the client reads again and reapplies the
   patch. If it may have been stored, as after a 5xx or a lost connection, the
   error matches `ErrOutcomeUnknown`: read the object before you repeat the patch.
+  A redirect of such a write is not followed and is reported the same way.
   `DoFresh` gives a write to an endpoint the SDK does not model the same rules.
 - `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
   `matching_target` of `EXTERNAL_SOURCE` on Network 10 and 11, where one such

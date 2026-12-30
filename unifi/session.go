@@ -73,7 +73,7 @@ func (c *ApiClient) currentSession(ctx context.Context, rejected *session) (*ses
 	}
 
 	c.sessionMu.Lock()
-	if s := c.session; s != rejected && c.isLoggedIn(s) && (s.expiry.IsZero() || time.Now().Before(s.expiry)) {
+	if s := c.session; s != rejected && c.usable(s) {
 		c.sessionMu.Unlock()
 		return s, nil
 	}
@@ -98,6 +98,19 @@ func (c *ApiClient) currentSession(ctx context.Context, rejected *session) (*ses
 		return nil, fmt.Errorf("login failed: %w", call.err)
 	}
 	return call.session, nil
+}
+
+// usable reports whether s can be sent with. The caller holds sessionMu.
+func (c *ApiClient) usable(s *session) bool {
+	return c.isLoggedIn(s) && (s.expiry.IsZero() || time.Now().Before(s.expiry))
+}
+
+// heldSession returns the session at hand, without waiting for a login, and
+// whether it can be sent with.
+func (c *ApiClient) heldSession() (*session, bool) {
+	c.sessionMu.Lock()
+	defer c.sessionMu.Unlock()
+	return c.session, !c.usesPassword() || c.usable(c.session)
 }
 
 func (c *ApiClient) sharedLogin(ctx context.Context, call *loginCall) {

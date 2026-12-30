@@ -16,7 +16,12 @@ func (c *ApiClient) ListNetworkMembersGroups(ctx context.Context, site string) (
 }
 
 func (c *ApiClient) GetNetworkMembersGroup(ctx context.Context, site string, id string) (*NetworkMembersGroup, error) {
-	return bareOne[NetworkMembersGroup](ctx, c, http.MethodGet, fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil)
+	group, err := bareOne[NetworkMembersGroup](ctx, c, http.MethodGet, fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil)
+	return group, c.confirmGroupGone(ctx, err, site, id)
+}
+
+func (c *ApiClient) confirmGroupGone(ctx context.Context, err error, site, id string) error {
+	return confirmGone(ctx, c, err, fmt.Sprintf("v2/api/site/%s/network-members-groups/%s", site, id))
 }
 
 func (c *ApiClient) CreateNetworkMembersGroup(ctx context.Context, site string, d *NetworkMembersGroup) (*NetworkMembersGroup, error) {
@@ -40,5 +45,6 @@ func (c *ApiClient) PatchNetworkMembersGroup(ctx context.Context, site, id strin
 }
 
 func (c *ApiClient) DeleteNetworkMembersGroup(ctx context.Context, site string, id string) error {
-	return c.do(ctx, "DELETE", fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil, nil)
+	err := c.do(ctx, "DELETE", fmt.Sprintf("v2/api/site/%s/network-members-group/%s", site, id), nil, nil)
+	return c.confirmGroupGone(ctx, err, site, id)
 }

@@ -7,15 +7,13 @@ import (
 )
 
 func (c *ApiClient) DeleteNetwork(ctx context.Context, site, id, name string) error {
-	err := c.do(ctx, "DELETE", fmt.Sprintf("api/s/%s/rest/networkconf/%s", site, id), struct {
+	path := fmt.Sprintf("api/s/%s/rest/networkconf/%s", site, id)
+	err := c.do(ctx, "DELETE", path, struct {
 		Name string `json:"name"`
 	}{
 		Name: name,
 	}, nil)
-	if err != nil {
-		return err
-	}
-	return nil
+	return confirmGone(ctx, c, err, path)
 }
 
 func (c *ApiClient) ListNetwork(ctx context.Context, site string) ([]Network, error) {

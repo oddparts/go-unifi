@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -274,12 +275,9 @@ func (c *ApiClient) deviceRecord(ctx context.Context, site, mac string) (*Device
 	if err == nil {
 		return d, nil
 	}
-	var notFound *NotFoundError
-	if errors.As(err, &notFound) {
-		return nil, nil
-	}
 	var apiErr *APIError
-	if errors.As(err, &apiErr) && strings.Contains(apiErr.Message, "api.err.UnknownDevice") {
+	if errors.Is(err, ErrNotFound) || errors.As(err, &apiErr) &&
+		(apiErr.Status == http.StatusNotFound || strings.Contains(apiErr.Message, "api.err.UnknownDevice")) {
 		return nil, nil
 	}
 	return nil, err

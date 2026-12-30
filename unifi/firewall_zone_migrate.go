@@ -41,8 +41,8 @@ var zoneMigrationCheckInterval = 2 * time.Second
 // are read up to five times, two seconds apart, before giving up.
 func (c *ApiClient) MigrateZoneBasedFirewall(ctx context.Context, site string) ([]FirewallZone, error) {
 	err := c.do(ctx, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall/migrate", site), json.RawMessage("null"), nil)
-	var notFound *NotFoundError
-	if err != nil && !errors.As(err, &notFound) {
+	var api *APIError
+	if err != nil && (!errors.As(err, &api) || api.Status != http.StatusNotFound) {
 		return nil, fmt.Errorf("migrate site %s to the zone-based firewall: %w", site, err)
 	}
 

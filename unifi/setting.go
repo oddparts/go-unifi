@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 
 	"oddparts.dev/go-unifi/unifi/settings"
@@ -52,7 +53,13 @@ func (c *ApiClient) settingDocument(ctx context.Context, site, key string) (*Set
 		nil,
 		&respBody,
 	); err != nil {
-		return nil, nil, err
+		return nil, nil, confirmMissing(err, key, func() error {
+			all, err := notNull(c.ListSettings(ctx, site))
+			if err != nil || slices.ContainsFunc(all, func(s settings.RawSetting) bool { return s.GetKey() == key }) {
+				return err
+			}
+			return &NotFoundError{}
+		})
 	}
 
 	if respBody.Data == nil {

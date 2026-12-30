@@ -474,6 +474,7 @@ func (c *ApiClient) doRequest(
 		return fmt.Errorf("unable to parse URL: %s %s %w", method, relativeURL, err)
 	}
 	target := reqURL.Redacted() // for errors: Do passes a whole URL
+	fromDo := reqURL.IsAbs()
 	if reqBody != nil {
 		reqBytes, err = json.Marshal(reqBody)
 		if err != nil {
@@ -556,7 +557,7 @@ func (c *ApiClient) doRequest(
 		apiErr := decodeAPIError(body, append(c.secrets(resp), payloadSecrets(reqBytes)...))
 		apiErr.Status, apiErr.Method, apiErr.Path = resp.StatusCode, method, reqURL.EscapedPath()
 		redirected := resp.Request.Response != nil
-		apiErr.notObject = relativeURL == c.loginPath || redirected
+		apiErr.notObject = !fromDo || redirected
 		if notJSON {
 			apiErr.Message = "the answer is not JSON"
 		}

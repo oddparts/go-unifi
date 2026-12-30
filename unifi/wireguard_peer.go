@@ -48,7 +48,7 @@ func peerError(err error, id string) error {
 	if errors.As(err, &api) && api.Status == http.StatusNotFound && api.Code == "api.err.CannotFindNetworkBySiteAndId" {
 		return &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: id, api: api}
 	}
-	return notOfAnObject(err)
+	return err
 }
 
 func (c *ApiClient) CreateWireGuardPeer(ctx context.Context, site, networkID string, d *WireGuardPeer) (*WireGuardPeer, error) {

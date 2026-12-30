@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path"
+	"strings"
 )
 
 // This file holds the request and response handling the generated resource
@@ -50,22 +52,23 @@ func notNull[T any](items []T, err error) ([]T, error) {
 	return items, err
 }
 
-// readList reads a collection into resp. A 404 for the collection says nothing
-// about an object in it.
-func readList(ctx context.Context, c *ApiClient, path string, resp any, query []map[string]string) error {
-	return notOfAnObject(c.do(ctx, http.MethodGet, path, nil, resp, query...))
-}
-
-// notOfAnObject turns a 404 for an endpoint into an error that does not say an
-// object is missing.
-func notOfAnObject(err error) error {
-	var notFound *NotFoundError
-	if !errors.As(err, &notFound) || notFound.api == nil {
+// confirmMissing turns a 404 for one object into a NotFoundError once find has
+// read its collection and not found it there. A proxy answers 404 too.
+func confirmMissing(err error, id string, find func() error) error {
+	var api *APIError
+	if !errors.As(err, &api) || api.Status != http.StatusNotFound || !errors.Is(find(), ErrNotFound) {
 		return err
 	}
-	api := notFound.api
-	api.notObject = true
-	return fmt.Errorf("%w (%d) for %s %s", api, api.Status, api.Method, api.Path)
+	return &NotFoundError{Attr: "_id", Value: id, api: api}
+}
+
+// confirmGone is confirmMissing for objectPath, a collection's path and an id.
+func confirmGone(ctx context.Context, c *ApiClient, err error, objectPath string) error {
+	list, id := path.Split(objectPath)
+	return confirmMissing(err, id, func() error {
+		_, err := rawFindByID(ctx, c, strings.TrimSuffix(list, "/"), id)
+		return err
+	})
 }
 
 // envelopeList reads a v1 collection.
@@ -76,7 +79,7 @@ func envelopeList[T any](
 	query ...map[string]string,
 ) ([]T, error) {
 	var resp envelope[T]
-	if err := readList(ctx, c, path, &resp, query); err != nil {
+	if err := c.do(ctx, http.MethodGet, path, nil, &resp, query...); err != nil {
 		return nil, err
 	}
 	return resp.Data, nil
@@ -87,6 +90,10 @@ func envelopeList[T any](
 func envelopeOne[T any](ctx context.Context, c *ApiClient, method, path string, body any) (*T, error) {
 	var resp envelope[T]
 	if err := c.do(ctx, method, path, body, &resp); err != nil {
+		// For a stat path the controller answers a miss with 400.
+		if method == http.MethodGet && !strings.Contains(path, "/stat/") {
+			err = confirmGone(ctx, c, err, path)
+		}
 		return nil, err
 	}
 	return onlyElement(resp.Data)
@@ -127,7 +134,7 @@ func envelopeUpdate[T any](
 ) (*T, error) {
 	var resp envelope[T]
 	if err := c.do(ctx, http.MethodPut, path, body, &resp); err != nil {
-		return nil, err
+		return nil, confirmMissing(err, "", func() error { _, err := reread(); return err })
 	}
 	if len(resp.Data) == 0 {
 		return reread()
@@ -143,7 +150,7 @@ func bareList[T any](
 	query ...map[string]string,
 ) ([]T, error) {
 	var resp []T
-	if err := readList(ctx, c, path, &resp, query); err != nil {
+	if err := c.do(ctx, http.MethodGet, path, nil, &resp, query...); err != nil {
 		return nil, err
 	}
 	return resp, nil
@@ -161,13 +168,17 @@ func bareOne[T any](ctx context.Context, c *ApiClient, method, path string, body
 	return cmp.Or(resp, new(T)), nil
 }
 
-// rawFindByID reads one v2 object exactly as the controller stores it. The
-// id sits in _id on most collections and in id on a few, so either matches.
+// rawFindByID reads one object from its list exactly as the controller stores it.
+// The id sits in _id on most collections and in id on a few, so either matches.
 func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.RawMessage, error) {
 	if id == "" {
 		return nil, errEmptyID
 	}
-	items, err := notNull(bareList[json.RawMessage](ctx, c, listPath))
+	list := envelopeList[json.RawMessage]
+	if strings.HasPrefix(listPath, "v2/") {
+		list = bareList[json.RawMessage]
+	}
+	items, err := notNull(list(ctx, c, listPath))
 	if err != nil {
 		return nil, err
 	}
@@ -209,13 +220,20 @@ func findByID[T any](items []T, id string, idOf func(*T) string) (*T, error) {
 // deleteResource deletes one object. The empty object is the request body the
 // controller expects; nothing in the response is worth decoding.
 func deleteResource(ctx context.Context, c *ApiClient, path string) error {
-	return c.do(ctx, http.MethodDelete, path, struct{}{}, nil)
+	return confirmGone(ctx, c, c.do(ctx, http.MethodDelete, path, struct{}{}, nil), path)
 }
 
 // deleteSingleton deletes an object that has no id. It is not repeated when it
 // may have been done, as that could delete a successor.
 func deleteSingleton(ctx context.Context, c *ApiClient, path string) error {
-	return c.writeFresh(ctx, http.MethodDelete, path, func() (any, error) { return struct{}{}, nil }, nil)
+	err := c.writeFresh(ctx, http.MethodDelete, path, func() (any, error) { return struct{}{}, nil }, nil)
+	return confirmMissing(err, "", func() error {
+		stored, err := bareList[json.RawMessage](ctx, c, path)
+		if err == nil {
+			_, err = onlyElement(stored)
+		}
+		return err
+	})
 }
 
 // emptyIfNil renders a nil slice as an empty one.

@@ -17,38 +17,37 @@ func TestOnlyAnAnswerAboutTheObjectSaysItIsMissing(t *testing.T) {
 	reads := map[string]struct {
 		read         func(*ApiClient) error
 		prefix, tail string
-		byID         bool // the request names the object
 	}{
-		"v1 by id":   {func(c *ApiClient) error { _, err := c.GetWLAN(ctx, "default", "id1"); return err }, v1, "}", true},
-		"v1 setting": {func(c *ApiClient) error { _, _, err := c.settingDocument(ctx, "default", "ntp"); return err }, v1, "}", true},
-		"v1 list":    {func(c *ApiClient) error { _, err := c.GetDevice(ctx, "default", "id1"); return err }, v1, "}", false},
+		"v1 by id":   {func(c *ApiClient) error { _, err := c.GetWLAN(ctx, "default", "id1"); return err }, v1, "}"},
+		"v1 setting": {func(c *ApiClient) error { _, _, err := c.settingDocument(ctx, "default", "ntp"); return err }, v1, "}"},
+		"v1 list":    {func(c *ApiClient) error { _, err := c.GetDevice(ctx, "default", "id1"); return err }, v1, "}"},
 		"v1 ports patch": {func(c *ApiClient) error {
 			_, err := c.PatchDevicePorts(ctx, "default", "id1", nil, []int64{1})
 			return err
-		}, v1, "}", false},
-		"v1 by name": {func(c *ApiClient) error { _, err := c.GetWLANByName(ctx, "default", "x"); return err }, v1, "}", false},
-		"v1 client":  {func(c *ApiClient) error { _, err := c.GetClientByMAC(ctx, "default", "00:00:5e:00:53:01"); return err }, v1, "}", false},
-		"v1 site":    {func(c *ApiClient) error { _, err := c.GetSite(ctx, "id1"); return err }, v1, "}", false},
-		"v1 command": {func(c *ApiClient) error { return c.DeleteClientByMAC(ctx, "default", "00:00:5e:00:53:01") }, v1, "}", false},
-		"v2 list":    {func(c *ApiClient) error { _, err := c.GetACLRule(ctx, "default", "id1"); return err }, v2, "", false},
+		}, v1, "}"},
+		"v1 by name": {func(c *ApiClient) error { _, err := c.GetWLANByName(ctx, "default", "x"); return err }, v1, "}"},
+		"v1 client":  {func(c *ApiClient) error { _, err := c.GetClientByMAC(ctx, "default", "00:00:5e:00:53:01"); return err }, v1, "}"},
+		"v1 site":    {func(c *ApiClient) error { _, err := c.GetSite(ctx, "id1"); return err }, v1, "}"},
+		"v1 command": {func(c *ApiClient) error { return c.DeleteClientByMAC(ctx, "default", "00:00:5e:00:53:01") }, v1, "}"},
+		"v2 list":    {func(c *ApiClient) error { _, err := c.GetACLRule(ctx, "default", "id1"); return err }, v2, ""},
 		"v2 patch": {func(c *ApiClient) error {
 			_, err := c.PatchFirewallPolicy(ctx, "default", "id1", &FirewallPolicyPatch{Name: Set("x")})
 			return err
-		}, v2, "", false},
-		"v2 singleton":  {func(c *ApiClient) error { _, err := c.GetBGPConfig(ctx, "default"); return err }, v2, "", false},
-		"v2 supervisor": {func(c *ApiClient) error { _, err := c.GetPowerSupervisor(ctx, "default", "id1"); return err }, v2, "", false},
-		"v2 peer":       {func(c *ApiClient) error { _, err := c.GetWireGuardPeer(ctx, "default", "net1", "id1"); return err }, v2, "", false},
+		}, v2, ""},
+		"v2 singleton":  {func(c *ApiClient) error { _, err := c.GetBGPConfig(ctx, "default"); return err }, v2, ""},
+		"v2 supervisor": {func(c *ApiClient) error { _, err := c.GetPowerSupervisor(ctx, "default", "id1"); return err }, v2, ""},
+		"v2 peer":       {func(c *ApiClient) error { _, err := c.GetWireGuardPeer(ctx, "default", "net1", "id1"); return err }, v2, ""},
 		"v2 peer patch": {func(c *ApiClient) error {
 			_, err := c.PatchWireGuardPeer(ctx, "default", "net1", "id1", &WireGuardPeerPatch{Name: Set("x")})
 			return err
-		}, v2, "", false},
+		}, v2, ""},
 	}
 	for name, tc := range reads {
 		for answer, a := range map[string]struct {
 			respond func(http.ResponseWriter, *http.Request)
 			missing bool
 		}{
-			"404": {func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }, tc.byID},
+			"404": {func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }, false},
 			"redirected to a 404": {func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/login" {
 					w.WriteHeader(http.StatusNotFound)
@@ -145,6 +144,72 @@ func TestPeersOfADeletedServerAreMissing(t *testing.T) {
 			if errors.Is(err, ErrNotFound) != missing || errors.As(err, &typed) != missing || !errors.As(err, &api) {
 				t.Errorf("%s answered %q: err = %v", name, body, err)
 			}
+		}
+	}
+}
+
+// A proxy that lost its route answers 404 for an object that is still there.
+func TestA404IsCheckedAgainstTheList(t *testing.T) {
+	ctx := context.Background()
+	for name, tc := range map[string]struct {
+		call             func(*ApiClient) error
+		list, with, none string
+	}{
+		"get": {
+			func(c *ApiClient) error { _, err := c.GetWLAN(ctx, "default", "id1"); return err },
+			"/rest/wlanconf", `{"data":[{"_id":"id1"}]}`, `{"data":[{"_id":"id2"}]}`,
+		},
+		"get setting": {
+			func(c *ApiClient) error { _, _, err := c.settingDocument(ctx, "default", "ntp"); return err },
+			"/get/setting", `{"data":[{"key":"ntp"}]}`, `{"data":[{"key":"mgmt"}]}`,
+		},
+		"get group": {
+			func(c *ApiClient) error { _, err := c.GetNetworkMembersGroup(ctx, "default", "id1"); return err },
+			"/network-members-groups", `[{"id":"id1"}]`, `[]`,
+		},
+		"delete v1": {
+			func(c *ApiClient) error { return c.DeleteNetwork(ctx, "default", "id1", "n") },
+			"/rest/networkconf", `{"data":[{"_id":"id1"}]}`, `{"data":[]}`,
+		},
+		"delete v2":            {func(c *ApiClient) error { return c.DeleteNat(ctx, "default", "id1") }, "/nat", `[{"_id":"id1"}]`, `[]`},
+		"delete without an id": {func(c *ApiClient) error { return c.DeleteBGPConfig(ctx, "default") }, "/bgp/config", `[{"_id":"x"}]`, `[]`},
+		"patch": {
+			func(c *ApiClient) error {
+				_, err := c.PatchWLAN(ctx, "default", "id1", &WLANPatch{Name: Set("x")})
+				return err
+			},
+			"/rest/wlanconf", `{"data":[{"_id":"id1"}]}`, `{"data":[]}`,
+		},
+	} {
+		for list, missing := range map[string]bool{tc.with: false, tc.none: true, "": false} {
+			t.Run(name+" "+list, func(t *testing.T) {
+				srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+					if r.Method != http.MethodGet || !strings.HasSuffix(r.URL.Path, tc.list) || list == "" {
+						w.WriteHeader(http.StatusNotFound)
+						return
+					}
+					_, _ = io.WriteString(w, list)
+				})
+				err := tc.call(apiKeyClient(t, Config{BaseURL: srv.URL}))
+				var api *APIError
+				if errors.Is(err, ErrNotFound) != missing || !errors.As(err, &api) || api.Status != http.StatusNotFound {
+					t.Errorf("err = %v, want not found: %v", err, missing)
+				}
+			})
+		}
+	}
+}
+
+func TestACreateIsNeverNotFound(t *testing.T) {
+	ctx := context.Background()
+	c, _ := answering(t, http.StatusNotFound, `{"code":"api.err.BgpUnsupportedDevice"}`)
+	for name, create := range map[string]func() error{
+		"v1": func() error { _, err := c.CreateWLAN(ctx, "default", &WLAN{}); return err },
+		"v2": func() error { _, err := c.CreateBGPConfig(ctx, "default", &BGPConfig{}); return err },
+	} {
+		var api *APIError
+		if err := create(); errors.Is(err, ErrNotFound) || !errors.As(err, &api) {
+			t.Errorf("%s: err = %v", name, err)
 		}
 	}
 }

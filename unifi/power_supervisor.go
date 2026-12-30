@@ -177,11 +177,5 @@ func (c *ApiClient) DeletePowerSupervisor(
 	ctx context.Context,
 	site, id string,
 ) error {
-	return c.do(
-		ctx,
-		http.MethodDelete,
-		fmt.Sprintf("%s/%s", c.powerSupervisorsPath(site), id),
-		struct{}{},
-		nil,
-	)
+	return deleteResource(ctx, c, c.powerSupervisorsPath(site)+"/"+id)
 }

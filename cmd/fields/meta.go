@@ -767,7 +767,7 @@ func (f *metaField) clearStrategy() string {
 		case m.null == "NULL-CLEARS":
 			s = "ClearWithNull"
 		case slices.ContainsFunc([]string{m.empty, m.omit, m.null}, unsetVaries):
-			continue // depends on the kind of object
+			return "" // depends on the kind of object
 		default:
 			s = "ClearNotPossible"
 		}

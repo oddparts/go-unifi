@@ -9,7 +9,7 @@ import (
 
 func TestMetaUnset(t *testing.T) {
 	r := &metaResource{name: "DpiApp", collection: "dpiapp", fields: []*metaField{
-		{wire: "apps"}, {wire: "qos"}, {wire: "dns"},
+		{wire: "apps"}, {wire: "qos"}, {wire: "dns"}, {wire: "ntp", clearable: true}, {wire: "tftp", clearable: true},
 	}}
 	b := &metaBuilder{resources: []*metaResource{r}, releases: 1}
 	err := b.addRelease(0, releaseBehavior{Measured: behavior.Artifact{
@@ -21,6 +21,7 @@ func TestMetaUnset(t *testing.T) {
 			"apps": {Empty: "EMPTY-IGNORED", Omit: "OMIT-KEEPS", Null: "NULL-CLEARS"},
 			"qos":  {Empty: "EMPTY-CLEARS (stored 0)", Omit: "OMIT-KEEPS", Null: "NULL-REJECTED (400 x)"},
 			"dns":  {Empty: "EMPTY-VARIES (a; b)", Omit: "OMIT-KEEPS", Null: "NULL-KEEPS"},
+			"ntp":  {Empty: "EMPTY-VARIES (a; b)", Omit: "OMIT-KEEPS", Null: "NULL-KEEPS"},
 		}},
 	}})
 	if err != nil {
@@ -30,7 +31,9 @@ func TestMetaUnset(t *testing.T) {
 	for _, f := range r.fields {
 		got[f.wire] = f
 	}
-	for wire, want := range map[string]string{"apps": "ClearWithNull", "qos": "ClearWithEmpty", "dns": ""} {
+	for wire, want := range map[string]string{
+		"apps": "ClearWithNull", "qos": "ClearWithEmpty", "dns": "", "ntp": "", "tftp": "ClearWithEmpty",
+	} {
 		if s := got[wire].clearStrategy(); s != want {
 			t.Errorf("%s: clear strategy %q, want %q", wire, s, want)
 		}

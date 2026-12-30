@@ -120,7 +120,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
   that returns the error at once, where the client used to sleep it out.
 - A redirect that would turn a write into a `GET` is an error. The `GET`'s answer
   used to count as the write's.
-- An answer that is not JSON is an `*APIError` with the text in `Body`.
+- An answer that is not JSON is an `*APIError` with the text in `Body`, whatever
+  its status. A delete or a command answered with a login page used to succeed.
 - A 5xx is no longer retried when it carries an `api.err` code, or for a `PATCH`
   sent through `Do`.
 

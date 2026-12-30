@@ -514,11 +514,16 @@ func (c *ApiClient) doRequest(
 	if !refused && readErr != nil {
 		return fmt.Errorf("unable to read body: %s %s %w", method, target, readErr)
 	}
+	// Such as a proxy's login page, which must not count as a completed write.
+	notJSON := !refused && len(bytes.TrimSpace(body)) > 0 && !json.Valid(body)
 	// The v1 API can refuse a request and still answer 200.
-	if refused || envelopeRefuses(body) {
+	if refused || notJSON || envelopeRefuses(body) {
 		apiErr := decodeAPIError(body, append(c.secrets(resp), payloadSecrets(reqBytes)...))
 		apiErr.Status, apiErr.Method, apiErr.Path = resp.StatusCode, method, reqURL.EscapedPath()
 		apiErr.login = relativeURL == c.loginPath
+		if notJSON {
+			apiErr.Message = "the answer is not JSON"
+		}
 		return c.requestError(apiErr, resp, respBody, reqBytes, reqURL.Redacted())
 	}
 

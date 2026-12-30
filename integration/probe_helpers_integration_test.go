@@ -655,6 +655,16 @@ func verdict(status int, body any) string {
 	return fmt.Sprintf("rejected %d", status)
 }
 
+// skipUnmeasured ends a probe that cannot measure here. When recording it fails:
+// the previous release's answers would pass for this one's.
+func skipUnmeasured(t *testing.T, format string, args ...any) {
+	t.Helper()
+	if behaviorWriteRequested() {
+		t.Fatalf("not measured: "+format, args...)
+	}
+	t.Skipf(format, args...)
+}
+
 // mustJudge stops the probe unless the answer to a write without field, or with
 // it empty, was about that write.
 func mustJudge(t *testing.T, field string, status int, body any) {

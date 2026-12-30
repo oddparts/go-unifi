@@ -59,7 +59,7 @@ func TestIntegrationBGPConfigWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		t.Skip("no emulated gateway available for this controller target")
+		skipUnmeasured(t, "no emulated gateway available for this controller target")
 	}
 	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
@@ -160,7 +160,7 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		t.Skip("no emulated gateway available for this controller target")
+		skipUnmeasured(t, "no emulated gateway available for this controller target")
 	}
 	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 

@@ -35,12 +35,12 @@ func TestIntegrationDeviceWriteContract(t *testing.T) {
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
 	if len(devices) != 1 {
-		t.Skip("no emulated gateway available for this controller target")
+		skipUnmeasured(t, "no emulated gateway available for this controller target")
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
-		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
+		skipUnmeasured(t, "adopted %s but the controller lists no device with that MAC", adopted.MAC)
 	}
 	writePath := "/api/s/" + c.Site + "/rest/device/" + id
 	statPath := "/api/s/" + c.Site + "/stat/device/" + adopted.MAC
@@ -177,12 +177,12 @@ func TestIntegrationDevicePortOverridesWriteContract(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
-		t.Skip("no emulated switch available for this controller target")
+		skipUnmeasured(t, "no emulated switch available for this controller target")
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
-		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
+		skipUnmeasured(t, "adopted %s but the controller lists no device with that MAC", adopted.MAC)
 	}
 	devicePath := "/api/s/" + c.Site + "/rest/device/" + id
 
@@ -796,25 +796,12 @@ func TestIntegrationSiteWriteContract(t *testing.T) {
 	newSitePath := "/api/s/" + newSiteName + "/cmd/sitemgr"
 
 	// update-site addresses the TARGET site's own slug in the URL, and desc
-	// is the only field it writes. HTTP 401 here is an auth failure, not a
-	// validation result, and is never filed as one: measured separately (by
-	// hand, against a site that outlives any one test run) this probe's own
-	// admin session never gains site-context for a site it just created on
-	// the UniFi OS harness -- api.err.NoSiteContext, every time, across
-	// retries and a fresh re-login, although is_super is true and the
-	// create above used the very same session -- while the standalone
-	// harness's session gets that context immediately. There is no
-	// different role or auth path this probe can acquire that grants it:
-	// UOS's direct-network harness simply never wires a newly created
-	// site's context to any session. That is a harness limitation, so a
-	// 401 here skips the rest of this probe's site-lifecycle measurement
-	// instead of asserting a contract fact from it.
-	updateBody, updateStatus, updateErr := s.PostJSON(ctx, newSitePath, map[string]any{"cmd": "update-site", "desc": "probe-renamed"})
-	if updateStatus == 401 {
-		t.Skipf("update-site on the site just created answered HTTP 401 (%v) on %s -- an auth failure "+
-			"proves nothing about the contract; skipping the rest of this probe's site-lifecycle "+
-			"measurement here rather than asserting through it", updateBody, harnessName())
+	// is the only field it writes. A console lets a session into a new site only
+	// seconds later, or never when reached past UniFi OS, and answers 401 till then.
+	if err := livetest.AwaitSiteAccess(ctx, s, newSiteName); err != nil {
+		skipUnmeasured(t, "%v on %s", err, harnessName())
 	}
+	_, updateStatus, updateErr := s.PostJSON(ctx, newSitePath, map[string]any{"cmd": "update-site", "desc": "probe-renamed"})
 	if updateStatus/100 != 2 {
 		t.Fatalf("update-site rejected (HTTP %d): %v", updateStatus, updateErr)
 	}

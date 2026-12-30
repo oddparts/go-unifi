@@ -1184,13 +1184,13 @@ func TestIntegrationDevicePortOverridesDiscard(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "USM8P"})
 	if len(emulated) != 1 {
-		t.Skip("no emulated switch available for this controller target")
+		skipUnmeasured(t, "no emulated switch available for this controller target")
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
-		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
+		skipUnmeasured(t, "adopted %s but the controller lists no device with that MAC", adopted.MAC)
 	}
 
 	// tagged_networkconf_ids needs two real network ids: a singleton round-
@@ -1391,12 +1391,12 @@ func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
 
 	emulated := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: "U7PRO"})
 	if len(emulated) != 1 {
-		t.Skip("no emulated access point available for this controller target")
+		skipUnmeasured(t, "no emulated access point available for this controller target")
 	}
 	adopted := livetest.AdoptDevice(ctx, t, c, s, emulated[0].MAC)
 	id := deviceIDForMAC(ctx, t, s, c.Site, adopted.MAC)
 	if id == "" {
-		t.Skipf("adopted %s but the controller lists no device with that MAC", adopted.MAC)
+		skipUnmeasured(t, "adopted %s but the controller lists no device with that MAC", adopted.MAC)
 	}
 	writePath := "/api/s/" + c.Site + "/rest/device/" + id
 
@@ -1502,7 +1502,7 @@ func TestIntegrationDeviceRadioTableWrites(t *testing.T) {
 	}
 	sort.Strings(names)
 	if len(names) < 2 || names[0] == "" {
-		t.Skipf("the AP reports %v; two named radios are needed to tell an unnamed entry being "+
+		skipUnmeasured(t, "the AP reports %v; two named radios are needed to tell an unnamed entry being "+
 			"kept from one being dropped", names)
 	}
 	target, other := names[0], names[1]

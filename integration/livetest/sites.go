@@ -146,7 +146,7 @@ func (p *siteProvisioner) CreateSite(ctx context.Context, c *testkit.Controller,
 			return "", nil, fmt.Errorf("grant site %s: %w", name, err)
 		}
 	}
-	if err := awaitSiteAccess(ctx, s, name); err != nil {
+	if err := AwaitSiteAccess(ctx, s, name); err != nil {
 		return "", nil, err
 	}
 	return name, func(ctx context.Context) error {
@@ -203,11 +203,11 @@ func grantSite(ctx context.Context, c *testkit.Controller, s *Session, siteID st
 // siteAccessTimeout bounds the wait for a new site to accept the session.
 const siteAccessTimeout = time.Minute
 
-// awaitSiteAccess waits until the new site answers the session. Measured on
+// AwaitSiteAccess waits until the new site answers the session. Measured on
 // Network 11.0.104 with an API key: about half of new sites answer HTTP 401
 // api.err.NoSiteContext for roughly ten seconds after add-site, then work,
 // and a delete-site in that window is refused with 403.
-func awaitSiteAccess(ctx context.Context, s *Session, site string) error {
+func AwaitSiteAccess(ctx context.Context, s *Session, site string) error {
 	deadline := time.Now().Add(siteAccessTimeout)
 	for {
 		_, status, err := s.GetJSON(ctx, "/api/s/"+site+"/stat/sysinfo")

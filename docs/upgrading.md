@@ -125,6 +125,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
   refused it for its login or rate limit, the client reads again and reapplies the
   patch. If it may have been stored, as after a 5xx or a lost connection, the
   error matches `ErrOutcomeUnknown`: read the object before you repeat the patch.
+- `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
+  `matching_target` of `EXTERNAL_SOURCE` on Network 10 and 11, where one such
+  policy makes the site's policy list answer 500.
 - One call waits at most two minutes between its attempts. A `Retry-After` beyond
   that returns the error at once, where the client used to sleep it out.
 - A redirect that would turn a write into a `GET` is an error. The `GET`'s answer

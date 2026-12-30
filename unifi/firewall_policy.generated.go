@@ -413,7 +413,7 @@ func (c *ApiClient) DeleteFirewallPolicy(ctx context.Context, site string, id st
 	return deleteResource(ctx, c, fmt.Sprintf("v2/api/site/%s/firewall-policies/%s", site, id))
 }
 
-func (c *ApiClient) CreateFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
+func (c *ApiClient) createFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
 	return bareOne[FirewallPolicy](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/firewall-policies", site), d)
 }
 
@@ -525,10 +525,4 @@ type FirewallPolicySourcePatch struct {
 	WebMatchingType       Opt[string]      `json:"web_matching_type,omitzero"`
 	WireguardUserIDs      OptSlice[string] `json:"wireguard_user_ids,omitzero"`
 	ZoneID                Opt[string]      `json:"zone_id,omitzero"`
-}
-
-// PatchFirewallPolicy overlays p on the stored object and writes it back,
-// keeping keys this client does not model.
-func (c *ApiClient) PatchFirewallPolicy(ctx context.Context, site, id string, p *FirewallPolicyPatch) (*FirewallPolicy, error) {
-	return replaceRMW[FirewallPolicy](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/firewall-policies", site), id), p)
 }

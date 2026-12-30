@@ -139,7 +139,10 @@ omitempty = false
 # given. Do not pin omitempty = false here
 # again without re-measuring create.
 
+# Create and patch are checked first: see refuseExternalSource.
 [FirewallPolicy]
+wrapped = ["create"]
+patch = "type"
 path = "firewall-policies"
 v2_route = "/api/site/{site}/firewall-policies"
 

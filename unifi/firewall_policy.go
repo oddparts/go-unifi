@@ -5,7 +5,43 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 )
+
+// CreateFirewallPolicy creates a policy. It refuses a source matching target of
+// EXTERNAL_SOURCE where that breaks the site's policy list.
+func (c *ApiClient) CreateFirewallPolicy(ctx context.Context, site string, d *FirewallPolicy) (*FirewallPolicy, error) {
+	if d.Source != nil {
+		if err := c.refuseExternalSource(value(d.Source.MatchingTarget)); err != nil {
+			return nil, err
+		}
+	}
+	return c.createFirewallPolicy(ctx, site, d)
+}
+
+// PatchFirewallPolicy overlays p on the stored object and writes it back, keeping
+// keys this client does not model. A set array is replaced whole. It refuses what
+// CreateFirewallPolicy does.
+func (c *ApiClient) PatchFirewallPolicy(ctx context.Context, site, id string, p *FirewallPolicyPatch) (*FirewallPolicy, error) {
+	if p != nil {
+		source, _ := p.Source.Get()
+		target, _ := source.MatchingTarget.Get()
+		if err := c.refuseExternalSource(target); err != nil {
+			return nil, err
+		}
+	}
+	return replaceRMW[FirewallPolicy](ctx, c, c.listed(fmt.Sprintf("v2/api/site/%s/firewall-policies", site), id), p)
+}
+
+// refuseExternalSource guards the majors measured to answer such a policy, and
+// every policy list after it, with HTTP 500. meta.Quirks has the same fact.
+func (c *ApiClient) refuseExternalSource(target string) error {
+	major, _, _ := strings.Cut(c.version, ".")
+	if target != "EXTERNAL_SOURCE" || major != "10" && major != "11" {
+		return nil
+	}
+	return fmt.Errorf("UniFi Network %s stops listing the site's firewall policies once one has source.matching_target EXTERNAL_SOURCE", c.version)
+}
 
 // FirewallPolicyOrder is the order of the user-defined policies between two
 // zones, listed by whether they run before or after the predefined ones.

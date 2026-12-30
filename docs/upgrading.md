@@ -140,6 +140,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
   the whole collection.
 - One call waits at most two minutes between its attempts. A `Retry-After` beyond
   that returns the error at once, where the client used to sleep it out.
+- A redirect to another scheme, host or port is an error, because the credentials
+  would go along. If your controller redirects `http` to `https`, set `BaseURL` to
+  the `https` address.
 - A redirect that would turn a write into a `GET` is an error. The `GET`'s answer
   used to count as the write's.
 - An answer that is not JSON is an `*APIError` with the text in `Body`, whatever

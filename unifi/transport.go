@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -48,15 +49,14 @@ var permanentErrorRe = regexp.MustCompile(
 	`stopped after \d+ redirects\z|unsupported protocol scheme|invalid header|certificate is not trusted`)
 
 var (
-	errUnsafeRedirect  = errors.New("refused a redirect to another host or from https to http")
+	errUnsafeRedirect  = errors.New("refused a redirect to another scheme, host or port; set the base URL to the address that serves the API")
 	errRedirectedWrite = errors.New("refused a redirect that turns a write into a read; the write may have been carried out")
 )
 
-// checkRedirect keeps credentials on the host they were given for: net/http
-// forwards X-Api-Key, X-Csrf-Token and a login body to any host.
+// checkRedirect keeps credentials with the service they were given for: net/http
+// forwards X-Api-Key, X-Csrf-Token and a login body to any other.
 func checkRedirect(req *http.Request, via []*http.Request) error {
-	first := via[0].URL
-	if !strings.EqualFold(req.URL.Hostname(), first.Hostname()) || first.Scheme == "https" && req.URL.Scheme != "https" {
+	if origin(req.URL) != origin(via[0].URL) {
 		return errUnsafeRedirect
 	}
 	if req.Method != via[0].Method {
@@ -66,6 +66,11 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 		return errors.New("stopped after 10 redirects") // the net/http default
 	}
 	return nil
+}
+
+func origin(u *url.URL) string {
+	port := cmp.Or(u.Port(), map[string]string{"http": "80", "https": "443"}[u.Scheme])
+	return u.Scheme + "://" + net.JoinHostPort(strings.ToLower(u.Hostname()), port)
 }
 
 func newTransport() *http.Transport {

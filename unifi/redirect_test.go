@@ -2,15 +2,18 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
 
-func TestRedirectKeepsCredentialsOnHost(t *testing.T) {
+func TestRedirectKeepsCredentialsWithTheirService(t *testing.T) {
 	received := ""
 	target := func(_ http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
@@ -29,13 +32,10 @@ func TestRedirectKeepsCredentialsOnHost(t *testing.T) {
 	srcTLS := httptest.NewTLSServer(http.HandlerFunc(redirect))
 	t.Cleanup(srcTLS.Close)
 
-	for name, tc := range map[string]struct {
-		from, to string
-		refused  bool
-	}{
-		"same host, other port": {src.URL, plain.URL, false},
-		"other host":            {src.URL, strings.Replace(plain.URL, "127.0.0.1", "localhost", 1), true},
-		"https to http":         {srcTLS.URL, plain.URL, true},
+	for name, tc := range map[string]struct{ from, to string }{
+		"same host, other port": {src.URL, plain.URL},
+		"other host":            {src.URL, strings.Replace(plain.URL, "127.0.0.1", "localhost", 1)},
+		"https to http":         {srcTLS.URL, plain.URL},
 	} {
 		for _, method := range []string{http.MethodGet, http.MethodPost} {
 			t.Run(name+" "+method, func(t *testing.T) {
@@ -44,20 +44,52 @@ func TestRedirectKeepsCredentialsOnHost(t *testing.T) {
 				waits := recordWaits(c)
 
 				err := c.Do(context.Background(), method, "x", map[string]string{"a": "b"}, nil)
-				if errors.Is(err, errUnsafeRedirect) != tc.refused || !tc.refused && err != nil {
+				if !errors.Is(err, errUnsafeRedirect) {
 					t.Errorf("err = %v", err)
 				}
-				want := method + ` test-key {"a":"b"}`
-				if tc.refused {
-					want = ""
-				}
-				if received != want {
-					t.Errorf("target received %q, want %q", received, want)
+				if received != "" {
+					t.Errorf("target received %q", received)
 				}
 				if len(*waits) != 0 {
 					t.Errorf("retried: %v", *waits)
 				}
 			})
+		}
+	}
+}
+
+func TestRedirectWithinTheControllerIsFollowed(t *testing.T) {
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/moved" {
+				http.Redirect(w, r, "/moved", http.StatusTemporaryRedirect)
+				return
+			}
+			body, _ := io.ReadAll(r.Body)
+			_, _ = fmt.Fprintf(w, "[%q,%s]", r.Header.Get("X-Api-Key"), body)
+		})
+		var got json.RawMessage
+		err := apiKeyClient(t, Config{BaseURL: srv.URL}).Do(context.Background(), method, "x", "body", &got)
+		if err != nil || string(got) != `["test-key","body"]` {
+			t.Errorf("%s: got %s, %v", method, got, err)
+		}
+	}
+}
+
+func TestOriginComparesEffectivePorts(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		same bool
+	}{
+		{"https://Unifi", "https://unifi:443/x", true},
+		{"http://[::1]", "http://[::1]:80", true},
+		{"https://unifi", "https://unifi:8443", false},
+		{"http://unifi:443", "https://unifi:443", false},
+	} {
+		a, _ := url.Parse(tc.a)
+		b, _ := url.Parse(tc.b)
+		if got := origin(a) == origin(b); got != tc.same {
+			t.Errorf("%s and %s: same = %v", tc.a, tc.b, got)
 		}
 	}
 }

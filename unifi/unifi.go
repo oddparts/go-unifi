@@ -336,7 +336,7 @@ func (c *ApiClient) probeKind(ctx context.Context) (ControllerKind, error) {
 	probe := *c.c
 	probe.http = &httpClient
 	// Its cookies must not reach other requests, so it gets no jar.
-	resp, err := probe.do(req, nil)
+	resp, _, err := probe.do(req, nil)
 	if err != nil {
 		return "", err
 	}
@@ -532,12 +532,13 @@ func (c *ApiClient) doRequest(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	unsure := false
 	defer func() {
-		if err != nil && !readOnly(method) && relativeURL != c.loginPath && mayHaveWritten(err) {
+		if err != nil && !readOnly(method) && relativeURL != c.loginPath && (unsure || mayHaveWritten(err)) {
 			err = fmt.Errorf("%w: %w", ErrOutcomeUnknown, err)
 		}
 	}()
-	resp, err := client.do(req, s.jar)
+	resp, unsure, err := client.do(req, s.jar)
 	if err != nil {
 		return fmt.Errorf("unable to perform request: %s %s %w", method, target, err)
 	}

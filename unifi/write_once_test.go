@@ -100,3 +100,14 @@ func TestWriteThatNeverLeftHasAKnownOutcome(t *testing.T) {
 		t.Errorf("%d attempts to connect", attempts.Load())
 	}
 }
+
+func TestDeleteStoppedAfterAFailureIsUncertain(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, "{}", "{}", answer(http.StatusBadGateway, ""))
+	ctx, cancel := context.WithCancel(context.Background())
+	onWait(c, func(time.Duration) time.Duration { cancel(); return time.Hour })
+	err := c.DeleteWLAN(ctx, "default", "id1")
+	if !errors.Is(err, context.Canceled) || !errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.writes()))
+	}
+}

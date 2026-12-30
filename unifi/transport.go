@@ -104,8 +104,9 @@ func newRetryClient(client *http.Client) *retryClient {
 }
 
 // do sends req with jar's cookies, retrying up to retryMax times. The last
-// response is returned whatever its status, for the caller to decode.
-func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response, error) {
+// response is returned whatever its status, for the caller to decode. unsure says
+// that an attempt before the last may have been carried out.
+func (c *retryClient) do(req *http.Request, jar http.CookieJar) (resp *http.Response, unsure bool, err error) {
 	client := *c.http
 	client.Jar = jar
 	ctx := req.Context()
@@ -124,7 +125,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 		if req.GetBody != nil {
 			body, err := req.GetBody()
 			if err != nil {
-				return nil, err
+				return nil, unsure, err
 			}
 			try.Body = body
 		}
@@ -147,6 +148,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 		wait := c.backoff(attempt, resp)
 		if retry && attempt < c.retryMax && wait <= maxRetryWait-waited {
 			waited += wait
+			unsure = unsure || !dialFailed(err) && (resp == nil || resp.StatusCode != http.StatusTooManyRequests)
 			if err == nil {
 				drain(resp)
 			}
@@ -163,7 +165,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 			select {
 			case <-ctx.Done():
 				c.http.CloseIdleConnections()
-				return nil, fmt.Errorf("%w: %w", errStoppedWaiting, ctx.Err())
+				return nil, unsure, fmt.Errorf("%w: %w", errStoppedWaiting, ctx.Err())
 			case <-c.after(wait):
 			}
 			continue
@@ -177,9 +179,11 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 		}
 		if err != nil {
 			c.http.CloseIdleConnections()
-			return nil, err
+			return nil, unsure, err
 		}
-		return resp, nil
+		// Any other answer about the object settles what became of it.
+		undecided := resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusTooManyRequests
+		return resp, unsure && undecided, nil
 	}
 }
 

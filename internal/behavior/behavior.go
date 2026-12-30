@@ -181,6 +181,9 @@ type EmptySemantics struct {
 	Empty string `json:"empty"`
 	Omit  string `json:"omit"`
 	Null  string `json:"null,omitempty"`
+	// Wrote is the JSON written for Empty. Older entries carry it only where
+	// it was "" for a field that is not a string.
+	Wrote string `json:"wrote,omitempty"`
 }
 
 // Agrees reports whether got repeats every verdict recorded in e.

@@ -83,7 +83,7 @@ func MeasureUnset(path string, def any, hasDef bool, open func() (Instance, erro
 		kind string
 		into *string
 	}{{"EMPTY", &out.Empty}, {"NULL", &out.Null}, {"OMIT", &out.Omit}} {
-		v, err := measureOne(w.kind, path, def, hasDef, open)
+		v, err := measureOne(w.kind, path, def, hasDef, open, &out.Wrote)
 		if err != nil {
 			return behavior.EmptySemantics{}, fmt.Errorf("%s: %w", w.kind, err)
 		}
@@ -92,7 +92,8 @@ func MeasureUnset(path string, def any, hasDef bool, open func() (Instance, erro
 	return out, nil
 }
 
-func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, error)) (string, error) {
+// measureOne sets wrote to the zero that an EMPTY measurement writes.
+func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, error), wrote *string) (string, error) {
 	in, err := open()
 	if err != nil {
 		return "", err
@@ -124,6 +125,11 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 			return "", fmt.Errorf("%s holds a %T, which has no zero value", path, original)
 		}
 		doc = WithPath(in.Stored, path, zero)
+		raw, err := json.Marshal(zero)
+		if err != nil {
+			return "", err
+		}
+		*wrote = string(raw)
 	}
 	status, code, err := in.Put(doc)
 	if err != nil {
@@ -329,7 +335,14 @@ func MergeUnset(byBranch map[string]behavior.EmptySemantics) behavior.EmptySeman
 		}
 		return kind + "-VARIES (" + strings.Join(all, "; ") + ")"
 	}
+	wrote := byBranch[branches[0]].Wrote
+	for _, sem := range byBranch {
+		if sem.Wrote != wrote {
+			wrote = ""
+		}
+	}
 	return behavior.EmptySemantics{
+		Wrote: wrote,
 		Empty: merge("EMPTY", func(s behavior.EmptySemantics) string { return s.Empty }),
 		Omit:  merge("OMIT", func(s behavior.EmptySemantics) string { return s.Omit }),
 		Null:  merge("NULL", func(s behavior.EmptySemantics) string { return s.Null }),

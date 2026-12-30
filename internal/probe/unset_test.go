@@ -1,6 +1,7 @@
 package probe
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -83,6 +84,9 @@ func TestMeasureUnset(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
+		zero, _ := zeroOf(tc.seed)
+		raw, _ := json.Marshal(zero)
+		tc.want.Wrote = string(raw)
 		if got != tc.want {
 			t.Errorf("%s: got %+v, want %+v", tc.name, got, tc.want)
 		}
@@ -152,6 +156,7 @@ func TestMeasureUnsetKeepsSecretsOutOfItsResults(t *testing.T) {
 			changed = map[string]any{head: original.(string) + "2"}
 		}
 		got, err := MeasureUnset(path, nil, false, open(changed))
+		got.Wrote = ""
 		if want := (behavior.EmptySemantics{
 			Empty: "EMPTY-REPLACED-secret", Null: "NULL-REPLACED-secret", Omit: "OMIT-REPLACED-secret",
 		}); err != nil || got != want {

@@ -131,16 +131,15 @@ func (f FieldMeta) SecretCandidate() bool {
 	return len(f.Wire) > 1 && f.Wire[:2] == "x_"
 }
 
-// ClearStrategy is how a stored value was measured to be cleared. For a field that
-// is not a string, ClearWithEmpty does not say which of the two writes was tried:
-// Account.tunnel_medium_type took "" and Network.wan_smartq_down_rate took 0.
+// ClearStrategy is how a stored value was measured to be cleared.
 type ClearStrategy uint8
 
 const (
 	// ClearUnmeasured also covers releases that disagree, and fields that some
 	// way of clearing was not tried on.
 	ClearUnmeasured  ClearStrategy = iota
-	ClearWithEmpty                 // writing "", or the zero of the field's type, clears
+	ClearWithEmpty                 // writing "" clears, whatever the field's type
+	ClearWithZero                  // writing 0, false or [], whichever is the field's type, clears
 	ClearByOmitting                // leaving the field out clears
 	ClearWithNull                  // writing null clears
 	ClearNotPossible               // all three were tried, and none clears

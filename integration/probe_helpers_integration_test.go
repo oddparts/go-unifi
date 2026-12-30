@@ -531,7 +531,7 @@ func storedEmptySemantics(
 	omit := classify("OMIT", put(doc))
 	mustRestore(t, field, put(clone(seed)))
 
-	return behavior.EmptySemantics{Empty: empty, Omit: omit}
+	return behavior.EmptySemantics{Empty: empty, Omit: omit, Wrote: string(mustJSON(t, blank))}
 }
 
 // neverHeldEmptySemantics measures empty-vs-absent for a field that a branch

@@ -519,3 +519,20 @@ func TestPublishedSecretsWithPlainNames(t *testing.T) {
 		}
 	}
 }
+
+// Both are numbers. The account took "" and the network took 0.
+func TestClearStrategyTellsEmptyFromZero(t *testing.T) {
+	for _, tc := range []struct {
+		goType, wire string
+		want         meta.ClearStrategy
+	}{
+		{"Account", "tunnel_medium_type", meta.ClearWithEmpty},
+		{"DNSRecord", "ttl", meta.ClearWithEmpty},
+		{"Network", "wan_smartq_down_rate", meta.ClearWithZero},
+	} {
+		fs, _ := meta.Lookup("unifi", tc.goType)
+		if got := fs[slices.IndexFunc(fs, func(f meta.FieldMeta) bool { return f.Wire == tc.wire })].ClearStrategy; got != tc.want {
+			t.Errorf("%s.%s: strategy %d, want %d", tc.goType, tc.wire, got, tc.want)
+		}
+	}
+}

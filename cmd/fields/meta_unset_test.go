@@ -11,10 +11,11 @@ func TestMetaUnset(t *testing.T) {
 	r := &metaResource{name: "DpiApp", collection: "dpiapp", fields: []*metaField{
 		// In wire order, as lookups search them.
 		{wire: "apps"},
+		{wire: "code", typ: "int64"},
 		{wire: "dns"},
 		{wire: "ftp"},
 		{wire: "ntp", clearable: true},
-		{wire: "qos"},
+		{wire: "qos", typ: "int64"},
 		{wire: "sip"},
 		{wire: "tftp", clearable: true},
 	}}
@@ -22,7 +23,10 @@ func TestMetaUnset(t *testing.T) {
 	err := b.addRelease(0, releaseBehavior{Measured: behavior.Artifact{
 		// An Empty entry that wrote "" to a number gives way to the zero write.
 		Empty: map[string]map[string]behavior.EmptySemantics{
-			"dpiapp": {"qos": {Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS"}},
+			"dpiapp": {
+				"qos":  {Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS", Wrote: `""`},
+				"code": {Empty: "EMPTY-CLEARS", Omit: "OMIT-KEEPS", Wrote: `""`},
+			},
 		},
 		Unset: map[string]map[string]behavior.EmptySemantics{"dpiapp": {
 			"apps": {Empty: "EMPTY-IGNORED", Omit: "OMIT-KEEPS", Null: "NULL-CLEARS"},
@@ -41,7 +45,7 @@ func TestMetaUnset(t *testing.T) {
 		got[f.wire] = f
 	}
 	for wire, want := range map[string]string{
-		"apps": "ClearWithNull", "qos": "ClearWithEmpty", "dns": "", "ntp": "", "tftp": "ClearWithEmpty",
+		"apps": "ClearWithNull", "code": "ClearWithEmpty", "qos": "ClearWithZero", "dns": "", "ntp": "", "tftp": "ClearWithEmpty",
 		"sip": "ClearNotPossible", "ftp": "",
 	} {
 		if s := got[wire].clearStrategy(); s != want {

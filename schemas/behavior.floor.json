@@ -280,11 +280,13 @@
       },
       "tunnel_medium_type": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "tunnel_type": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "ulp_user_id": {
         "empty": "EMPTY-CLEARS",
@@ -292,7 +294,8 @@
       },
       "vlan": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "x_password": {
         "empty": "EMPTY-CLEARS",
@@ -334,7 +337,8 @@
     "dhcpoption": {
       "code": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "name": {
         "empty": "EMPTY-REJECTED",
@@ -346,7 +350,8 @@
       },
       "width": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       }
     },
     "dpiapp": {
@@ -372,11 +377,13 @@
       },
       "qos_rate_max_down": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "qos_rate_max_up": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       }
     },
     "dpigroup": {
@@ -478,19 +485,23 @@
       },
       "network_auth_type": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "network_type": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "venue_group": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "venue_type": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       }
     },
     "hotspotop": {
@@ -722,7 +733,8 @@
       },
       "interim_update_interval": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "name": {
         "empty": "EMPTY-REJECTED",
@@ -764,7 +776,8 @@
       },
       "static-route_distance": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       }
     },
     "scheduletask": {
@@ -790,7 +803,8 @@
     "static-dns": {
       "enabled": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-CLEARS"
+        "omit": "OMIT-CLEARS",
+        "wrote": "\"\""
       },
       "key": {
         "empty": "EMPTY-REJECTED",
@@ -798,11 +812,13 @@
       },
       "port": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-CLEARS"
+        "omit": "OMIT-CLEARS",
+        "wrote": "\"\""
       },
       "priority": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-CLEARS"
+        "omit": "OMIT-CLEARS",
+        "wrote": "\"\""
       },
       "record_type": {
         "empty": "EMPTY-REJECTED",
@@ -810,7 +826,8 @@
       },
       "ttl": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-CLEARS"
+        "omit": "OMIT-CLEARS",
+        "wrote": "\"\""
       },
       "value": {
         "empty": "EMPTY-REJECTED",
@@ -818,7 +835,8 @@
       },
       "weight": {
         "empty": "EMPTY-CLEARS",
-        "omit": "OMIT-CLEARS"
+        "omit": "OMIT-CLEARS",
+        "wrote": "\"\""
       }
     },
     "trafficroutes": {
@@ -852,11 +870,13 @@
       },
       "qos_rate_max_down": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       },
       "qos_rate_max_up": {
         "empty": "EMPTY-REJECTED",
-        "omit": "OMIT-KEEPS"
+        "omit": "OMIT-KEEPS",
+        "wrote": "\"\""
       }
     },
     "wlanconf": {

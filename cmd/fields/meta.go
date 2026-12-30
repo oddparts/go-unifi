@@ -67,6 +67,7 @@ type metaFacts struct {
 	enum                                                     *behavior.EnumVocabulary
 	factory                                                  *string
 	written, mirrors, sideEffects, empty, omit, null         string
+	wroteString                                              bool // empty is what "" did, whatever the field's type
 	declaredOn, storedOn, populatedOn                        uint64
 	uiSends, owns, uosExcludes                               []string
 	emptyWhen                                                map[string]behavior.EmptySemantics
@@ -591,7 +592,9 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 	}
 	for key, byPath := range m.Empty {
 		for path, v := range byPath {
-			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) { f.empty, f.omit, f.null = v.Empty, v.Omit, v.Null })
+			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) {
+				f.empty, f.omit, f.null, f.wroteString = v.Empty, v.Omit, v.Null, v.Wrote == `""`
+			})
 		}
 	}
 	// Set after Empty: Unset wrote the zero value the SDK sends, where an
@@ -601,6 +604,7 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 			word := func(s string) string { w, _, _ := strings.Cut(s, " ("); return w }
 			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) {
 				f.empty, f.omit, f.null = word(v.Empty), word(v.Omit), word(v.Null)
+				f.wroteString = v.Wrote == `""`
 			})
 		}
 	}
@@ -771,6 +775,8 @@ func (f *metaField) clearStrategy() string {
 		switch {
 		case m.empty == "":
 			continue
+		case m.empty == "EMPTY-CLEARS" && f.typ != "string" && !m.wroteString:
+			s = "ClearWithZero"
 		case m.empty == "EMPTY-CLEARS":
 			s = "ClearWithEmpty"
 		case m.omit == "OMIT-CLEARS":

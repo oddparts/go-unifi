@@ -108,6 +108,9 @@ facts imports `oddparts.dev/go-unifi/meta`.
 `Measured.DeclaredOn` those whose class in the controller has the field. A
 resource has one or the other.
 
+`ClearWithEmpty` means that writing `""` cleared the field, also where the
+field is a number. `ClearWithZero` means `0`, `false` or `[]`.
+
 ## New
 
 - `LANPatch.Purpose` moves a network between corporate, guest and vlan-only.

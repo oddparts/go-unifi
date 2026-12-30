@@ -33,6 +33,7 @@ type metaInput struct {
 type metaResource struct {
 	pkg, goType, name, collection, path string
 	v2                                  bool
+	ownClient                           bool // written by hand, on paths of its own
 	since, until                        string
 	branches                            []string
 	measured                            []metaResourceFacts // per release
@@ -159,7 +160,7 @@ func metaStructure(root string, in metaInput) ([]*metaResource, error) {
 				r.name, r.collection = "Setting"+obj.Name(), "setting"
 			}
 			if g := in.resources[r.name]; g != nil {
-				r.path, r.v2 = g.ResourcePath, g.IsV2()
+				r.path, r.v2, r.ownClient = g.ResourcePath, g.IsV2(), !g.IsSetting() && !g.emitsAny()
 				if entry, ok := in.index[r.name]; ok {
 					r.collection = entry.Collection
 					for _, f := range r.fields {
@@ -657,9 +658,12 @@ var Resources = []ResourceMeta{
 `, quotedList(names), quotedList(platforms))
 	for _, r := range b.resources {
 		fmt.Fprintf(&out, "{Package: %q, GoType: %q, Name: %q", r.pkg, r.goType, r.name)
-		writeStrings(&out, "Collection", r.collection, "Path", r.path)
-		if r.v2 {
-			out.WriteString(", V2: true")
+		writeStrings(&out, "Collection", r.collection)
+		if !r.ownClient {
+			writeStrings(&out, "Path", r.path)
+			if r.v2 {
+				out.WriteString(", V2: true")
+			}
 		}
 		writeStrings(&out, "Since", r.since, "Until", r.until)
 		if len(r.branches) > 0 {

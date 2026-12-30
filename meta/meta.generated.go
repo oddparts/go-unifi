@@ -173,7 +173,7 @@ var Resources = []ResourceMeta{
 			{Wire: "qos_rate_max_up", GoName: "QOSRateMaxUp", Type: "int64", Pointer: true, Constraint: &Constraint{Pattern: "-1|[2-9]|[1-9][0-9]{1,4}|100000"}, Measured: []Measured{{Releases: 3, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS"}}},
 			{Wire: "site_id", GoName: "SiteID", Type: "string", Envelope: true},
 		}},
-	{Package: "unifi", GoType: "ClientInfo", Name: "ClientInfo", Collection: "clientinfo", Path: "clientinfo",
+	{Package: "unifi", GoType: "ClientInfo", Name: "ClientInfo", Collection: "clientinfo",
 		Branches: []string{"type=VPN", "type=WIRED", "type=WIRELESS", "type=MATTER_THREAD", "type=TELEPORT"}, Measured: []ResourceMeasured{{Releases: 1, Branches: 0x7}, {Releases: 2, Branches: 0x1f}},
 		Fields: []FieldMeta{
 			{Wire: "1x_identity", GoName: "Dot1XIdentity", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x6}}},
@@ -912,7 +912,7 @@ var Resources = []ResourceMeta{
 			{Wire: "volume", GoName: "Volume", Type: "int64", Pointer: true, Constraint: &Constraint{Pattern: "[0-9]|[1-9][0-9]|100", Min: 0, Max: 100, HasBounds: true}},
 			{Wire: "x_baresip_password", GoName: "BaresipPassword", Type: "string", Pointer: true, Sensitive: true, Constraint: &Constraint{Pattern: "^[a-zA-Z0-9_.\\-!~*'()]*"}},
 		}},
-	{Package: "unifi", GoType: "DeviceTag", Name: "DeviceTag", Collection: "devicetag", Path: "devicetag", V2: true,
+	{Package: "unifi", GoType: "DeviceTag", Name: "DeviceTag", Collection: "devicetag",
 		Fields: []FieldMeta{
 			{Wire: "_id", GoName: "ID", Type: "string", Envelope: true},
 			{Wire: "device_mac_additions", GoName: "DeviceMACAdditions", Type: "array<string>"},
@@ -2075,7 +2075,7 @@ var Resources = []ResourceMeta{
 			{Wire: "site_id", GoName: "SiteID", Type: "string", Envelope: true},
 			{Wire: "zone_key", GoName: "ZoneKey", Type: "string", Pointer: true},
 		}},
-	{Package: "unifi", GoType: "GlobalConfigNetwork", Name: "GlobalConfigNetwork", Collection: "globalconfignetwork", Path: "global/config/network",
+	{Package: "unifi", GoType: "GlobalConfigNetwork", Name: "GlobalConfigNetwork", Collection: "globalconfignetwork",
 		Fields: []FieldMeta{
 			{Wire: "_id", GoName: "ID", Type: "string", Envelope: true},
 			{Wire: "attr_hidden", GoName: "Hidden", Type: "bool", Envelope: true},
@@ -2632,7 +2632,7 @@ var Resources = []ResourceMeta{
 			{Wire: "x_wan_password", GoName: "WANPassword", Type: "string", Pointer: true, Sensitive: true, Constraint: &Constraint{Pattern: "[^\"' ]+|^$"}, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff}}},
 			{Wire: "x_wireguard_private_key", GoName: "WireguardPrivateKey", Type: "string", Pointer: true, Sensitive: true, ClearStrategy: ClearNotPossible, Measured: []Measured{{Releases: 3, Swept: true, StoredOn: 0x3ff, UISends: []string{"vpn_type=wireguard-client,wireguard_client_mode=manual"}, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS", Null: "NULL-REJECTED"}}},
 		}},
-	{Package: "unifi", GoType: "NetworkMembersGroup", Name: "NetworkMembersGroup", Collection: "networkmembersgroup", Path: "network-members-group", V2: true,
+	{Package: "unifi", GoType: "NetworkMembersGroup", Name: "NetworkMembersGroup", Collection: "networkmembersgroup",
 		Fields: []FieldMeta{
 			{Wire: "id", GoName: "ID", Type: "string"},
 			{Wire: "members", GoName: "Members", Type: "array<string>", AlwaysArrayOnCreate: true, Constraint: &Constraint{Pattern: ".{1,100}", MinLength: 1, MaxLength: 100, HasLength: true}, Measured: []Measured{{Releases: 3, RequiredOnCreate: true}}},
@@ -2946,13 +2946,13 @@ var Resources = []ResourceMeta{
 			{Wire: "key", GoName: "Key", Type: "string"},
 			{Wire: "site_id", GoName: "SiteId", Type: "string"},
 		}},
-	{Package: "unifi", GoType: "Site", Name: "Site", Collection: "site", Path: "site",
+	{Package: "unifi", GoType: "Site", Name: "Site", Collection: "site",
 		Fields: []FieldMeta{
 			{Wire: "_id", GoName: "ID", Type: "string", Envelope: true},
 			{Wire: "desc", GoName: "Description", Type: "string", Pointer: true, ClearStrategy: ClearWithEmpty, Measured: []Measured{{Releases: 3, Empty: "EMPTY-CLEARS", Omit: "OMIT-CLEARS"}}},
 			{Wire: "name", GoName: "Name", Type: "string", Pointer: true},
 		}},
-	{Package: "unifi", GoType: "SiteHealth", Name: "SiteHealth", Collection: "sitehealth", Path: "sitehealth",
+	{Package: "unifi", GoType: "SiteHealth", Name: "SiteHealth", Collection: "sitehealth",
 		Fields: []FieldMeta{
 			{Wire: "drops", GoName: "Drops", Type: "string", Pointer: true},
 			{Wire: "gateways", GoName: "Gateways", Type: "array<string>"},
@@ -3330,7 +3330,7 @@ var Resources = []ResourceMeta{
 			{Wire: "name", GoName: "Name", Type: "string", Pointer: true, Constraint: &Constraint{Pattern: ".{1,128}", MinLength: 1, MaxLength: 128, HasLength: true}, Measured: []Measured{{Releases: 1, Empty: "EMPTY-REJECTED", Omit: "OMIT-KEEPS"}}},
 			{Wire: "site_id", GoName: "SiteID", Type: "string", Envelope: true},
 		}},
-	{Package: "unifi", GoType: "WireGuardPeer", Name: "WireGuardPeer", Collection: "wireguardpeer", Path: "wireguardpeer", V2: true,
+	{Package: "unifi", GoType: "WireGuardPeer", Name: "WireGuardPeer", Collection: "wireguardpeer",
 		Fields: []FieldMeta{
 			{Wire: "_id", GoName: "ID", Type: "string", Envelope: true},
 			{Wire: "allowed_ips", GoName: "AllowedIPs", Type: "array<string>"},

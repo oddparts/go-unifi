@@ -316,6 +316,27 @@ func TestConstraintsFollowTheirPatterns(t *testing.T) {
 	}
 }
 
+func TestMetaGivesNoPathOfAHandWrittenClient(t *testing.T) {
+	want := map[string]string{"ClientInfo": "", "DeviceTag": "", "WireGuardPeer": "", "WLAN": "wlanconf", "ACLRule": "v2 acl-rules"}
+	for _, r := range meta.Resources {
+		path, ok := want[r.GoType]
+		if !ok || r.Package != "unifi" {
+			continue
+		}
+		got := r.Path
+		if r.V2 {
+			got = "v2 " + got
+		}
+		if got != path {
+			t.Errorf("%s: path %q, want %q", r.GoType, got, path)
+		}
+		delete(want, r.GoType)
+	}
+	if len(want) != 0 {
+		t.Errorf("meta lacks %v", want)
+	}
+}
+
 func TestMetaSensitiveMatchesTheClient(t *testing.T) {
 	got, want := metaFactSet{}, metaFactSet{}
 	for _, n := range newMetaTree(t).nodes {

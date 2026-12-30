@@ -1107,6 +1107,11 @@ func (r *ResourceInfo) Emits(verb string) bool {
 	return r.Exports(verb) || slices.Contains(resourceOverrides()[r.StructName].Wrapped, strings.ToLower(verb))
 }
 
+// emitsAny reports whether the client has a generated method at all.
+func (r *ResourceInfo) emitsAny() bool {
+	return slices.ContainsFunc([]string{"List", "Get", "Create", "Update", "Delete"}, r.Emits)
+}
+
 // Singleton reports overrides/fields.toml's singleton.
 func (r *ResourceInfo) Singleton() bool { return resourceOverrides()[r.StructName].Singleton }
 

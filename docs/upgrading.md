@@ -150,8 +150,15 @@ facts imports `oddparts.dev/go-unifi/meta`.
   used to count as the write's.
 - An answer that is not JSON is an `*APIError` with the text in `Body`, whatever
   its status. A delete or a command answered with a login page used to succeed.
-- A 5xx is no longer retried when it carries an `api.err` code, or for a `PATCH`
-  sent through `Do`.
+- A write that may have been carried out is no longer sent again. A `PUT` used to
+  be, after a 5xx or a lost connection, and could undo a change someone made in
+  between. Every write that fails like that now matches `ErrOutcomeUnknown`; the
+  `*APIError` is still in it. Writes are repeated after a 429, after a connection
+  that never opened and after a 401. A console that is starting answers 502 like a
+  failing proxy, so a write sent then fails too.
+- A delete by id is still repeated, since that can only delete the same object.
+  `DeleteBGPConfig` is not: the site may have a new configuration by then.
+- A 5xx is no longer retried when it carries an `api.err` code.
 
 With a username and password, the client logs in again when its session ends. A
 `POST` is repeated afterwards only when the 401 shows it was never handled.

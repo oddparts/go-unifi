@@ -54,7 +54,7 @@ func apiKeyClient(t *testing.T, cfg Config) *ApiClient {
 }
 
 func TestTransportDefaultRetryBudgetResendsBody(t *testing.T) {
-	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
+	for _, method := range []string{http.MethodGet, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {
 			var bodies []string
 			srv := scripted(t, func(w http.ResponseWriter, r *http.Request) {

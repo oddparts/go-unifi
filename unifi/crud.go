@@ -212,6 +212,12 @@ func deleteResource(ctx context.Context, c *ApiClient, path string) error {
 	return c.do(ctx, http.MethodDelete, path, struct{}{}, nil)
 }
 
+// deleteSingleton deletes an object that has no id. It is not repeated when it
+// may have been done, as that could delete a successor.
+func deleteSingleton(ctx context.Context, c *ApiClient, path string) error {
+	return c.writeFresh(ctx, http.MethodDelete, path, func() (any, error) { return struct{}{}, nil }, nil)
+}
+
 // emptyIfNil renders a nil slice as an empty one.
 //
 // Used by generated MarshalJSON for slices that serialize unconditionally: an

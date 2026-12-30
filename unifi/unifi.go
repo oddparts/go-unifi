@@ -405,7 +405,8 @@ func (c *ApiClient) setServerVersion(ctx context.Context) error {
 // Do calls an endpoint the SDK does not model. A path without a leading slash is
 // relative to the Network API; with one it starts at the console's root. Escape
 // site and ID segments with url.PathEscape. out gets the whole response body. A
-// 404 is a *NotFoundError even when path names a list.
+// 404 is a *NotFoundError even when path names a list. A DELETE is sent again
+// after a failure such as a 502; use DoFresh for one whose path holds no id.
 func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) error {
 	target, err := c.resolve(path)
 	if err != nil {
@@ -463,7 +464,7 @@ func (c *ApiClient) doRequest(
 	reqBody any,
 	respBody any,
 	query ...map[string]string,
-) error {
+) (err error) {
 	var (
 		reqReader io.Reader
 		reqBytes  []byte
@@ -527,6 +528,14 @@ func (c *ApiClient) doRequest(
 		req.Header.Set("X-Csrf-Token", csrf)
 	}
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil && !readOnly(method) && relativeURL != c.loginPath && mayHaveWritten(err) {
+			err = fmt.Errorf("%w: %w", ErrOutcomeUnknown, err)
+		}
+	}()
 	resp, err := client.do(req, s.jar)
 	if err != nil {
 		return fmt.Errorf("unable to perform request: %s %s %w", method, target, err)

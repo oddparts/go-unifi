@@ -81,12 +81,10 @@ func TestTransportDoesNotReplayPostOn500(t *testing.T) {
 	}
 }
 
-// TestTransportRetriesIdempotentMethodsOn500 pins that the POST exemption did
-// not leak: GET, PUT and DELETE keep the default 5xx retry behaviour. PUT is
-// a full-document replace on this API, so replaying it rewrites the same
-// document.
+// TestTransportRetriesIdempotentMethodsOn500 pins that the exemption of writes
+// did not leak: GET, and DELETE of an id, keep the 5xx retries.
 func TestTransportRetriesIdempotentMethodsOn500(t *testing.T) {
-	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
+	for _, method := range []string{http.MethodGet, http.MethodDelete} {
 		t.Run(method, func(t *testing.T) {
 			var hits int32
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -241,7 +241,8 @@ func (c *ApiClient) do(
 	if loginErr != nil {
 		return fmt.Errorf("%w; %w", err, loginErr)
 	}
-	if !idempotent(method) && !refusedUnprocessed(err) {
+	undone := readOnly(method) || refusedUnprocessed(err) || idempotent(method) && refusedLogin(err)
+	if !undone {
 		return err
 	}
 	err = c.doRequest(ctx, c.c, next, method, relativeURL, reqBody, respBody, query...)

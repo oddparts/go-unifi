@@ -1,0 +1,102 @@
+package unifi
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"testing"
+	"time"
+)
+
+const thingPath = "api/s/default/rest/thing/id1"
+
+// Someone may have changed the object since the first write, which a second
+// would undo.
+func TestWriteThatMayBeDoneIsNotRepeated(t *testing.T) {
+	ctx := context.Background()
+	for name, write := range map[string]func(*ApiClient) error{
+		"PUT":   func(c *ApiClient) error { return c.Do(ctx, http.MethodPut, thingPath, struct{}{}, nil) },
+		"POST":  func(c *ApiClient) error { return c.Do(ctx, http.MethodPost, thingPath, struct{}{}, nil) },
+		"PATCH": func(c *ApiClient) error { return c.Do(ctx, http.MethodPatch, thingPath, struct{}{}, nil) },
+		"patch": func(c *ApiClient) error {
+			_, err := c.PatchHotspotOp(ctx, "default", "id1", &HotspotOpPatch{Password: Set("b")})
+			return err
+		},
+		"delete without an id": func(c *ApiClient) error { return c.DeleteBGPConfig(ctx, "default") },
+	} {
+		for failure, fail := range map[string]func(http.ResponseWriter){
+			"502": answer(http.StatusBadGateway, ""), "503": answer(http.StatusServiceUnavailable, ""),
+			"504": answer(http.StatusGatewayTimeout, ""), "connection lost": hangUp,
+		} {
+			t.Run(name+" "+failure, func(t *testing.T) {
+				var f refusedWrite
+				c := f.start(t, "{}", "{}", fail)
+				if err := write(c); !errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+					t.Errorf("err = %v after %d writes", err, len(f.writes()))
+				}
+			})
+		}
+	}
+}
+
+func TestWriteThatWasNotDoneIsRepeated(t *testing.T) {
+	for name, refuse := range map[string]func(http.ResponseWriter){
+		"429": answer(http.StatusTooManyRequests, ""), "401": answer(http.StatusUnauthorized, loginRequiredBody),
+	} {
+		for _, method := range []string{http.MethodPut, http.MethodPost} {
+			t.Run(method+" "+name, func(t *testing.T) {
+				var f refusedWrite
+				c := f.start(t, "{}", "{}", refuse)
+				if err := c.Do(context.Background(), method, thingPath, struct{}{}, nil); err != nil || len(f.writes()) != 2 {
+					t.Errorf("err = %v after %d writes", err, len(f.writes()))
+				}
+			})
+		}
+	}
+}
+
+// A 500 can name the login although the write was carried out.
+func TestPutIsNotRepeatedForALoginErrorIn500(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, "{}", "{}", answer(http.StatusInternalServerError, loginRequiredBody))
+	err := c.Do(context.Background(), http.MethodPut, thingPath, struct{}{}, nil)
+	if !errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 1 {
+		t.Errorf("err = %v after %d writes", err, len(f.writes()))
+	}
+}
+
+func TestDeleteOfAnIDIsRepeated(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, "{}", "{}", answer(http.StatusBadGateway, ""))
+	if err := c.DeleteWLAN(context.Background(), "default", "id1"); err != nil || len(f.writes()) != 2 {
+		t.Errorf("err = %v after %d writes", err, len(f.writes()))
+	}
+}
+
+func TestWriteThatNeverLeftHasAKnownOutcome(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, "{}", "{}", answer(http.StatusTooManyRequests, ""))
+	put := func(ctx context.Context, body any) error { return c.Do(ctx, http.MethodPut, thingPath, body, nil) }
+	check := func(name string, err error) {
+		t.Helper()
+		if err == nil || errors.Is(err, ErrOutcomeUnknown) {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	check("body that cannot be encoded", put(context.Background(), func() {}))
+	ctx, cancel := context.WithCancel(context.Background())
+	onWait(c, func(time.Duration) time.Duration { cancel(); return time.Hour })
+	check("canceled between attempts", put(ctx, struct{}{}))
+	check("canceled before", put(ctx, struct{}{}))
+	gone := httptest.NewServer(http.NotFoundHandler())
+	gone.Close()
+	c.baseURL, _ = url.Parse(gone.URL)
+	recordWaits(c)
+	attempts := countAttempts(t, c)
+	check("no connection", put(context.Background(), struct{}{}))
+	if attempts.Load() != int32(c.c.retryMax)+1 {
+		t.Errorf("%d attempts to connect", attempts.Load())
+	}
+}

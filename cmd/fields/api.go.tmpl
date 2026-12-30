@@ -243,7 +243,7 @@ func (c *ApiClient) {{ .Method "Get" }}(ctx context.Context, site string, id str
 
 {{ if .Emits "Delete" }}
 func (c *ApiClient) {{ .Method "Delete" }}(ctx context.Context, site string{{ if not .Singleton }}, id string{{ end }}) error {
-	return deleteResource(ctx, c, fmt.Sprintf("{{ if .IsV2 }}v2/{{ end }}api/s{{ if .IsV2 }}ite{{ end }}/%s/{{ if .StatPath }}stat/{{ else if not .IsV2 }}rest/{{ end }}{{ .ResourcePath }}{{ if not .Singleton }}/%s{{ end }}", site{{ if not .Singleton }}, id{{ end }}))
+	return {{ if .Singleton }}deleteSingleton{{ else }}deleteResource{{ end }}(ctx, c, fmt.Sprintf("{{ if .IsV2 }}v2/{{ end }}api/s{{ if .IsV2 }}ite{{ end }}/%s/{{ if .StatPath }}stat/{{ else if not .IsV2 }}rest/{{ end }}{{ .ResourcePath }}{{ if not .Singleton }}/%s{{ end }}", site{{ if not .Singleton }}, id{{ end }}))
 }
 {{- end }}
 

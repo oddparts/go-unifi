@@ -45,10 +45,13 @@ type printfLogger interface {
 }
 
 // Failures net/http does not type, which another attempt cannot fix.
-var permanentErrorRe = regexp.MustCompile(
-	`stopped after \d+ redirects\z|unsupported protocol scheme|invalid header|certificate is not trusted`)
+var (
+	neverSentErrorRe = regexp.MustCompile(`unsupported protocol scheme|net/http: invalid header field|certificate is not trusted`)
+	redirectsErrorRe = regexp.MustCompile(`stopped after \d+ redirects\z`)
+)
 
 var (
+	errStoppedWaiting  = errors.New("stopped waiting to send the request again")
 	errUnsafeRedirect  = errors.New("refused a redirect to another scheme, host or port; set the base URL to the address that serves the API")
 	errRedirectedWrite = errors.New("refused to follow a redirect of a write; the write may have been carried out")
 )
@@ -158,7 +161,7 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 			select {
 			case <-ctx.Done():
 				c.http.CloseIdleConnections()
-				return nil, ctx.Err()
+				return nil, fmt.Errorf("%w: %w", errStoppedWaiting, ctx.Err())
 			case <-c.after(wait):
 			}
 			continue
@@ -178,10 +181,12 @@ func (c *retryClient) do(req *http.Request, jar http.CookieJar) (*http.Response,
 	}
 }
 
+func readOnly(method string) bool {
+	return slices.Contains([]string{http.MethodGet, http.MethodHead, http.MethodOptions}, method)
+}
+
 func idempotent(method string) bool {
-	return slices.Contains([]string{
-		http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete, http.MethodOptions,
-	}, method)
+	return readOnly(method) || method == http.MethodPut || method == http.MethodDelete
 }
 
 // reportsCode looks for the controller's own error code in a response, and
@@ -203,9 +208,9 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 		path := resp.Request.URL.Path
 		return !strings.HasSuffix(path, loginPath) && !strings.HasSuffix(path, loginPathNew), nil
 	}
-	// Measured on 10.6.101: a create answered 500 can still persist, so a POST is
-	// replayed only after a dial failure. PUT replaces the whole document.
-	if !idempotent(method) && !dialFailed(err) {
+	// The failed write may have been carried out, and changed by someone since.
+	// Deleting an id twice is harmless: ids are not used again.
+	if !readOnly(method) && method != http.MethodDelete && !dialFailed(err) {
 		return false, nil
 	}
 	if ctx.Err() != nil {
@@ -217,7 +222,7 @@ func shouldRetry(ctx context.Context, method string, resp *http.Response, err er
 			return true, nil
 		}
 		var certErr *tls.CertificateVerificationError
-		return !permanentErrorRe.MatchString(urlErr.Error()) && !errors.As(urlErr.Err, &certErr) &&
+		return !neverSentErrorRe.MatchString(urlErr.Error()) && !redirectsErrorRe.MatchString(urlErr.Error()) && !errors.As(urlErr.Err, &certErr) &&
 			!errors.Is(urlErr.Err, errUnsafeRedirect) && !errors.Is(urlErr.Err, errRedirectedWrite), nil
 	}
 	// A coded refusal is the controller's decision, not an outage.

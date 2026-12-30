@@ -180,8 +180,6 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 				return fmt.Errorf("%w; %w", err, loginErr)
 			}
 			renewed = true
-		case mayHaveWritten(err):
-			return fmt.Errorf("%w: %w", ErrOutcomeUnknown, err)
 		default:
 			return err
 		}
@@ -196,13 +194,16 @@ func refusedLogin(err error) bool {
 // mayHaveWritten reports whether a write that failed with err may still have been
 // carried out. Measured on 10.6.101: one answered 500 can be.
 func mayHaveWritten(err error) bool {
+	if dialFailed(err) || errors.Is(err, errStoppedWaiting) {
+		return false
+	}
 	var apiErr *APIError
 	if errors.As(err, &apiErr) {
 		refused := apiErr.Status/100 == 4 || apiErr.Status/100 == 2 && apiErr.RC == "error"
 		return !refused && apiErr.Status != http.StatusNotImplemented
 	}
 	var certErr *tls.CertificateVerificationError
-	return !errors.As(err, &certErr)
+	return !errors.As(err, &certErr) && !neverSentErrorRe.MatchString(err.Error())
 }
 
 func decodeDocument[T any](raw json.RawMessage) (*T, error) {

@@ -73,7 +73,7 @@ func (c *ApiClient) GetBGPConfig(ctx context.Context, site string) (*BGPConfig, 
 }
 
 func (c *ApiClient) DeleteBGPConfig(ctx context.Context, site string) error {
-	return deleteResource(ctx, c, fmt.Sprintf("v2/api/site/%s/bgp/config", site))
+	return deleteSingleton(ctx, c, fmt.Sprintf("v2/api/site/%s/bgp/config", site))
 }
 
 func (c *ApiClient) CreateBGPConfig(ctx context.Context, site string, d *BGPConfig) (*BGPConfig, error) {

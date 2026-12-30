@@ -244,7 +244,7 @@ func main() {
 	complete := flag.Bool("complete", false,
 		"Make the whole change: capture -image, pin its seeded image, regenerate and measure")
 	measureFlag := flag.Bool("measure", true, "With -complete, record behaviour on the seeded image (needs Docker)")
-	runFlag := flag.String("run", "^TestIntegration", "With -complete, the tests to record")
+	runFlag := flag.String("run", wholeSuite, "With -complete, the tests to record")
 	skipFlag := flag.String("skip", "", "With -complete, tests to leave out")
 	timeoutFlag := flag.Duration("timeout", 6*time.Hour, "With -complete, the recording run's go test timeout")
 	bodyFlag := flag.String("body", "", "The pull request description: written with -complete, read with -propose")
@@ -333,8 +333,9 @@ func main() {
 	if moduleRoot == "" {
 		fail(errors.New("unable to locate module root: run this from inside the repository"))
 	}
+	lockPath := filepath.Join(moduleRoot, "schemas", "capture.lock.json")
 	if *output == "" {
-		*output = filepath.Join(moduleRoot, "schemas", "capture.lock.json")
+		*output = lockPath
 	}
 	if *sourceLocation == "" {
 		*sourceLocation = *artifactURL
@@ -413,7 +414,8 @@ func main() {
 	// produce no diff. With the timestamp always moving, a capture of the
 	// locked version produced a one-line diff, which is a commit, a branch
 	// push, a CI run and a pull request proposing nothing.
-	if previousLock, prevErr := capturelock.LoadFile(*output); prevErr == nil {
+	previousLock, prevErr := capturelock.LoadFile(*output)
+	if prevErr == nil {
 		normalized := lock
 		normalized.CapturedAt = previousLock.CapturedAt
 		if sameLock(normalized, previousLock) {
@@ -424,6 +426,11 @@ func main() {
 
 	if err := capturelock.WriteFile(*output, lock); err != nil {
 		fail(err)
+	}
+	if *output == lockPath {
+		if err := markUnmeasured(moduleRoot, previousLock, lock); err != nil {
+			fail(err)
+		}
 	}
 	fmt.Printf("proposed capture lock %s for sha256:%s\n", *output, lock.Source.SHA256)
 }

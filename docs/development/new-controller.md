@@ -21,7 +21,9 @@ UniFi Network release. Where each field and fact comes from is described in
    request with an apidiff summary. Its measure jobs then record behaviour onto
    that branch, one commit each. A red measure job left its probes' facts
    unrecorded; fix the probe and dispatch again on that branch with
-   `measure_only=true`. The workflow needs the `SCHEMA_UPDATE_TOKEN` secret.
+   `measure_only=true`. `schemas/UNMEASURED` lists the runs still to make, and CI
+   fails until the last one passes and removes it. The workflow needs the
+   `SCHEMA_UPDATE_TOKEN` secret.
 
    Asking again for an image that `main` or a pushed branch already captures
    does nothing. A second image of the same release is refused while the first

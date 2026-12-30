@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 func TestProcessJSONFailsOnADefinitionItCannotType(t *testing.T) {
@@ -60,4 +61,12 @@ func TestImageLayerMemberThatCannotBeWrittenFails(t *testing.T) {
 func TestUnknownVerbFails(t *testing.T) {
 	err := checkVerbs(map[string]resourceOverride{"Thing": {HandWritten: []string{"Delete"}}})
 	require.ErrorContains(t, err, `[Thing] names an unknown verb "Delete"`)
+}
+
+func TestLockVerificationWaitsForTheMeasurements(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "schemas"), 0o755))
+	require.NoError(t, requireMeasured(root))
+	require.NoError(t, behavior.WriteUnmeasured(root, []string{"-run ^TestIntegration[A-F]"}))
+	require.ErrorContains(t, requireMeasured(root), "still to record:\n  -run ^TestIntegration[A-F]")
 }

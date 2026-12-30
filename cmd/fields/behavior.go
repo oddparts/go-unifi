@@ -238,3 +238,16 @@ var NotServed = map[string]NotServedOn{
 	b.WriteString("}\n")
 	return format.Source(b.Bytes())
 }
+
+// requireMeasured fails while a new capture still has recording runs to make.
+func requireMeasured(root string) error {
+	left, err := behavior.Unmeasured(root)
+	if err != nil {
+		return err
+	}
+	if len(left) > 0 {
+		return fmt.Errorf("%s: the captured release is not fully measured; still to record:\n  %s",
+			behavior.UnmeasuredPath, strings.Join(left, "\n  "))
+	}
+	return nil
+}

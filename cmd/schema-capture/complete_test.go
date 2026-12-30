@@ -8,12 +8,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"oddparts.dev/go-unifi/integration/livetest"
+	"oddparts.dev/go-unifi/internal/behavior"
 	"oddparts.dev/go-unifi/internal/capturelock"
 )
 
@@ -86,11 +88,13 @@ func fakeRun(t *testing.T, root string, ran *[]string, probes error) commandRunn
 			path := filepath.Join(root, "schemas", "capture.lock.json")
 			lock, err := capturelock.LoadFile(path)
 			require.NoError(t, err)
+			before := lock
 			lock.Controller.NetworkVersion, lock.Controller.UOSVersion = "12.0.1", "6.1.0-2"
 			lock.Controller.Build = "v12.0.1+atag-12.0.1-40000"
 			lock.Source.SHA256 = strings.Repeat("1", 64)
 			lock.Source.ContentStoreLocator = "sha256/" + lock.Source.SHA256
 			require.NoError(t, capturelock.WriteFile(path, lock))
+			require.NoError(t, markUnmeasured(root, before, lock))
 		case strings.Contains(line, "integration,probe"):
 			require.Contains(t, env, "BEHAVIOR_WRITE=1")
 			require.Contains(t, env, "UNIFI_TEST_HARNESS=uos-seeded")
@@ -138,6 +142,7 @@ func TestCompleteCaptureMakesTheWholeChange(t *testing.T) {
 	seeded := publish(map[string]string{}, "12.0.1-uos6.1.0-seeded", "6.1.0-2", "12.0.1-40000-1")
 	require.Contains(t, string(images), "/o/unifi-os-server:12.0.1-uos6.1.0-seeded@"+seeded)
 	require.Contains(t, body, "was re-measured")
+	require.NoFileExists(t, filepath.Join(root, behavior.UnmeasuredPath))
 }
 
 func TestCompleteCaptureWithNoSeededImageSaysSo(t *testing.T) {
@@ -149,11 +154,14 @@ func TestCompleteCaptureWithNoSeededImageSaysSo(t *testing.T) {
 }
 
 func TestCompleteCaptureKeepsAPartialMeasurement(t *testing.T) {
-	_, ran, body, err := complete(t, true, context.DeadlineExceeded)
+	root, ran, body, err := complete(t, true, context.DeadlineExceeded)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.Equal(t, "go run ./cmd/apidiff -markdown", ran[len(ran)-1])
 	require.Equal(t, "go generate ./...", ran[len(ran)-2])
 	require.Contains(t, body, "only partly re-measured")
+	left, err := behavior.Unmeasured(root)
+	require.NoError(t, err)
+	require.Equal(t, recordingRuns, left)
 }
 
 func TestReleaseFromLabelsRefusesAnImageItCannotMeasure(t *testing.T) {
@@ -199,4 +207,45 @@ func TestRepinSeededWantsTheCapturedBuild(t *testing.T) {
 			require.Equal(t, before, string(after), name)
 		}
 	}
+}
+
+func TestEachPassingPartIsMeasuredOnce(t *testing.T) {
+	client, registry := fakeRegistry(t, true)
+	root := scratchRepo(t, registry)
+	var ran []string
+	part := func(image, run, skip string, probes error) error {
+		return completeCapture(t.Context(), client, completeConfig{
+			Root: root, Image: image, Platform: "linux/amd64", ContentStore: t.TempDir(),
+			Measure: image == "", Run: run, Skip: skip,
+		}, fakeRun(t, root, &ran, probes))
+	}
+	require.NoError(t, part(registry+"/o/unifi-os-server:12.0.1-uos6.1.0", "", "", nil))
+
+	left := func() []string {
+		runs, err := behavior.Unmeasured(root)
+		require.NoError(t, err)
+		return runs
+	}
+	require.Equal(t, recordingRuns, left())
+	const applicability = "^TestIntegrationApplicability"
+	require.NoError(t, part("", "^TestIntegration[A-F]", applicability, nil))
+	require.Error(t, part("", applicability, "", context.DeadlineExceeded))
+	require.Equal(t, recordingRuns[1:], left(), "a part that failed is still to be measured")
+	require.NoError(t, part("", "^TestIntegrationUnsetSemantics$", "", nil))
+	require.Equal(t, recordingRuns[1:], left(), "one test is not a part")
+	for _, run := range []string{"^TestIntegration[G-R]", "^TestIntegration[S-Z]"} {
+		require.NoError(t, part("", run, applicability, nil))
+	}
+	require.NoError(t, part("", applicability, "", nil))
+	require.Empty(t, left())
+}
+
+func TestRecordingRunsMatchTheWorkflow(t *testing.T) {
+	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
+	require.NoError(t, err)
+	var runs []string
+	for _, m := range regexp.MustCompile(`unifi_run: (.*)\n +unifi_skip: (.*)\n`).FindAllStringSubmatch(string(raw), -1) {
+		runs = append(runs, recordingRun(m[1], strings.Trim(m[2], "'")))
+	}
+	require.Equal(t, recordingRuns, runs)
 }

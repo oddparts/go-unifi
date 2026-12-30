@@ -16,6 +16,7 @@ SOURCE             product/build projection of capture.lock.json (tracked)
 ARTIFACT           source-location projection of capture.lock.json (tracked)
 GENERATED_SHA256   complete generated-output digest (tracked)
 behavior.json      measured controller behaviour, a generator input (tracked)
+UNMEASURED         recording runs a new capture still needs; CI fails while it exists
 fields/            extracted structural snapshot plus overlays (gitignored)
 fields/v2/         what the classes say about v2 objects that is not yet
                    published: enum candidates and subtype branches

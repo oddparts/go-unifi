@@ -41,6 +41,7 @@ jobs:
       # Public CI cannot read the retained controller artifact. It verifies
       # that the lock names this commit's generator inputs and that every
       # committed generated file still matches the accepted output digest.
+      # It also fails while a new capture has recording runs left to make.
       # The rebuild workflow performs the full from-scratch regenerate-and-diff.
       - name: Verify capture lock and generated output
         run: |

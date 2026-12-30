@@ -195,6 +195,39 @@ func TestDoFreshBuildsAgainAfterALoginInTheBuild(t *testing.T) {
 	}
 }
 
+// Each session ends while the object is read, and someone changes the object
+// during each login.
+func TestReadModifyWriteStopsWhenEverySessionEnds(t *testing.T) {
+	var f refusedWrite
+	c := f.start(t, `[{"_id":"id1","name":"0"}]`, "", answer(http.StatusOK, "{}"))
+	serve := f.onRequest
+	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+		if r.Method == http.MethodGet {
+			c.sessionMu.Lock()
+			c.session.expiry = time.Now().Add(-time.Second)
+			c.sessionMu.Unlock()
+		}
+		return serve(w, r)
+	}
+	logins := 0
+	f.onLogin = func(int32, http.ResponseWriter) bool {
+		logins++
+		f.stored = fmt.Sprintf(`[{"_id":"id1","name":"%d"}]`, logins)
+		return false
+	}
+	read := func() (any, error) {
+		var out []map[string]any
+		if err := c.Do(context.Background(), http.MethodGet, "a", nil, &out); err != nil {
+			return nil, err
+		}
+		return out, c.Do(context.Background(), http.MethodGet, "b", nil, nil)
+	}
+	err := c.DoFresh(context.Background(), http.MethodPut, "a", read, nil)
+	if err == nil || errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 0 {
+		t.Errorf("err = %v after %d logins and writes %q", err, logins, f.writes())
+	}
+}
+
 // A console whose clock runs behind hands out sessions that look expired.
 func TestReadModifyWriteToleratesAClockBehind(t *testing.T) {
 	var f refusedWrite

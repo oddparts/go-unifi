@@ -139,12 +139,16 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 		if err != nil || body == nil {
 			return err
 		}
-		// A login, in build or now, can take minutes and make the body stale. With a
-		// clock far enough off every session looks expired, so do not insist.
+		// A login, in build or now, can take minutes and make the body stale. A
+		// session that ended without one is still sent with: at worst it gets a 401.
 		s, usable := c.heldSession()
-		if (!usable || before != nil && s != before) && rebuilds < 2 {
+		relogin := before != nil && s != before
+		if (!usable || relogin) && rebuilds < 2 {
 			rebuilds++
 			continue
+		}
+		if relogin {
+			return fmt.Errorf("%s %s was not sent: each time its body was built, the session ended meanwhile", method, path)
 		}
 		err = c.doRequest(ctx, &once, s, method, path, body, reply)
 		if err == nil {

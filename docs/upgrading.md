@@ -143,6 +143,8 @@ facts imports `oddparts.dev/go-unifi/meta`.
   patch. If it may have been stored, as after a 5xx or a lost connection, the
   error matches `ErrOutcomeUnknown`: read the object before you repeat the patch.
   `DoFresh` gives a write to an endpoint the SDK does not model the same rules.
+  Neither sends what it read before a login: if the session ends during three
+  reads in a row, the write fails and nothing was sent.
 - `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
   `matching_target` of `EXTERNAL_SOURCE`. On Network 10 and 11 one such policy
   makes the site's policy list answer 500, and no release is known to accept it.

@@ -579,7 +579,7 @@ func (c *ApiClient) updateSession(s *session, h http.Header) {
 	if csrf := cmp.Or(h.Get("X-Updated-Csrf-Token"), h.Get("X-Csrf-Token")); csrf != "" {
 		s.csrf = csrf
 	}
-	if ms, err := strconv.ParseInt(h.Get("X-Token-Expire-Time"), 10, 64); err == nil {
+	if ms, err := strconv.ParseInt(h.Get("X-Token-Expire-Time"), 10, 64); err == nil && !s.noTime {
 		s.expiry = time.UnixMilli(ms)
 	}
 }

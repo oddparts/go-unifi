@@ -20,13 +20,13 @@ const (
 )
 
 // session is what one login earned. Each login makes a new one, so a late answer
-// to an old request cannot change it. ApiClient.sessionMu guards csrf, expiry
-// and refused.
+// to an old request cannot change it. ApiClient.sessionMu guards the rest.
 type session struct {
 	jar     http.CookieJar
 	csrf    string
 	expiry  time.Time
 	refused time.Time // when a request got a 401 although the session was new
+	noTime  bool      // the login was already over by our clock, so do not go by it
 }
 
 // loginCall is a login that every caller needing one waits for. session and err
@@ -161,6 +161,9 @@ func (c *ApiClient) doLogin(ctx context.Context) (*session, error) {
 	defer c.sessionMu.Unlock()
 	if !c.isLoggedIn(s) {
 		return nil, errLoginNotEstablished
+	}
+	if s.noTime = !c.usable(s); s.noTime {
+		s.expiry = time.Time{}
 	}
 	return s, nil
 }

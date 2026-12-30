@@ -45,8 +45,8 @@ type unsetCase struct {
 	path string
 	// with is the value at path and what the controller needs beside it.
 	with map[string]any
-	// needs names what may be missing on a controller with no devices; a
-	// refused seed is then logged instead of failing.
+	// needs names what may be missing on a controller with no devices; an
+	// attribute it then refuses or drops is logged instead of failing.
 	needs string
 }
 
@@ -104,9 +104,11 @@ func TestIntegrationUnsetSemantics(t *testing.T) {
 			}
 
 			byPath := map[string]map[string]behavior.EmptySemantics{}
+			notServed := false
 			for _, obj := range col.build(ctx, t, s, c.Site) {
 				if why := artifact.Writes[obj.resource].NotServed; why != "" {
 					t.Logf("NOT MEASURED %s: not served on this release: %s", col.name, why)
+					notServed = true
 					continue
 				}
 				for _, uc := range obj.cases {
@@ -126,6 +128,11 @@ func TestIntegrationUnsetSemantics(t *testing.T) {
 			measured := map[string]behavior.EmptySemantics{}
 			for path, branches := range byPath {
 				measured[path] = probe.MergeUnset(branches)
+			}
+			for _, path := range slices.Sorted(maps.Keys(artifact.Unset[col.name])) {
+				if _, ok := measured[path]; !ok && !notServed {
+					t.Errorf("%s.%s: recorded in %s, but not measured by this run", col.name, path, behavior.Active())
+				}
 			}
 
 			if behaviorWriteRequested() {
@@ -180,16 +187,21 @@ func measureUnsetCase(
 	}
 	var def any
 	hasDef := false
-	if in, err := open(bare); err == nil {
+	in, err := open(bare)
+	switch {
+	case err == nil:
 		def, hasDef = probe.ValueAt(in.Stored, uc.path)
 		in.Close()
+	case !probe.Unavailable(err):
+		t.Errorf("%s (%s) %s: reading the default: %v", obj.collection, obj.branch, uc.path, err)
+		return behavior.EmptySemantics{}, false
 	}
 
 	sem, err := probe.MeasureUnset(uc.path, def, hasDef, func() (probe.Instance, error) { return open(seed) })
 	switch {
 	case err == nil:
 		return sem, true
-	case uc.needs != "":
+	case uc.needs != "" && probe.Unavailable(err):
 		t.Logf("NOT MEASURED %s %s: may need %s: %v", obj.collection, uc.path, uc.needs, err)
 	default:
 		t.Errorf("%s (%s) %s: not measured: %v", obj.collection, obj.branch, uc.path, err)
@@ -239,14 +251,18 @@ func v1Instance(ctx context.Context, s *livetest.Session, get, put string) probe
 			body, status, err := s.GetJSON(ctx, get)
 			doc := probe.FirstData(body)
 			if err != nil || status != 200 || doc == nil {
-				return nil, unsetError("read", status, v1ErrCode(body), err)
+				return nil, fmt.Errorf("read answered HTTP %d %s (%v)", status, v1ErrCode(body), err)
 			}
 			return doc, nil
 		},
 	}
 }
 
+// unsetError tells a refused write from one that never got a proper answer.
 func unsetError(what string, status int, code string, err error) error {
+	if err == nil && status/100 != 2 {
+		return fmt.Errorf("%s: %w", what, &probe.Refusal{Status: status, Code: code})
+	}
 	return fmt.Errorf("%s answered HTTP %d %s (%s)", what, status, code, fmt.Sprint(err))
 }
 

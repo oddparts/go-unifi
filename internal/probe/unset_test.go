@@ -1,6 +1,8 @@
 package probe
 
 import (
+	"errors"
+	"fmt"
 	"maps"
 	"strings"
 	"testing"
@@ -187,5 +189,29 @@ func TestMergeUnset(t *testing.T) {
 	}
 	if SameUnset(a, b) || !SameUnset(a, a) {
 		t.Errorf("SameUnset(%+v, %+v)", a, b)
+	}
+}
+
+func TestUnavailableIsNotAFailedProbe(t *testing.T) {
+	dropped := mergingStore(map[string]any{"f": ""}, nil)
+	_, notStored := MeasureUnset("f", nil, false, dropped)
+	_, refused := MeasureUnset("f", nil, false, func() (Instance, error) {
+		return Instance{}, fmt.Errorf("create: %w", &Refusal{Status: 400, Code: "api.err.NoGateway"})
+	})
+	_, unread := MeasureUnset("f", nil, false, func() (Instance, error) {
+		in, err := mergingStore(map[string]any{"f": "a"}, func(map[string]any, any) (int, string) { return 200, "" })()
+		in.Read = func() (map[string]any, error) { return nil, errors.New("read answered HTTP 502") }
+		return in, err
+	})
+	for name, tc := range map[string]struct {
+		err  error
+		want bool
+	}{
+		"not stored": {notStored, true}, "refused": {refused, true}, "failed read": {unread, false},
+		"server error": {&Refusal{Status: 502}, false}, "expired login": {&Refusal{Status: 401}, false},
+	} {
+		if tc.err == nil || Unavailable(tc.err) != tc.want {
+			t.Errorf("%s: Unavailable(%v) = %v", name, tc.err, !tc.want)
+		}
 	}
 }

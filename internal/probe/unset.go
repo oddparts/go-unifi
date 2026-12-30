@@ -2,6 +2,7 @@ package probe
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -19,6 +20,24 @@ type Instance struct {
 	Put   func(map[string]any) (int, string, error)
 	Read  func() (map[string]any, error)
 	Close func()
+}
+
+// ErrNotStored says a create was accepted and dropped the attribute.
+var ErrNotStored = errors.New("the create did not store")
+
+// Refusal is an answer that rejected a write.
+type Refusal struct {
+	Status int
+	Code   string
+}
+
+func (r *Refusal) Error() string { return fmt.Sprintf("refused with HTTP %d %s", r.Status, r.Code) }
+
+// Unavailable reports an attribute the controller will not hold as it is set
+// up, as opposed to a measurement that broke. It refuses such a write with 400.
+func Unavailable(err error) bool {
+	var refusal *Refusal
+	return errors.Is(err, ErrNotStored) || errors.As(err, &refusal) && refusal.Status == 400
 }
 
 // MeasureUnset writes a zero, null and nothing at path, each to its own
@@ -47,7 +66,7 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 
 	original, ok := ValueAt(in.Stored, path)
 	if !ok || IsBlank(original) {
-		return "", fmt.Errorf("the create did not store %s (read back %v)", path, original)
+		return "", fmt.Errorf("%w %s (read back %v)", ErrNotStored, path, original)
 	}
 	if hasDef && JSONEqual(original, def) {
 		return "", fmt.Errorf("%s was stored as the controller's default, %s", path, replacement(path, def))

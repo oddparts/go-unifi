@@ -1,10 +1,12 @@
 package unifi
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -34,10 +36,18 @@ func (c *ApiClient) PatchFirewallPolicy(ctx context.Context, site, id string, p 
 }
 
 // refuseExternalSource guards the majors measured to answer such a policy, and
-// every policy list after it, with HTTP 500. meta.Quirks has the same fact.
+// every policy list after it, with HTTP 500, and a controller whose version is
+// not known. meta.Quirks has the same fact.
 func (c *ApiClient) refuseExternalSource(target string) error {
+	if target != "EXTERNAL_SOURCE" {
+		return nil
+	}
 	major, _, _ := strings.Cut(c.version, ".")
-	if target != "EXTERNAL_SOURCE" || major != "10" && major != "11" {
+	if _, err := strconv.Atoi(major); err != nil {
+		return fmt.Errorf("source.matching_target EXTERNAL_SOURCE can break the site's policy list, and the controller's version %q does not tell whether it does here: %w",
+			c.version, cmp.Or(c.versionErr, errors.New("not a version")))
+	}
+	if major != "10" && major != "11" {
 		return nil
 	}
 	return fmt.Errorf("UniFi Network %s stops listing the site's firewall policies once one has source.matching_target EXTERNAL_SOURCE", c.version)

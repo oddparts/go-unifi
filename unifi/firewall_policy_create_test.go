@@ -2,6 +2,10 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -24,8 +28,8 @@ func TestExternalSourceIsRefusedWhereItBreaksTheList(t *testing.T) {
 	for _, tc := range []struct {
 		version string
 		refused bool
-	}{{"10.6.109", true}, {"11.1.61", true}, {"12.0.1", false}, {"", false}} {
-		if q, err := facts.QuirksFor(tc.version); tc.refused != (err == nil && !q.ExternalSourceAccepted) {
+	}{{"10.6.109", true}, {"11.1.61", true}, {"12.0.1", false}, {"", true}, {"unknown", true}} {
+		if q, err := facts.QuirksFor(tc.version); err == nil && tc.refused == q.ExternalSourceAccepted {
 			t.Errorf("%q: meta says %+v, %v", tc.version, q, err)
 		}
 		srv, seen := recordingServer(t, map[string]string{list: `[{"_id":"id1"}]`}, `{"_id":"id1"}`)
@@ -50,5 +54,25 @@ func TestExternalSourceIsRefusedWhereItBreaksTheList(t *testing.T) {
 				t.Errorf("%s ANY on %q: %v", name, tc.version, err)
 			}
 		}
+	}
+}
+
+// The version lookup can fail while the controller starts, and the client works
+// once it is up.
+func TestExternalSourceIsRefusedAfterAFailedVersionLookup(t *testing.T) {
+	writes := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/status") {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		writes++
+		_, _ = io.WriteString(w, `{"_id":"id1"}`)
+	}))
+	t.Cleanup(srv.Close)
+	c := apiKeyClient(t, Config{BaseURL: srv.URL})
+	_, err := c.CreateFirewallPolicy(t.Context(), "default", &FirewallPolicy{Source: &FirewallPolicySource{MatchingTarget: new("EXTERNAL_SOURCE")}})
+	if err == nil || !errors.Is(err, c.VersionErr()) || writes != 0 {
+		t.Errorf("err = %v after %d writes", err, writes)
 	}
 }

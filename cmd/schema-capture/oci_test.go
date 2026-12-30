@@ -99,3 +99,18 @@ func TestBlobSizesAreBounded(t *testing.T) {
 		}
 	}
 }
+
+func TestFailedDownloadHidesTheSignedURL(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://127.0.0.1:1/blob?sig=signature", http.StatusFound)
+	}))
+	defer server.Close()
+	r := &registryClient{http: server.Client(), ref: imageRef{registry: strings.TrimPrefix(server.URL, "https://"), repository: "o/i"}}
+	_, blobErr := r.get(t.Context(), "blobs", "sha256:00", "")
+	_, downloadErr := downloadArtifact(t.Context(), server.Client(), server.URL+"/controller.deb", t.TempDir())
+	for _, err := range []error{blobErr, downloadErr} {
+		if err == nil || strings.Contains(err.Error(), "signature") {
+			t.Errorf("err = %v", err)
+		}
+	}
+}

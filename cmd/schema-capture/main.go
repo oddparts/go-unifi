@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -108,6 +109,16 @@ func captureArtifact(
 	return lock, nil
 }
 
+// withoutURL drops the URL from a failed request's error. After a redirect it
+// is a signed one that gives access to the file.
+func withoutURL(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return urlErr.Err
+	}
+	return err
+}
+
 func downloadArtifact(ctx context.Context, client *http.Client, sourceURL, outputDir string) (string, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, sourceURL, nil)
 	if err != nil {
@@ -115,7 +126,7 @@ func downloadArtifact(ctx context.Context, client *http.Client, sourceURL, outpu
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("download controller artifact: %w", err)
+		return "", fmt.Errorf("download controller artifact: %w", withoutURL(err))
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {

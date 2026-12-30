@@ -239,15 +239,16 @@ var NotServed = map[string]NotServedOn{
 	return format.Source(b.Bytes())
 }
 
-// requireMeasured fails while a new capture still has recording runs to make.
-func requireMeasured(root string) error {
-	left, err := behavior.Unmeasured(root)
+// requireMeasured fails while the captured artifact still has recording runs to
+// make.
+func requireMeasured(root, artifact string) error {
+	left, err := behavior.Unmeasured(root, artifact)
 	if err != nil {
 		return err
 	}
 	if len(left) > 0 {
 		return fmt.Errorf("%s: the captured release is not fully measured; still to record:\n  %s",
-			behavior.UnmeasuredPath, strings.Join(left, "\n  "))
+			behavior.MeasuredPath, strings.Join(left, "\n  "))
 	}
 	return nil
 }

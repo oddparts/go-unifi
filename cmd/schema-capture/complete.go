@@ -184,37 +184,23 @@ func repinSeeded(ctx context.Context, client *http.Client, root, platform string
 // wholeSuite is the -run pattern that leaves nothing unmeasured.
 const wholeSuite = "^TestIntegration"
 
-// recordingRuns are the parts the capture workflow measures a release in.
-var recordingRuns = []string{
-	recordingRun("^TestIntegration[A-F]", "^TestIntegrationApplicability"),
-	recordingRun("^TestIntegration[G-R]", "^TestIntegrationApplicability"),
-	recordingRun("^TestIntegration[S-Z]", "^TestIntegrationApplicability"),
-	recordingRun("^TestIntegrationApplicability", ""),
-}
-
-func recordingRun(run, skip string) string {
-	return strings.TrimSpace("-run " + run + " -skip " + skip)
-}
-
-// markUnmeasured lists every recording run once the lock names another artifact.
-func markUnmeasured(root string, before, after capturelock.Lock) error {
-	if before.Source.SHA256 == after.Source.SHA256 {
-		return nil
-	}
-	return behavior.WriteUnmeasured(root, recordingRuns)
-}
-
-// markMeasured takes a recording run that passed off the list.
-func markMeasured(root, run, skip string) error {
-	left, err := behavior.Unmeasured(root)
+// startRun takes off the measured list what a recording run may change: its own
+// part, or any for a run that is not one. It returns what to list if it passes.
+func startRun(root, artifact, run, skip string) ([]string, error) {
+	done, err := behavior.Measured(root, artifact)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if run == wholeSuite && skip == "" {
+	part := behavior.RecordingRun(run, skip)
+	isPart := func(r string) bool { return r == part }
+	left := slices.DeleteFunc(slices.Clone(done), isPart)
+	if !slices.ContainsFunc(behavior.RecordingRuns, isPart) {
 		left = nil
 	}
-	done := recordingRun(run, skip)
-	return behavior.WriteUnmeasured(root, slices.DeleteFunc(left, func(r string) bool { return r == done }))
+	if part == behavior.RecordingRun(wholeSuite, "") {
+		done = behavior.RecordingRuns
+	}
+	return append(done, part), behavior.WriteMeasured(root, artifact, left)
 }
 
 // passWatcher notes whether a test run reported any pass: go test also exits
@@ -246,6 +232,10 @@ func measure(config completeConfig, lock capturelock.Lock, run commandRunner) er
 	if config.Skip != "" {
 		args = append(args, "-skip", config.Skip)
 	}
+	measured, err := startRun(config.Root, lock.Source.SHA256, config.Run, config.Skip)
+	if err != nil {
+		return err
+	}
 	watcher := &passWatcher{}
 	runErr := run(append(env, "BEHAVIOR_WRITE=1"), watcher, args...)
 	// Whatever was recorded is kept, so generate from it either way.
@@ -263,7 +253,7 @@ func measure(config completeConfig, lock capturelock.Lock, run commandRunner) er
 	if err := errors.Join(runErr, genErr, loadErr); err != nil {
 		return err
 	}
-	return markMeasured(config.Root, config.Run, config.Skip)
+	return behavior.WriteMeasured(config.Root, lock.Source.SHA256, measured)
 }
 
 // completeCapture turns an image reference into the whole change: lock,
@@ -350,8 +340,8 @@ func describe(lock capturelock.Lock, image, seeded string, measured bool, measur
 		fmt.Fprintf(&b, "\n%s was re-measured on that image.\n", behavior.Path)
 	default:
 		fmt.Fprintf(&b, "\n%s was not measured by this capture: until `schemas: measure` commits follow, "+
-			"it describes the previous release. CI fails while %s lists a run still to make.\n",
-			behavior.Path, behavior.UnmeasuredPath)
+			"it describes the previous release. CI fails until %s lists every run.\n",
+			behavior.Path, behavior.MeasuredPath)
 	}
 	fmt.Fprintf(&b, "\nBefore merging, retain sha256:%s in the restricted store and run the integration suite on this branch.\n",
 		lock.Source.SHA256)

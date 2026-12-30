@@ -427,10 +427,5 @@ func main() {
 	if err := capturelock.WriteFile(*output, lock); err != nil {
 		fail(err)
 	}
-	if *output == lockPath {
-		if err := markUnmeasured(moduleRoot, previousLock, lock); err != nil {
-			fail(err)
-		}
-	}
 	fmt.Printf("proposed capture lock %s for sha256:%s\n", *output, lock.Source.SHA256)
 }

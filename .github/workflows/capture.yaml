@@ -154,7 +154,7 @@ jobs:
           RUN: ${{ matrix.unifi_run }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- schemas/behavior.json schemas/UNMEASURED; then
+          if git diff --quiet -- schemas/behavior.json schemas/MEASURED; then
             echo "nothing new was measured"
             exit 0
           fi

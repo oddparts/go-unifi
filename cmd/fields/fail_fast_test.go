@@ -66,7 +66,10 @@ func TestUnknownVerbFails(t *testing.T) {
 func TestLockVerificationWaitsForTheMeasurements(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(root, "schemas"), 0o755))
-	require.NoError(t, requireMeasured(root))
-	require.NoError(t, behavior.WriteUnmeasured(root, []string{"-run ^TestIntegration[A-F]"}))
-	require.ErrorContains(t, requireMeasured(root), "still to record:\n  -run ^TestIntegration[A-F]")
+	require.ErrorContains(t, requireMeasured(root, "a"), "still to record", "no record is no proof")
+	require.NoError(t, behavior.WriteMeasured(root, "a", behavior.RecordingRuns[1:]))
+	require.ErrorContains(t, requireMeasured(root, "a"), "still to record:\n  -run ^TestIntegration[A-F]")
+	require.NoError(t, behavior.WriteMeasured(root, "a", behavior.RecordingRuns))
+	require.NoError(t, requireMeasured(root, "a"))
+	require.ErrorContains(t, requireMeasured(root, "b"), "still to record", "the runs were made on another artifact")
 }

@@ -347,6 +347,10 @@ func (b *metaBuilder) facts(i int, key, path string, set func(*metaFacts)) error
 	return nil
 }
 
+// emptyArrayCreates is the list that a hand-written create sends as [] when it
+// is nil. meta's create test compares it with the requests.
+var emptyArrayCreates = map[string]string{"PowerSupervisor": "power_sources", "WireGuardPeer": "allowed_ips"}
+
 func (b *metaBuilder) addStatic(in metaInput) {
 	rules := map[string]string{} // package.Type.wire
 	ranges := map[string]bounds{}
@@ -375,6 +379,9 @@ func (b *metaBuilder) addStatic(in metaInput) {
 		}
 		// A settings section's rules are filed under its full name.
 		walk(r.name, "", r.fields)
+		if wire := emptyArrayCreates[r.goType]; wire != "" {
+			metaAt{r, &r.fields}.field(wire).alwaysArray = true
+		}
 		// What Create synthesizes and no struct field carries.
 		if r.pkg == "unifi" {
 			for _, wire := range slices.Sorted(maps.Keys(resourceOverrides()[r.goType].Synthetic)) {

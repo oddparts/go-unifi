@@ -2792,7 +2792,7 @@ var Resources = []ResourceMeta{
 			{Wire: "consecutive_failures", GoName: "ConsecutiveFailures", Type: "int64", Pointer: true},
 			{Wire: "enabled", GoName: "Enabled", Type: "bool", Pointer: true},
 			{Wire: "id", GoName: "ID", Type: "string"},
-			{Wire: "power_sources", GoName: "PowerSources", Type: "array<object>", Struct: "PowerSupervisorSource", Fields: []FieldMeta{
+			{Wire: "power_sources", GoName: "PowerSources", Type: "array<object>", Struct: "PowerSupervisorSource", AlwaysArrayOnCreate: true, Fields: []FieldMeta{
 				{Wire: "client_psu_index", GoName: "ClientPsuIndex", Type: "int64", Pointer: true},
 				{Wire: "power_source_index", GoName: "PowerSourceIndex", Type: "int64", Pointer: true},
 				{Wire: "power_source_mac", GoName: "PowerSourceMAC", Type: "string", Pointer: true},
@@ -3333,7 +3333,7 @@ var Resources = []ResourceMeta{
 	{Package: "unifi", GoType: "WireGuardPeer", Name: "WireGuardPeer", Collection: "wireguardpeer",
 		Fields: []FieldMeta{
 			{Wire: "_id", GoName: "ID", Type: "string", Envelope: true},
-			{Wire: "allowed_ips", GoName: "AllowedIPs", Type: "array<string>"},
+			{Wire: "allowed_ips", GoName: "AllowedIPs", Type: "array<string>", AlwaysArrayOnCreate: true},
 			{Wire: "interface_ip", GoName: "InterfaceIP", Type: "string", Pointer: true},
 			{Wire: "interface_ipv6", GoName: "InterfaceIPV6", Type: "string", Pointer: true},
 			{Wire: "legacy_id", GoName: "LegacyID", Type: "string", Pointer: true, Since: "11.1.61", Measured: []Measured{{Releases: 2, ReadOnly: true}}},

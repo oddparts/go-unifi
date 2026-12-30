@@ -1,7 +1,11 @@
 package meta_test
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
 	"strings"
@@ -102,6 +106,45 @@ func TestCreateFlagsMatchTheCreateEncoders(t *testing.T) {
 	for wire, f := range flags {
 		if f.CreateDefault && !computed[wire] {
 			t.Errorf("meta says a create computes %s; none did", wire)
+		}
+	}
+}
+
+func TestCreateFlagsMatchTheHandWrittenCreates(t *testing.T) {
+	var sent []byte
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			sent, _ = io.ReadAll(r.Body)
+		}
+		io.WriteString(w, `{}`) //nolint:errcheck
+	}))
+	defer server.Close()
+	client, err := unifi.New(t.Context(), &unifi.Config{BaseURL: server.URL, APIKey: "k", HTTPClient: server.Client()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for goType, create := range map[string]func() error{
+		"WireGuardPeer": func() error {
+			_, err := client.CreateWireGuardPeer(t.Context(), "default", "n", &unifi.WireGuardPeer{})
+			return err
+		},
+		"PowerSupervisor": func() error {
+			_, err := client.CreatePowerSupervisor(t.Context(), "default", &unifi.PowerSupervisor{})
+			return err
+		},
+	} {
+		sent = nil
+		create() //nolint:errcheck // only the request matters
+		var body map[string]any
+		if err := json.Unmarshal(bytes.Trim(sent, "[]\n"), &body); err != nil {
+			t.Fatalf("%s sent %q: %v", goType, sent, err)
+		}
+		fields, _ := meta.Lookup("unifi", goType)
+		for _, f := range fields {
+			list, ok := body[f.Wire].([]any)
+			if empty := ok && len(list) == 0; empty != f.AlwaysArrayOnCreate {
+				t.Errorf("%s.%s: sent as [] is %t, meta says %t", goType, f.Wire, empty, f.AlwaysArrayOnCreate)
+			}
 		}
 	}
 }

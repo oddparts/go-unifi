@@ -159,9 +159,10 @@ func TestPatchSetting(t *testing.T) {
 
 func TestPatchSettingRefusesANilDestination(t *testing.T) {
 	srv, seen := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"key":"ntp"}]}`)
-	var out *settings.Ntp
-	err := recordingClient(t, srv).PatchSetting(t.Context(), "default", &settings.NtpPatch{NtpServer1: Set("x")}, out)
-	if err == nil || len(*seen) != 0 {
-		t.Errorf("err = %v after %d writes", err, len(*seen))
+	for _, out := range []settings.Setting{(*settings.Ntp)(nil), (*settings.RawSetting)(nil), nil} {
+		err := recordingClient(t, srv).PatchSetting(t.Context(), "default", &settings.NtpPatch{NtpServer1: Set("x")}, out)
+		if err == nil || len(*seen) != 0 {
+			t.Errorf("%T: err = %v after %d writes", out, err, len(*seen))
+		}
 	}
 }

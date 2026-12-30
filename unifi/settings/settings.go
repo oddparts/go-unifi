@@ -187,7 +187,7 @@ func GetSettingKey(setting Setting) (string, error) {
 		return "usw", nil
 	case *RawSetting:
 		// For raw settings, use the key from the data
-		if s.Key != "" {
+		if s != nil && s.Key != "" {
 			return s.Key, nil
 		}
 		return "", fmt.Errorf("raw setting has no key")

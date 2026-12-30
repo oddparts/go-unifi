@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"path"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -643,35 +644,43 @@ func redactSensitivePayload(b []byte) string {
 	if len(b) == 0 {
 		return ""
 	}
-	var v any
-	if err := json.Unmarshal(b, &v); err != nil {
+	v, err := decodeAny(b)
+	if err != nil {
 		return "[non-JSON payload omitted]"
 	}
-	redactSensitiveValue(v)
-	out, err := json.Marshal(v)
+	out, err := json.Marshal(redactValue(v, false))
 	if err != nil {
 		return "[payload omitted]"
 	}
 	return string(out)
 }
 
-func redactSensitiveValue(v any) {
+// decodeAny decodes b and keeps numbers as they were written.
+func decodeAny(b []byte) (v any, err error) {
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	err = d.Decode(&v)
+	return v, err
+}
+
+// redactValue hides every string and number under a sensitive name, however
+// deep below it.
+func redactValue(v any, sensitive bool) any {
 	switch t := v.(type) {
 	case map[string]any:
 		for k, val := range t {
-			if isSensitiveKey(k) {
-				if _, ok := val.(string); ok {
-					t[k] = "REDACTED"
-					continue
-				}
-			}
-			redactSensitiveValue(val)
+			t[k] = redactValue(val, sensitive || isSensitiveKey(k))
 		}
 	case []any:
-		for _, item := range t {
-			redactSensitiveValue(item)
+		for i := range t {
+			t[i] = redactValue(t[i], sensitive)
+		}
+	case string, json.Number:
+		if sensitive {
+			return "REDACTED"
 		}
 	}
+	return v
 }
 
 func isSensitiveKey(k string) bool {
@@ -694,41 +703,54 @@ func isSensitiveKey(k string) bool {
 	return false
 }
 
+// isSecretKey is isSensitiveKey without the plain names on the controller's list,
+// such as name and hostname: blotting out their values would garble an error.
+func isSecretKey(k string) bool {
+	lk := strings.ToLower(k)
+	return sensitiveNamePattern.MatchString(lk) || strings.Contains(lk, "pre_shared_key") ||
+		sensitiveWireFields[lk] && (strings.HasPrefix(lk, "x_") || lk == "wireguard_client_configuration_file")
+}
+
 // payloadSecrets returns the values a request body holds under secret names, as
 // the controller may repeat one in an error.
 func payloadSecrets(b []byte) []string {
 	var out []string
-	var walk func(v any)
-	walk = func(v any) {
+	var walk func(v any, secret bool)
+	walk = func(v any, secret bool) {
 		switch t := v.(type) {
 		case map[string]any:
 			for k, val := range t {
-				// Not isSensitiveKey: the controller's list has plain names too.
-				if s, ok := val.(string); ok && (sensitiveNamePattern.MatchString(k) || strings.Contains(strings.ToLower(k), "pre_shared_key")) {
-					out = append(out, s)
-				}
-				walk(val)
+				walk(val, secret || isSecretKey(k))
 			}
 		case []any:
 			for _, item := range t {
-				walk(item)
+				walk(item, secret)
+			}
+		case string:
+			if secret {
+				out = append(out, t)
+			}
+		case json.Number:
+			if secret {
+				out = append(out, t.String())
 			}
 		}
 	}
-	var v any
-	if json.Unmarshal(b, &v) == nil {
-		walk(v)
+	if v, err := decodeAny(b); err == nil {
+		walk(v, false)
 	}
 	return out
 }
 
 const redactedText = "[redacted]"
 
+var fourDigits = regexp.MustCompile(`^\d{4}$`)
+
 // scrub blots secrets out of text. It leaves one under five characters, which
-// would take ordinary words and error codes with it.
+// would take ordinary words and error codes with it, unless it is a PIN.
 func scrub(text string, secrets []string) string {
 	for _, secret := range secrets {
-		if len(secret) < 5 {
+		if len(secret) < 5 && !fourDigits.MatchString(secret) {
 			continue
 		}
 		text = strings.ReplaceAll(text, secret, redactedText)

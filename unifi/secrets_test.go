@@ -168,3 +168,31 @@ func TestPrintingHidesCredentials(t *testing.T) {
 		t.Errorf("encoded = %s, password = %q", encoded, cfg.Password)
 	}
 }
+
+// The controller repeats these as text whatever type they were sent as.
+func TestErrorsHideSecretsOfEveryTypeAndPlace(t *testing.T) {
+	const pin, longPin, wep, list = "4821", "73914826", "synthetic-wep", "synthetic-in-a-list"
+	srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprintf(w, `{"meta":{"rc":"error","msg":"bad %s %s %s %s","validationError":{"field":"f %[1]s %[3]s","pattern":"p %[2]s %[4]s"}}}`,
+			pin, longPin, wep, list)
+	})
+	c := apiKeyClient(t, Config{BaseURL: srv.URL, IncludeRequestBodyInErrors: true})
+	err := c.Do(context.Background(), http.MethodPut, "api/thing", map[string]any{
+		"lte_sim_pin": 4821, "x_sim_pin": 73914826, "x_wep": wep, "vlan": 50,
+		"auth_tokens": []any{list, map[string]any{"value": list}},
+	}, nil)
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.Validation == nil {
+		t.Fatalf("err = %v", err)
+	}
+	text := err.Error() + apiErr.Validation.Field + apiErr.Validation.Pattern
+	for _, secret := range []string{pin, longPin, wep, list} {
+		if strings.Contains(text, secret) {
+			t.Errorf("%s leaks: %s", secret, text)
+		}
+	}
+	if !strings.Contains(text, `"vlan":50`) {
+		t.Errorf("the payload lost a plain number: %s", text)
+	}
+}

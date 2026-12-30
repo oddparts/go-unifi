@@ -228,5 +228,8 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 		err.Body = strings.ToValidUTF8(text[:min(len(text), 1024)], "")
 	}
 	err.Message, err.Code, err.RC = scrub(err.Message, secrets), scrub(err.Code, secrets), scrub(err.RC, secrets)
+	if v := err.Validation; v != nil {
+		v.Field, v.Pattern = scrub(v.Field, secrets), scrub(v.Pattern, secrets)
+	}
 	return err
 }

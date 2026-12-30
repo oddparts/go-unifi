@@ -23,4 +23,6 @@ the tip of a branch and wait for it. A run still in progress counts as not
 passed.
 
 The release workflow refuses any tag that was not cut this way, so do not tag
-by hand. Tags never move: fix a bad release with the next patch release.
+by hand. It also asks the publishing server for the newest push or dispatched run
+of `ci.yaml` on the commit, waits for one still in progress, and refuses unless it
+passed. If it failed there, run `ci.yaml` on the tag, then dispatch the release. Tags never move: fix a bad release with the next patch release.

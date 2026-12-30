@@ -6,6 +6,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,6 +32,12 @@ var requiredChecks = []string{
 // liveWorkflow boots real controllers. Its scheduled and dispatched runs post
 // no commit status, so the gate reads the runs themselves.
 const liveWorkflow = "integration.yaml"
+
+// ciWorkflow posts requiredChecks, on every server the commit is pushed to.
+const ciWorkflow = "ci.yaml"
+
+// checksWait bounds how long verify waits for a run of ciWorkflow to end.
+var checksWait, checksPoll = 45 * time.Minute, 30 * time.Second
 
 // fullRun rejects a dispatch that recorded or ran only some tests: it can pass
 // without testing the commit.
@@ -132,7 +139,44 @@ func verify(tag string) error {
 	if head != commit {
 		return fmt.Errorf("checked out %s, but %s is %s", head, tag, commit)
 	}
-	return onMain(commit)
+	if err := onMain(commit); err != nil {
+		return err
+	}
+	return passedHere(commit)
+}
+
+// passedHere fails unless ciWorkflow passed on sha on the server this runs on.
+// Whoever pushes a tag writes its message, but not these results. A pull
+// request's run is no proof: a fork's own workflow file can have made it.
+func passedHere(sha string) error {
+	for deadline := time.Now().Add(checksWait); ; time.Sleep(checksPoll) {
+		var answer struct {
+			Runs []struct {
+				ID         int64  `json:"id"`
+				Event      string `json:"event"`
+				Status     string `json:"status"`
+				Conclusion string `json:"conclusion"`
+			} `json:"workflow_runs"`
+		}
+		query := url.Values{"head_sha": {sha}, "per_page": {"100"}}
+		if err := get("actions/workflows/"+ciWorkflow+"/runs?"+query.Encode(), &answer); err != nil {
+			return err
+		}
+		var newest int64
+		state, running := "none", false
+		for _, r := range answer.Runs {
+			if (r.Event == "push" || r.Event == "workflow_dispatch") && r.ID > newest {
+				newest, state, running = r.ID, cmp.Or(r.Conclusion, r.Status), r.Status != "completed"
+			}
+		}
+		if state == "success" {
+			return nil
+		}
+		// The push of the tag starts a run of its own beside this one.
+		if !running || time.Now().After(deadline) {
+			return fmt.Errorf("%s has not passed %s here (%s): run it on the tag, then run this again", sha, ciWorkflow, state)
+		}
+	}
 }
 
 func onMain(sha string) error {

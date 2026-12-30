@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The fixtures are the forge's own answers for one commit, cut down to the
@@ -170,8 +171,66 @@ func TestCut(t *testing.T) {
 	if tags := mustGit(t, "ls-remote", "--tags", "origin"); !strings.Contains(tags, "refs/tags/v1.2.3") {
 		t.Fatalf("tag not pushed: %q", tags)
 	}
+	checks(t, sha, checkRun{1, "push", "completed", "success"})
 	if err := verify("v1.2.3"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+type checkRun struct {
+	ID         int64  `json:"id"`
+	Event      string `json:"event"`
+	Status     string `json:"status"`
+	Conclusion string `json:"conclusion"`
+}
+
+// checks answers for the CI runs of sha: all of them but the last, then all.
+func checks(t *testing.T, sha string, runs ...checkRun) {
+	t.Helper()
+	asked := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/repos/owner/repo/actions/workflows/ci.yaml/runs" || r.URL.Query().Get("head_sha") != sha {
+			http.NotFound(w, r)
+			return
+		}
+		answer := runs
+		if asked++; asked == 1 && len(runs) > 1 {
+			answer = runs[:len(runs)-1]
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"workflow_runs": answer})
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("GITHUB_API_URL", server.URL)
+	t.Setenv("GITHUB_REPOSITORY", "owner/repo")
+}
+
+func TestVerifyAsksForTheChecks(t *testing.T) {
+	sha := repository(t)
+	mustGit(t, "tag", "-a", "v1.0.0", "-m", "Checked-commit: "+sha)
+	mustGit(t, "push", "-q", "origin", "--tags")
+	wait, poll := checksWait, checksPoll
+	t.Cleanup(func() { checksWait, checksPoll = wait, poll })
+	checksWait, checksPoll = 50*time.Millisecond, time.Millisecond
+
+	for name, tc := range map[string]struct {
+		runs []checkRun
+		want string
+	}{
+		"nothing ran":           {nil, "(none)"},
+		"failed":                {[]checkRun{{1, "push", "completed", "failure"}}, "(failure)"},
+		"only a pull request's": {[]checkRun{{1, "pull_request", "completed", "success"}}, "(none)"},
+		"passed":                {[]checkRun{{1, "push", "completed", "success"}}, ""},
+		"never ends":            {[]checkRun{{1, "push", "in_progress", ""}}, "(in_progress)"},
+		"ends while waiting":    {[]checkRun{{1, "push", "in_progress", ""}, {2, "push", "completed", "success"}}, ""},
+		"newest failed": {[]checkRun{
+			{2, "workflow_dispatch", "completed", "failure"}, {1, "push", "completed", "success"}, {0, "push", "completed", "success"},
+		}, "(failure)"},
+	} {
+		checks(t, sha, tc.runs...)
+		err := verify("v1.0.0")
+		if tc.want == "" && err != nil || tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+			t.Errorf("%s: %v, want %q", name, err, tc.want)
+		}
 	}
 }
 

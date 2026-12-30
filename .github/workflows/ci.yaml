@@ -3,6 +3,8 @@ name: CI/CD Checks
 
 on:
   pull_request: {}
+  # A release needs a passing run on its commit, which may have to be repeated.
+  workflow_dispatch: {}
   push:
     branches:
       - 'main'

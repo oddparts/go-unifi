@@ -123,8 +123,8 @@ func envelopeCreate[T any](ctx context.Context, c *ApiClient, method, path strin
 // envelopeUpdate issues a v1 PUT.
 //
 // A successful write does not always answer with the object it wrote: the UDM
-// SE returns an empty data array. So an empty answer is re-read through reread
-// rather than reported as NotFound.
+// SE returns an empty data array. So an answer without an object is re-read
+// through reread rather than reported as NotFound.
 func envelopeUpdate[T any](
 	ctx context.Context,
 	c *ApiClient,
@@ -132,15 +132,19 @@ func envelopeUpdate[T any](
 	body any,
 	reread func() (*T, error),
 ) (*T, error) {
-	var resp envelope[T]
+	var resp envelope[json.RawMessage]
 	if err := c.do(ctx, http.MethodPut, path, body, &resp); err != nil {
 		return nil, confirmMissing(err, "", func() error { _, err := reread(); return err })
 	}
-	if len(resp.Data) == 0 {
+	if len(resp.Data) == 0 || !isJSONObject(resp.Data[0]) {
 		stored, err := reread()
 		return stored, afterWrite(err)
 	}
-	written, err := onlyElement(resp.Data)
+	raw, err := onlyElement(resp.Data)
+	if err != nil {
+		return nil, afterWrite(err)
+	}
+	written, err := decodeDocument[T](*raw)
 	return written, afterWrite(err)
 }
 

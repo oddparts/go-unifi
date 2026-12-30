@@ -2,6 +2,9 @@ package unifi
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -155,6 +158,29 @@ func TestPatchSetting(t *testing.T) {
 			t.Error(err)
 		}
 	})
+}
+
+// A null entry has no fields to read, and must not wipe what the caller holds.
+func TestNullSettingEntry(t *testing.T) {
+	const null = `{"meta":{"rc":"ok"},"data":[null]}`
+	for read, ok := range map[string]bool{null: false, `{"data":[{"key":"ntp","ntp_server_1":"new"}]}`: true} {
+		c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet {
+				_, _ = io.WriteString(w, read)
+				return
+			}
+			_, _ = io.WriteString(w, null)
+		}).URL})
+		if _, _, err := GetSetting[*settings.Ntp](c, t.Context(), "default"); (err == nil) != ok || errors.Is(err, ErrNotFound) {
+			t.Errorf("read of %s: err = %v", read, err)
+		}
+		want := map[bool]string{true: "new", false: "old"}[ok]
+		out := settings.Ntp{NtpServer1: new("old")}
+		err := c.PatchSetting(t.Context(), "default", &settings.NtpPatch{NtpServer1: Set("new")}, &out)
+		if (err == nil) != ok || errors.Is(err, ErrOutcomeUnknown) == ok || value(out.NtpServer1) != want {
+			t.Errorf("write, then a read of %s: %+v, err = %v", read, out, err)
+		}
+	}
 }
 
 func TestPatchSettingRefusesANilDestination(t *testing.T) {

@@ -67,6 +67,9 @@ func (c *ApiClient) settingDocument(ctx context.Context, site, key string) (*Set
 	unnamed := false
 	for _, d := range respBody.Data {
 		var setting Setting
+		if !isJSONObject(d) {
+			return nil, nil, fmt.Errorf("an entry of the answer for the %q setting is not an object", key)
+		}
 		if err := json.Unmarshal(d, &setting); err != nil {
 			return nil, nil, err
 		}

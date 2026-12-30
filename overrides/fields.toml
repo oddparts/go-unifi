@@ -1503,6 +1503,14 @@ omitempty = true
 unmarshal_type = "types.Number"
 unmarshal_func = "types.ToInt64Pointer"
 
+# A pointer already sends an explicit false. The controller turns on an outlet
+# whose relay_state is missing.
+[DeviceOutletOverrides.field.relay_state]
+pointer = true
+
+[DeviceOutletOverrides.field.cycle_enabled]
+pointer = true
+
 # Not in the JAR schema.
 [DevicePortOverrides.field.tagged_networkconf_ids]
 add = true

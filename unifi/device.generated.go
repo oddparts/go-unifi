@@ -883,9 +883,7 @@ type DeviceOutletOverrides struct {
 // type has always sent. A patch tells them apart.
 func (src DeviceOutletOverrides) MarshalJSON() ([]byte, error) {
 	type Alias DeviceOutletOverrides
-	src.CycleEnabled = nonZero(src.CycleEnabled)
 	src.Name = nonZero(src.Name)
-	src.RelayState = nonZero(src.RelayState)
 	return json.Marshal((*Alias)(&src))
 }
 

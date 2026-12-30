@@ -59,6 +59,10 @@ client.PatchWLAN(ctx, site, wlan.ID, &unifi.WLANPatch{Name: unifi.Set("guest")})
 
 `Set("")`, `Set(false)` and `SetSlice` with an empty slice clear a field.
 
+Inside a list or object that a patch writes whole, an explicit `false`, `0` or
+`""` still goes out as it does in a create, so most are left out. An outlet
+override's `RelayState` and `CycleEnabled` are always sent when set.
+
 | Removed | Use |
 |---|---|
 | `UpdateNetwork`, `UpdateNetworkFields` | `PatchNetworkLAN`, `PatchNetworkVLAN`, `PatchNetworkWAN`, `PatchNetworkSiteVPN`, `PatchNetworkVPNClient`, `PatchNetworkUserVPN` |

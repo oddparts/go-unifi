@@ -141,3 +141,16 @@ func TestPatchHandWrittenResources(t *testing.T) {
 		})
 	}
 }
+
+// Leaving relay_state out turns the outlet on.
+func TestPatchDeviceSendsExplicitZerosInsideLists(t *testing.T) {
+	srv, seen := recordingServer(t, nil, `{"meta":{"rc":"ok"},"data":[{"_id":"dev1"}]}`)
+	_, err := recordingClient(t, srv).PatchDevice(t.Context(), "default", "dev1", &DevicePatch{
+		OutletOverrides: SetSlice([]DeviceOutletOverrides{{Index: new(int64(1)), RelayState: new(false)}}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := expectOneWrite(t, *seen, "PUT", "/proxy/network/api/s/default/rest/device/dev1")
+	wantWrite(t, w, `{"outlet_overrides":[{"index":1,"relay_state":false}]}`)
+}

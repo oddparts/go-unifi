@@ -182,6 +182,7 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 	if err != nil {
 		return nil, err
 	}
+	unnamed := false
 	for _, raw := range items {
 		var ids struct {
 			UnderscoreID string `json:"_id"`
@@ -193,8 +194,9 @@ func rawFindByID(ctx context.Context, c *ApiClient, listPath, id string) (json.R
 		if ids.UnderscoreID == id || ids.ID == id {
 			return raw, nil
 		}
+		unnamed = unnamed || ids.UnderscoreID == "" && ids.ID == ""
 	}
-	return nil, &NotFoundError{Attr: "_id", Value: id}
+	return nil, notListed(id, unnamed)
 }
 
 // findByID picks one v2 object out of a collection.
@@ -209,12 +211,24 @@ func findByID[T any](items []T, id string, idOf func(*T) string) (*T, error) {
 	if items == nil {
 		return nil, errNoList
 	}
+	unnamed := false
 	for i := range items {
-		if idOf(&items[i]) == id {
+		switch idOf(&items[i]) {
+		case id:
 			return &items[i], nil
+		case "":
+			unnamed = true
 		}
 	}
-	return nil, &NotFoundError{}
+	return nil, notListed(id, unnamed)
+}
+
+// notListed says that no entry has id, unless one without any id could be it.
+func notListed(id string, unnamed bool) error {
+	if unnamed {
+		return fmt.Errorf("an entry of the list has no id, so %q may be on it", id)
+	}
+	return &NotFoundError{Attr: "_id", Value: id}
 }
 
 // deleteResource deletes one object. The empty object is the request body the

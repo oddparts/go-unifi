@@ -15,17 +15,7 @@ func (c *ApiClient) GetSite(ctx context.Context, id string) (*Site, error) {
 		return nil, err
 	}
 
-	for _, s := range sites {
-		if s.ID == id {
-			return &s, nil
-		}
-	}
-
-	return nil, &NotFoundError{
-		Type:  "Site",
-		Attr:  "ID",
-		Value: id,
-	}
+	return findByID(sites, id, func(s *Site) string { return s.ID })
 }
 
 func (c *ApiClient) GetSiteByName(ctx context.Context, name string) (*Site, error) {

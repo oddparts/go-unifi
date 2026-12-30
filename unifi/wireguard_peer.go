@@ -31,13 +31,7 @@ func (c *ApiClient) GetWireGuardPeer(ctx context.Context, site, networkID, id st
 		return nil, peerError(err, id)
 	}
 
-	for i := range peers {
-		if peers[i].ID == id {
-			return &peers[i], nil
-		}
-	}
-
-	return nil, &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: id}
+	return findByID(peers, id, func(v *WireGuardPeer) string { return v.ID })
 }
 
 // peerError makes of err, from a request to the server's path, one about peer id.

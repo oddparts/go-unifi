@@ -112,13 +112,7 @@ func (c *ApiClient) GetPowerSupervisor(
 		return nil, err
 	}
 
-	for i := range supervisors {
-		if supervisors[i].ID == id {
-			return &supervisors[i], nil
-		}
-	}
-
-	return nil, &NotFoundError{Type: "power_supervisor", Attr: "id", Value: id}
+	return findByID(supervisors, id, func(v *PowerSupervisor) string { return v.ID })
 }
 
 // GetPowerSupervisorByMAC fetches the supervisor for a supervised device by its

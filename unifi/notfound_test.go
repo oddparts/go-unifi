@@ -102,6 +102,26 @@ func TestOtherAnswersAreNotNotFound(t *testing.T) {
 }
 
 // Some controllers may spell an empty list this way.
+func TestEntryWithoutAnIDMayBeTheObject(t *testing.T) {
+	ctx := context.Background()
+	for name, read := range map[string]func(*ApiClient) error{
+		"get": func(c *ApiClient) error { _, err := c.GetACLRule(ctx, "default", "id1"); return err },
+		"patch": func(c *ApiClient) error {
+			_, err := c.PatchACLRule(ctx, "default", "id1", &ACLRulePatch{Name: Set("x")})
+			return err
+		},
+		"supervisor": func(c *ApiClient) error { _, err := c.GetPowerSupervisor(ctx, "default", "id1"); return err },
+		"peer":       func(c *ApiClient) error { _, err := c.GetWireGuardPeer(ctx, "default", "net1", "id1"); return err },
+	} {
+		for body, missing := range map[string]bool{`[{"_id":"id2"},{"name":"rule"}]`: false, `[{"_id":"id2","id":"id2"}]`: true} {
+			c, _ := answering(t, http.StatusOK, body)
+			if err := read(c); err == nil || errors.Is(err, ErrNotFound) != missing {
+				t.Errorf("%s from %s: err = %v", name, body, err)
+			}
+		}
+	}
+}
+
 func TestNullListIsEmptyToAList(t *testing.T) {
 	for body, list := range map[string]func(*ApiClient) (int, error){
 		`null`: func(c *ApiClient) (int, error) {

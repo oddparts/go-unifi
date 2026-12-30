@@ -66,7 +66,7 @@ func pullRequests(t *testing.T, root string, status int) (proposal, *[]map[strin
 		}
 		opened = append(opened, sent)
 		w.WriteHeader(status)
-		io.WriteString(w, `{"message":"already exists"}`) //nolint:errcheck
+		io.WriteString(w, `{"message":"Validation Failed"}`) //nolint:errcheck
 	}))
 	t.Cleanup(server.Close)
 	body := filepath.Join(t.TempDir(), "body.md")
@@ -125,11 +125,17 @@ func TestProposeTakesItsBranchBackWithoutAPullRequest(t *testing.T) {
 func TestProposeKeepsABranchThatMayBeNeeded(t *testing.T) {
 	const branch = "schema-update-12.0.1-main"
 	for name, tc := range map[string]struct {
-		status int  // the answer, or 0 to drop the connection
-		moved  bool // somebody pushes to the branch before the answer
+		status int    // the answer, or 0 to drop the connection
+		body   string // what it says
+		moved  bool   // somebody pushes to the branch before the answer
 	}{
-		"server error":                  {status: http.StatusBadGateway},
-		"answer lost":                   {},
+		"server error": {status: http.StatusBadGateway},
+		"answer lost":  {},
+		"already open on GitHub": {
+			status: http.StatusUnprocessableEntity,
+			body:   `{"message":"Validation Failed","errors":[{"message":"A pull request already exists for o:b."}]}`,
+		},
+		"already open on Forgejo":       {status: http.StatusConflict},
 		"refused after a push":          {status: http.StatusUnprocessableEntity, moved: true},
 		"unclear after somebody's push": {status: http.StatusBadGateway, moved: true},
 	} {
@@ -148,6 +154,7 @@ func TestProposeKeepsABranchThatMayBeNeeded(t *testing.T) {
 					panic(http.ErrAbortHandler)
 				}
 				w.WriteHeader(tc.status)
+				io.WriteString(w, tc.body) //nolint:errcheck
 			}))
 			t.Cleanup(server.Close)
 			p.API = server.URL

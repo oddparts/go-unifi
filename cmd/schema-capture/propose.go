@@ -105,7 +105,7 @@ func propose(ctx context.Context, client *http.Client, p proposal) (string, erro
 		return branch, nil
 	}
 	if !refused {
-		return "", fmt.Errorf("%w: the pull request may exist, so %s stays; open one from it or delete it", err, branch)
+		return "", fmt.Errorf("%w: a pull request may exist, so %s stays; open one from it or delete it", err, branch)
 	}
 	// Left behind, the branch would make the next request a duplicate. The lease
 	// keeps it if somebody has pushed to it.
@@ -136,8 +136,11 @@ func (p proposal) open(ctx context.Context, client *http.Client, branch, title, 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusCreated {
-		answer, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
-		return resp.StatusCode/100 == 4 && resp.StatusCode != http.StatusRequestTimeout,
+		answer, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+		// Forgejo answers 409 to a second request for a branch, and GitHub 422.
+		unclear := readErr != nil || resp.StatusCode == http.StatusRequestTimeout || resp.StatusCode == http.StatusConflict ||
+			strings.Contains(strings.ToLower(string(answer)), "already exists")
+		return resp.StatusCode/100 == 4 && !unclear,
 			fmt.Errorf("open the pull request: HTTP %s: %s", resp.Status, answer)
 	}
 	return false, nil

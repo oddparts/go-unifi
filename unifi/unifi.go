@@ -155,7 +155,7 @@ type ApiClient struct {
 	loginErrAt time.Time
 
 	writesMu sync.Mutex
-	writes   map[string]*writeLock // by URL
+	writes   map[string]*writeLock // by path
 
 	version        string
 	versionErr     error

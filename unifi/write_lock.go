@@ -3,6 +3,7 @@ package unifi
 import (
 	"context"
 	"net/url"
+	"path"
 )
 
 // writeLock is held from the read a write is based on until its answer.
@@ -11,27 +12,28 @@ type writeLock struct {
 	users int           // holder and waiters; writesMu guards it
 }
 
-// lockWrite waits for its turn to write to path. Only calls in progress keep an
-// entry in c.writes.
-func (c *ApiClient) lockWrite(ctx context.Context, path string) (unlock func(), err error) {
-	target, err := url.Parse(path)
+// lockWrite waits for its turn to write to target, a path or a whole URL. Only
+// calls in progress keep an entry in c.writes.
+func (c *ApiClient) lockWrite(ctx context.Context, target string) (unlock func(), err error) {
+	u, err := url.Parse(target)
+	if err == nil && !u.IsAbs() { // DoFresh has resolved its path
+		if target, err = c.resolve(target); err == nil {
+			u, err = url.Parse(target)
+		}
+	}
 	if err != nil {
 		return nil, errBadURL
 	}
-	if !target.IsAbs() { // DoFresh passes a whole URL
-		if path, err = c.resolve(path); err != nil {
-			return nil, err
-		}
-	}
+	key := path.Clean(u.Path) // a query or a fragment names no other object
 
 	c.writesMu.Lock()
-	l := c.writes[path]
+	l := c.writes[key]
 	if l == nil {
 		l = &writeLock{turn: make(chan struct{}, 1)}
 		if c.writes == nil {
 			c.writes = map[string]*writeLock{}
 		}
-		c.writes[path] = l
+		c.writes[key] = l
 	}
 	l.users++
 	c.writesMu.Unlock()
@@ -40,7 +42,7 @@ func (c *ApiClient) lockWrite(ctx context.Context, path string) (unlock func(), 
 		c.writesMu.Lock()
 		defer c.writesMu.Unlock()
 		if l.users--; l.users == 0 {
-			delete(c.writes, path)
+			delete(c.writes, key)
 		}
 	}
 	select {

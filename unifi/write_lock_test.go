@@ -107,7 +107,7 @@ func TestWaitingWriteEndsWithItsContext(t *testing.T) {
 	}
 	building, finish, done := make(chan struct{}), make(chan struct{}), make(chan error)
 	go func() {
-		done <- c.DoFresh(context.Background(), http.MethodPut, globalConfigNetworkPath("default"), func() (any, error) {
+		done <- c.DoFresh(context.Background(), http.MethodPut, globalConfigNetworkPath("default")+"?edit=1#edit", func() (any, error) {
 			close(building)
 			<-finish
 			return nil, nil

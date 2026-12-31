@@ -1,6 +1,10 @@
 package behavior
 
-import "reflect"
+import (
+	"maps"
+	"reflect"
+	"slices"
+)
 
 // contractFields are the WriteContract fields a write-contract probe
 // measures: where a resource is written and what a write must carry. Every
@@ -50,4 +54,15 @@ func (w WriteContract) KeepFacts(recorded WriteContract) WriteContract {
 		}
 	}
 	return w
+}
+
+// MissingFrom lists the keys of recorded that measured lacks.
+func MissingFrom(recorded, measured map[string]string) []string {
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(recorded)) {
+		if _, ok := measured[k]; !ok {
+			out = append(out, k)
+		}
+	}
+	return out
 }

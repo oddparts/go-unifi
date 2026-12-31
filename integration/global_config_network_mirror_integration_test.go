@@ -245,6 +245,7 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 				before[name] = side.read()
 			}
 			status, body := putV2(change)
+			mustJudge(t, field, status, body)
 			if status/100 != 2 {
 				facts[label] = "unmeasured: v2 write " + verdict(status, body)
 				continue
@@ -356,6 +357,9 @@ func recordGlobalConfigNetwork(t *testing.T, root, running, notServed string, m 
 				a.Writes = map[string]behavior.WriteContract{}
 			}
 			w := a.Writes["GlobalConfigNetwork"]
+			if missing := behavior.MissingFrom(w.Mirrors, m.mirrors); notServed == "" && len(missing) > 0 {
+				t.Fatalf("recorded before and not measured now: %s", strings.Join(missing, ", "))
+			}
 			w.NotServed = notServed
 			w.Mirrors = m.mirrors
 			w.SideEffects = m.sideEffects
@@ -378,6 +382,9 @@ func recordGlobalConfigNetwork(t *testing.T, root, running, notServed string, m 
 	recorded := art.Writes["GlobalConfigNetwork"]
 	if recorded.NotServed != notServed {
 		t.Errorf("GlobalConfigNetwork served: measured not_served=%q, recorded %q", notServed, recorded.NotServed)
+	}
+	if missing := behavior.MissingFrom(recorded.Mirrors, m.mirrors); notServed == "" && len(missing) > 0 {
+		t.Errorf("recorded, but not measured by this run: %s", strings.Join(missing, ", "))
 	}
 	compare := func(what string, measured, recorded map[string]string) {
 		for _, k := range slices.Sorted(maps.Keys(recorded)) {

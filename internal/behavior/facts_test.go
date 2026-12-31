@@ -64,3 +64,10 @@ func filledWriteContract(t *testing.T) WriteContract {
 	}
 	return w
 }
+
+func TestMissingFromListsWhatTheRecordHasAlone(t *testing.T) {
+	got := MissingFrom(map[string]string{"a": "none", "b": "none", "c": "x"}, map[string]string{"a": "y", "d": "none"})
+	if !reflect.DeepEqual(got, []string{"b", "c"}) {
+		t.Errorf("missing = %v, want [b c]", got)
+	}
+}

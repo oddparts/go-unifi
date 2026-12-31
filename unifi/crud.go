@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"path"
-	"slices"
+	"reflect"
 	"strings"
 )
 
@@ -102,12 +102,15 @@ func envelopeOne[T any](ctx context.Context, c *ApiClient, method, path string, 
 // ErrCreateNotStored reports a create the controller acknowledged without
 // storing. Network 11 does this for some collections it no longer serves: the
 // POST answers rc ok and echoes the body, carrying no _id, and the collection
-// stays empty.
+// stays empty. NotServed has the release and the types this was measured on.
 var ErrCreateNotStored = errors.New("controller acknowledged the create but stored nothing")
 
-// dropsCreates lists the collections measured to answer a create without an id
-// and store nothing.
-var dropsCreates = []string{"dpiapp", "dpigroup", "firewallrule"}
+// dropsCreates reports whether version was measured to answer a create of a type
+// without an id and store nothing. The probe's words for that end in these.
+func dropsCreates(typeName, version string) bool {
+	measured := NotServed[typeName]
+	return measured.Release == version && strings.HasSuffix(measured.Observed, "stored nothing")
+}
 
 // envelopeCreate issues a v1 create and insists on the id the controller
 // assigned. A reply without one is not an object a caller can address
@@ -121,7 +124,7 @@ func envelopeCreate[T any](ctx context.Context, c *ApiClient, method, path strin
 		return nil, afterWrite(fmt.Errorf("%s %s answered with %d objects", method, path, len(resp.Data)))
 	}
 	if idOf(&resp.Data[0]) == "" {
-		if slices.Contains(dropsCreates, path[strings.LastIndex(path, "/")+1:]) {
+		if dropsCreates(reflect.TypeFor[T]().Name(), c.version) {
 			return nil, fmt.Errorf("%w: %s %s answered with no _id", ErrCreateNotStored, method, path)
 		}
 		return nil, afterWrite(fmt.Errorf("the new object has no id: %s %s", method, path))

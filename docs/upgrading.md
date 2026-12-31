@@ -144,9 +144,9 @@ field is a number. `ClearWithZero` means `0`, `false` or `[]`.
   client, while the site lists it, matches `ErrOutcomeUnknown`.
 - A create answered with no object matches `ErrOutcomeUnknown`. On the v2 API it
   used to return an empty object and no error, and on the v1 API `*NotFoundError`.
-  An answer whose object has no id does too, except for `DpiApp`, `DpiGroup` and
-  `FirewallRule`. Network 11 answers their creates like that and stores nothing,
-  which is `ErrCreateNotStored`.
+  An answer whose object has no id does too, except for `DpiApp` and
+  `FirewallRule` on the release that `NotServed` lists for them. It answers their
+  creates like that and stores nothing, which is `ErrCreateNotStored`.
 - A patch that has to read an object and write all of it back is no longer sent
   again as it was, which could undo a change made meanwhile. If the controller
   refused it for its login or rate limit, the client reads again and reapplies the

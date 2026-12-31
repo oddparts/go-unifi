@@ -8,17 +8,21 @@ import (
 	"testing"
 )
 
-// Network 11.0.104 answers a dpiapp POST with rc ok and the body echoed back
-// but no _id, and stores nothing. The client must not report that as a
-// created object.
+// Network 11 answers a dpiapp POST with rc ok and the body echoed back but no
+// _id, and stores nothing. On another release that was not measured.
 func TestCreateWithNoIDIsAnError(t *testing.T) {
 	srv, _ := recordingServer(t, nil,
 		`{"meta":{"rc":"ok"},"data":[{"name":"x","enabled":true,"site_id":"s1"}]}`)
 	c := recordingClient(t, srv)
 
-	_, err := c.CreateDpiApp(context.Background(), "default", &DpiApp{Name: new("x"), Enabled: new(true)})
-	if !errors.Is(err, ErrCreateNotStored) {
-		t.Fatalf("CreateDpiApp with no _id in the reply: err = %v, want ErrCreateNotStored", err)
+	for version, want := range map[string]error{
+		NotServed["DpiApp"].Release: ErrCreateNotStored, "10.6.109": ErrOutcomeUnknown, "": ErrOutcomeUnknown,
+	} {
+		c.version = version
+		_, err := c.CreateDpiApp(context.Background(), "default", &DpiApp{Name: new("x"), Enabled: new(true)})
+		if !errors.Is(err, want) || errors.Is(err, ErrCreateNotStored) == errors.Is(err, ErrOutcomeUnknown) {
+			t.Errorf("CreateDpiApp with no _id in the reply of %q: err = %v, want %v", version, err, want)
+		}
 	}
 }
 

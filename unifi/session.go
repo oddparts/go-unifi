@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -298,19 +299,31 @@ func (c *ApiClient) secrets(resp *http.Response) []string {
 	for _, cookie := range append(sent.Cookies(), resp.Cookies()...) {
 		out = append(out, cookie.Value)
 	}
-	// A shorter value is more likely a filter such as true than a credential.
 	for r := sent; r != nil; r = r.Response.Request {
-		for _, pair := range strings.Split(r.URL.RawQuery, "&") {
-			_, raw, _ := strings.Cut(pair, "=")
-			value, _ := url.QueryUnescape(raw) // empty when it is escaped badly
-			for _, v := range []string{raw, value} {
-				if len(v) >= 5 {
-					out = append(out, v)
-				}
-			}
-		}
+		out = append(out, querySecrets(r.URL.RawQuery)...)
 		if r.Response == nil {
 			break
+		}
+	}
+	return out
+}
+
+var credentialParam = regexp.MustCompile(`(?i)pass|pwd|secret|token|ticket|key|auth|cred|sig|session|code|(^|_)pin$`)
+
+// querySecrets returns the values of a query, raw and decoded. A short one under
+// a plain name is more likely a filter such as true than a credential.
+func querySecrets(query string) []string {
+	var out []string
+	for _, pair := range strings.Split(query, "&") {
+		name, raw, _ := strings.Cut(pair, "=")
+		value, _ := url.QueryUnescape(raw) // empty when it is escaped badly
+		if plain, err := url.QueryUnescape(name); err == nil {
+			name = plain
+		}
+		for _, v := range []string{raw, value} {
+			if len(v) >= 5 || fourDigits.MatchString(v) || credentialParam.MatchString(name) {
+				out = append(out, v)
+			}
 		}
 	}
 	return out

@@ -211,6 +211,24 @@ func TestRefusalThatRepeatsTheQueryIsRedacted(t *testing.T) {
 	}
 }
 
+// withoutHost is err without c's address, whose port can hold any digits.
+func withoutHost(c *ApiClient, err error) string {
+	return strings.ReplaceAll(err.Error(), c.baseURL.Host, "")
+}
+
+func TestRefusalThatRepeatsAShortQueryCredentialIsRedacted(t *testing.T) {
+	for _, tc := range []struct{ query, secret string }{
+		{"pin=4821", "4821"}, {"password=abcd", "abcd"}, {"%70in=731", "731"}, {"q=4821", "4821"},
+	} {
+		c, _ := answering(t, http.StatusBadRequest, `{"message":"invalid `+tc.secret+`, enabled must be true"}`)
+		err := c.Do(context.Background(), http.MethodGet, "x?enabled=true&"+tc.query, nil, nil)
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) || strings.Contains(withoutHost(c, err)+apiErr.Message, tc.secret) || !strings.Contains(apiErr.Message, "must be true") {
+			t.Errorf("%s: err = %v", tc.query, err)
+		}
+	}
+}
+
 // A path given to Do and a base URL can carry a credential in any of these parts.
 func TestURLsAreLoggedWithoutCredentials(t *testing.T) {
 	const secret = "synthetic-secret"

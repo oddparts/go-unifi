@@ -10,6 +10,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -122,11 +123,20 @@ func TestTLSOptionsKeepTransportSettings(t *testing.T) {
 	}
 }
 
-func TestCABundleRefusesATransportThatSkipsVerification(t *testing.T) {
-	own := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // the setting under test
+func TestCABundleRefusesATransportThatIgnoresIt(t *testing.T) {
+	dial := func(network, addr string) (net.Conn, error) {
+		return tls.Dial(network, addr, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // what the bundle would hide
+	}
 	srv, _ := tlsController(t)
-	_, err := New(context.Background(), &Config{BaseURL: srv.URL, APIKey: "k", HTTPClient: own, CABundle: unrelatedCA(t)})
-	if err == nil || !strings.Contains(err.Error(), "InsecureSkipVerify") {
-		t.Errorf("err = %v", err)
+	for setting, transport := range map[string]*http.Transport{
+		"InsecureSkipVerify": {TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}, //nolint:gosec // the setting under test
+		"DialTLSContext":     {DialTLSContext: func(_ context.Context, network, addr string) (net.Conn, error) { return dial(network, addr) }},
+		"DialTLS":            {DialTLS: dial}, //nolint:staticcheck // still honored by net/http
+	} {
+		own := &http.Client{Transport: transport}
+		_, err := New(context.Background(), &Config{BaseURL: srv.URL, APIKey: "k", HTTPClient: own, CABundle: unrelatedCA(t)})
+		if err == nil || !strings.Contains(err.Error(), setting) {
+			t.Errorf("%s: err = %v", setting, err)
+		}
 	}
 }

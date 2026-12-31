@@ -130,6 +130,9 @@ func newHTTPClient(cfg *Config) (*http.Client, error) {
 	if len(cfg.CABundle) > 0 && transport.TLSClientConfig != nil && transport.TLSClientConfig.InsecureSkipVerify {
 		return nil, errors.New("CABundle has no effect with InsecureSkipVerify set on HTTPClient's transport")
 	}
+	if len(cfg.CABundle) > 0 && (transport.DialTLSContext != nil || transport.DialTLS != nil) { //nolint:staticcheck // still honored by net/http
+		return nil, errors.New("CABundle has no effect with DialTLSContext or DialTLS set on HTTPClient's transport")
+	}
 	transport = transport.Clone()
 	if transport.TLSClientConfig == nil {
 		transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}

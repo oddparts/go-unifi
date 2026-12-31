@@ -286,3 +286,30 @@ func TestShortSecretKeepsTheWordsAroundIt(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestErrorsHideTheCredentialsInAURL(t *testing.T) {
+	for raw, plain := range map[string]string{
+		"https://feeds.example/list.txt?token=synthetic%2Fa&format=text": "synthetic/a",
+		"https://user:synthetic-pw@feeds.example/list.txt":               "synthetic-pw",
+		"https://synthetic-token@feeds.example/list.txt":                 "synthetic-token",
+		"https://user:synthetic%zz@feeds.example/list.txt?%zz":           "synthetic%zz", // url.Parse refuses it
+		"feeds.example/list.txt?sig=synthetic-sig#top":                   "synthetic-sig",
+	} {
+		for _, repeated := range []string{raw, plain} {
+			body, _ := json.Marshal(map[string]string{"message": "cannot fetch " + repeated})
+			for _, attach := range []bool{false, true} {
+				srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) { answer(http.StatusBadRequest, string(body))(w) })
+				c := apiKeyClient(t, Config{BaseURL: srv.URL, IncludeRequestBodyInErrors: attach})
+				_, err := c.PatchFirewallGroup(context.Background(), "default", "id1", &FirewallGroupPatch{Url: Set(raw)})
+				var apiErr *APIError
+				if !errors.As(err, &apiErr) {
+					t.Fatalf("err = %v", err)
+				}
+				if text := err.Error() + apiErr.Message + apiErr.Body; strings.Contains(text, "synthetic") ||
+					strings.Contains(text, "feeds.example/list.txt") != (attach || repeated == raw) {
+					t.Errorf("%s, body attached %t: %s", raw, attach, text)
+				}
+			}
+		}
+	}
+}

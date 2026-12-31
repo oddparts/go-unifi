@@ -704,7 +704,7 @@ func decodeAny(b []byte) (v any, err error) {
 }
 
 // redactValue hides every string and number under a sensitive name, however
-// deep below it.
+// deep below it, and the credentials in any other URL.
 func redactValue(v any, sensitive bool) any {
 	switch t := v.(type) {
 	case map[string]any:
@@ -715,7 +715,12 @@ func redactValue(v any, sensitive bool) any {
 		for i := range t {
 			t[i] = redactValue(t[i], sensitive)
 		}
-	case string, json.Number:
+	case string:
+		if sensitive {
+			return "REDACTED"
+		}
+		return scrub(t, urlSecrets(t))
+	case json.Number:
 		if sensitive {
 			return "REDACTED"
 		}
@@ -757,18 +762,34 @@ func isFirmwareURL(object map[string]any, k string) bool {
 	return k == "url" && object["cmd"] == cmdUpgradeExternal
 }
 
-// urlSecrets returns the parts of a URL that can be a credential of their own.
-func urlSecrets(raw string) []string {
-	u, err := url.Parse(raw)
-	if err != nil {
+// urlSecrets returns the parts of s that can be a credential of their own, if it
+// is a URL. The controller accepts some that url.Parse does not.
+func urlSecrets(s string) []string {
+	if strings.ContainsFunc(s, unicode.IsSpace) {
 		return nil
 	}
-	password, _ := u.User.Password()
-	return append(querySecrets(u.RawQuery), password)
+	s, _, _ = strings.Cut(s, "#")
+	s, query, _ := strings.Cut(s, "?")
+	out := querySecrets(query)
+	if _, rest, ok := strings.Cut(s, "://"); ok {
+		authority, _, _ := strings.Cut(rest, "/")
+		user := authority[:max(0, strings.LastIndex(authority, "@"))]
+		// A lone user name is often a token.
+		if name, password, _ := strings.Cut(user, ":"); password != "" {
+			user = password
+		} else {
+			user = name
+		}
+		out = append(out, user)
+		if plain, err := url.PathUnescape(user); err == nil {
+			out = append(out, plain)
+		}
+	}
+	return out
 }
 
-// payloadSecrets returns the values a request body holds under secret names, as
-// the controller may repeat one in an error.
+// payloadSecrets returns the values a request body holds under secret names and
+// in URLs, as the controller may repeat one in an error.
 func payloadSecrets(b []byte) []string {
 	var out []string
 	var walk func(v any, secret bool)
@@ -777,9 +798,6 @@ func payloadSecrets(b []byte) []string {
 		case map[string]any:
 			for k, val := range t {
 				walk(val, secret || isSecretKey(k) || isFirmwareURL(t, k))
-				if raw, _ := val.(string); isFirmwareURL(t, k) {
-					out = append(out, urlSecrets(raw)...)
-				}
 			}
 		case []any:
 			for _, item := range t {
@@ -795,6 +813,7 @@ func payloadSecrets(b []byte) []string {
 					}
 				}
 			}
+			out = append(out, urlSecrets(t)...)
 		case json.Number:
 			if secret {
 				out = append(out, t.String())

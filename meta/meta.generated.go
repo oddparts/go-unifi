@@ -97,7 +97,7 @@ var Resources = []ResourceMeta{
 			{Wire: "device_mac", GoName: "DeviceMAC", Type: "string", Pointer: true},
 			{Wire: "enabled", GoName: "Enabled", Type: "bool", Pointer: true},
 			{Wire: "error", GoName: "Error", Type: "bool", Pointer: true, Measured: []Measured{{Releases: 3, ReadOnly: true}}},
-			{Wire: "frr_bgpd_config", GoName: "Config", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, RequiredOnCreate: true}}},
+			{Wire: "frr_bgpd_config", GoName: "Config", Type: "string", Pointer: true, Sensitive: true, Measured: []Measured{{Releases: 3, RequiredOnCreate: true}}},
 			{Wire: "last_error", GoName: "LastError", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, ReadOnly: true}}},
 			{Wire: "redistribute_to_sd_wan", GoName: "RedistributeToSdWAN", Type: "bool", Pointer: true},
 			{Wire: "redistribute_to_sd_wan_type", GoName: "RedistributeToSdWANType", Type: "string", Pointer: true},

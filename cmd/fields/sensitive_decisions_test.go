@@ -16,7 +16,7 @@ import (
 // fails the test until it is on a list. Keep them independent of secretNameRe.
 var (
 	credentialFields = strings.Fields(`
-	auth_token community device_auth google_maps_api_key lte_password lte_sim_pin openvpn_configuration password
+	auth_token community device_auth frr_bgpd_config google_maps_api_key lte_password lte_sim_pin openvpn_configuration password
 	plain_text_authentication_key preshared_key psk sso_token ubic_2fa_token wireguard_client_configuration_file
 	wireguard_client_preshared_key x_auth_key x_authorize_transactionkey x_baresip_password x_ca_key
 	x_client_private_key x_client_private_key_password x_dh_key x_element_psk x_external_authorization_secret
@@ -28,12 +28,11 @@ var (
 	x_wechat_app_secret x_wechat_secret_key x_wep x_wireguard_private_key
 	`)
 	// Ids, usernames, certificates, public keys, URLs and settings. OSPFRouter's
-	// key is secret inside md5_authentication_keys alone, and frr_bgpd_config is
-	// redacted from errors although reading it stays possible.
+	// key is secret inside md5_authentication_keys alone.
 	plainFields = strings.Fields(`
 	auth auth_ids auth_port auth_type auth_url auth_vals authentication_type baresip_auth_user config
 	deauth_req_timeout external_authorization_timeout_message external_authorization_timeout_seconds
-	frr_bgpd_config group_rekey igmp_mcrtrexpiretime ipsec_key_exchange key lcm_tracker_seed lte_auth_type
+	group_rekey igmp_mcrtrexpiretime ipsec_key_exchange key lcm_tracker_seed lte_auth_type
 	network_auth_type network_auth_url personal_wifi_password_network_id personal_wifi_password_wlan_id
 	portal_customized_authentication_text portal_customized_unsplash_author_name
 	portal_customized_unsplash_author_username public_key radius_auth_type signature token_id wep_idx

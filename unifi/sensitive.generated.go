@@ -14,7 +14,7 @@ import "regexp"
 // unanticipated field name away from printing key material, and cannot be
 // audited against anything.
 //
-// 103 names.
+// 104 names.
 var sensitiveWireFields = map[string]bool{
 	"anon_id":                             true,
 	"anonymous_device_id":                 true,
@@ -27,6 +27,7 @@ var sensitiveWireFields = map[string]bool{
 	"email":                               true,
 	"essid":                               true,
 	"first_name":                          true,
+	"frr_bgpd_config":                     true,
 	"google_maps_api_key":                 true,
 	"host_name":                           true,
 	"hostname":                            true,
@@ -143,6 +144,9 @@ var SensitiveFieldsByCollection = map[string][]string{
 	"account": {
 		"x_password",
 	},
+	"bgpconfig": {
+		"frr_bgpd_config",
+	},
 	"clientinfo": {
 		"password",
 	},
@@ -242,4 +246,4 @@ var SensitiveFieldsByCollection = map[string][]string{
 }
 
 // sensitiveNamePattern is the generator's secret-name rule, shared with the generator.
-var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth|wireguard_client_configuration_file|openvpn_configuration)$")
+var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth|wireguard_client_configuration_file|openvpn_configuration|frr_bgpd_config)$")

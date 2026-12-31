@@ -670,7 +670,6 @@ var sensitivePayloadKeys = []string{
 	"password",
 	"secret",
 	"psk",
-	"bgpd_config", // can hold a neighbor's password
 }
 
 // redactSensitivePayload returns the JSON request body with the values of any
@@ -766,6 +765,12 @@ func payloadSecrets(b []byte) []string {
 		case string:
 			if secret {
 				out = append(out, t)
+				// A refusal of a configuration may quote one line of it.
+				for line := range strings.Lines(t) {
+					if line = strings.TrimSpace(line); len(line) >= 5 && line != t {
+						out = append(out, line)
+					}
+				}
 			}
 		case json.Number:
 			if secret {

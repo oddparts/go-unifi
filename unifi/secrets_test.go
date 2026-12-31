@@ -215,8 +215,29 @@ func TestErrorsHideCredentialsTheControllerDoesNotList(t *testing.T) {
 			}
 		}
 	}
-	if out := redactSensitivePayload([]byte(`{"frr_bgpd_config":"neighbor x password ` + secret + `"}`)); strings.Contains(out, secret) {
-		t.Error(out)
+}
+
+func TestRefusedBGPConfigIsRedacted(t *testing.T) {
+	const line = "neighbor 192.0.2.10 password synthetic-secret"
+	config := "router bgp 65000\n " + line + "\n"
+	quoted, _ := json.Marshal(config)
+	for _, body := range []string{
+		`{"message":` + string(quoted) + `}`, `{"message":"unknown command: ` + line + `"}`,
+		`{"meta":{"rc":"error","msg":"bad","validationError":{"field":` + string(quoted) + `}}}`, `{"frr":` + string(quoted) + `}`,
+	} {
+		c, _ := answering(t, http.StatusBadRequest, body)
+		_, err := c.CreateBGPConfig(context.Background(), "default", &BGPConfig{Config: &config})
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) {
+			t.Fatalf("err = %v", err)
+		}
+		text := err.Error() + apiErr.Message + apiErr.Body
+		if apiErr.Validation != nil {
+			text += apiErr.Validation.Field
+		}
+		if strings.Contains(text, "synthetic") {
+			t.Errorf("%s: %s", body, text)
+		}
 	}
 }
 

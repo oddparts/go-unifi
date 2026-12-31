@@ -14,7 +14,7 @@ import "regexp"
 // unanticipated field name away from printing key material, and cannot be
 // audited against anything.
 //
-// 104 names.
+// 106 names.
 var sensitiveWireFields = map[string]bool{
 	"anon_id":                             true,
 	"anonymous_device_id":                 true,
@@ -78,9 +78,11 @@ var sensitiveWireFields = map[string]bool{
 	"x_dh_key":                            true,
 	"x_element_psk":                       true,
 	"x_external_authorization_secret":     true,
+	"x_external_authorization_url":        true,
 	"x_facebook_app_secret":               true,
 	"x_google_client_secret":              true,
 	"x_guest_data_webhook_secret":         true,
+	"x_guest_data_webhook_url":            true,
 	"x_iapp_key":                          true,
 	"x_ippay_terminalid":                  true,
 	"x_ipsec_pre_shared_key":              true,
@@ -203,9 +205,11 @@ var SensitiveFieldsByCollection = map[string][]string{
 		"x_authorize_transactionkey",
 		"x_element_psk",
 		"x_external_authorization_secret",
+		"x_external_authorization_url",
 		"x_facebook_app_secret",
 		"x_google_client_secret",
 		"x_guest_data_webhook_secret",
+		"x_guest_data_webhook_url",
 		"x_ippay_terminalid",
 		"x_merchantwarrior_apikey",
 		"x_merchantwarrior_apipassphrase",
@@ -246,4 +250,4 @@ var SensitiveFieldsByCollection = map[string][]string{
 }
 
 // sensitiveNamePattern is the generator's secret-name rule, shared with the generator.
-var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth|wireguard_client_configuration_file|openvpn_configuration|frr_bgpd_config)$")
+var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth|wireguard_client_configuration_file|openvpn_configuration|frr_bgpd_config|x_guest_data_webhook_url|x_external_authorization_url)$")

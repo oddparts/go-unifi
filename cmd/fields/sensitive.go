@@ -78,11 +78,11 @@ func loadSensitiveMetadata(path string) (sensitiveIndex, error) {
 // in sensitive_metadata.json (name, hostname, serial, usernames,
 // certificates, ...). ipsec_key_exchange is a protocol setting, which is why
 // the key match is suffix-anchored. The names at the end hold a key and do not
-// look it: the terminal's id is all that guest access stores for IPpay, and an
-// FRR configuration has its neighbors' passwords.
+// look it: the terminal's id is all that guest access stores for IPpay, an FRR
+// configuration has its neighbors' passwords, and a webhook is its URL.
 var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$` +
 	`|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth` +
-	`|wireguard_client_configuration_file|openvpn_configuration|frr_bgpd_config)$`)
+	`|wireguard_client_configuration_file|openvpn_configuration|frr_bgpd_config|x_guest_data_webhook_url|x_external_authorization_url)$`)
 
 // notSecretRe takes back what secretNameRe matches by accident.
 var notSecretRe = regexp.MustCompile(`(?i)public_key$|^zone_key$|_(id|filename|alert|psk_radius)$`)

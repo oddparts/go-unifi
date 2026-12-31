@@ -204,6 +204,7 @@ func TestErrorsHideCredentialsTheControllerDoesNotList(t *testing.T) {
 	for _, field := range []string{
 		"community", "device_auth", "openvpn_configuration", "x_authorize_transactionkey", "x_ippay_terminalid",
 		"x_merchantwarrior_apikey", "x_paypal_signature", "x_quickpay_apikey",
+		"x_external_authorization_url", "x_guest_data_webhook_url",
 	} {
 		for _, body := range []string{"{}", `{"meta":{"rc":"error","msg":"bad ` + secret + `"}}`} {
 			c := apiKeyClient(t, Config{

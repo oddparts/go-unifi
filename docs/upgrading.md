@@ -155,6 +155,8 @@ field is a number. `ClearWithZero` means `0`, `false` or `[]`.
   `DoFresh` gives a write to an endpoint the SDK does not model the same rules.
   Neither sends what it read before a login, or more than five seconds before the
   body was ready: after three such builds the write fails and nothing was sent.
+  Two such writes of one client to the same path take turns, so neither loses the
+  other's change. A write from another client or the UI can still come between.
 - `CreateFirewallPolicy` and `PatchFirewallPolicy` refuse a source
   `matching_target` of `EXTERNAL_SOURCE`. On Network 10 and 11 one such policy
   makes the site's policy list answer 500, and no release is known to accept it.

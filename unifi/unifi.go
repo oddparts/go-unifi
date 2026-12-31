@@ -156,6 +156,9 @@ type ApiClient struct {
 	loginErr   error      // the controller's last refusal of a login
 	loginErrAt time.Time
 
+	writesMu sync.Mutex
+	writes   map[string]*writeLock // by URL
+
 	version        string
 	versionErr     error
 	controllerUUID string
@@ -416,7 +419,8 @@ func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) 
 // DoFresh is Do for a write whose body replaces something the controller holds.
 // build reads that and returns the body, or nil to write nothing. It runs again
 // before every repeat, and a write with an open outcome is not repeated but
-// fails with ErrOutcomeUnknown.
+// fails with ErrOutcomeUnknown. Writes of this client to one path take turns, from
+// the first read to the answer, so build must not write to that path itself.
 func (c *ApiClient) DoFresh(ctx context.Context, method, path string, build func() (any, error), out any) error {
 	target, err := c.resolve(path)
 	if err != nil {

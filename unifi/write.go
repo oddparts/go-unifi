@@ -126,6 +126,12 @@ const maxBuildTime = 5 * time.Second
 // controller provably did not take it, build runs again: by then someone else may
 // have changed the object, and the old body would undo that. Nil writes nothing.
 func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build func() (any, error), reply any) error {
+	unlock, err := c.lockWrite(ctx, path)
+	if err != nil {
+		return fmt.Errorf("the %s was not sent: %w", method, err)
+	}
+	defer unlock()
+
 	once := *c.c
 	once.retryMax = 0
 	renewed, rebuilds := false, 0

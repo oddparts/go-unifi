@@ -406,15 +406,24 @@ func (c *ApiClient) setServerVersion(ctx context.Context) error {
 // Do calls an endpoint the SDK does not model. A path without a leading slash is
 // relative to the Network API; with one it starts at the console's root. Escape
 // site and ID segments with url.PathEscape. out gets the whole response body. A
-// 404 is a *NotFoundError even when path names a list. A DELETE is sent again
-// after a failure such as a 502; use DoFresh for one whose path holds no id.
+// 404 is a *NotFoundError even when path names a list. After a failure such as a
+// 502 a DELETE is sent again only if its path ends in an id.
 func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) error {
 	target, err := c.resolve(path)
 	if err != nil {
 		return err
 	}
+	// There may be a new object at a path without an id by then.
+	if method == http.MethodDelete && !endsInIDRe.MatchString(target) {
+		if body == nil {
+			body = struct{}{} // nil would send nothing
+		}
+		return c.writeFresh(ctx, method, target, func() (any, error) { return body, nil }, out)
+	}
 	return c.do(ctx, method, target, body, out)
 }
+
+var endsInIDRe = regexp.MustCompile(`(?i)/([0-9a-f]{24}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})(\?|$)`)
 
 // DoFresh is Do for a write whose body replaces something the controller holds.
 // build reads that and returns the body, or nil to write nothing. It runs again

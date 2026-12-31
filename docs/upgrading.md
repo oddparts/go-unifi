@@ -188,8 +188,9 @@ field is a number. `ClearWithZero` means `0`, `false` or `[]`.
 - A delete by id is still repeated, since that can only delete the same object. If
   it is refused after an attempt that may have worked, it matches
   `ErrOutcomeUnknown`.
-  `DeleteBGPConfig` is not, nor is clearing a client's fingerprint override: there
-  may be a new one by then.
+  `DeleteBGPConfig` is not, nor is clearing a client's fingerprint override, nor
+  a `DELETE` through `Do` whose path does not end in an id: there may be a new one
+  by then.
 - A 5xx is no longer retried when it carries an `api.err` code.
 
 With a username and password, the client logs in again when its session ends. A

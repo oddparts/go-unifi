@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -187,5 +188,20 @@ func TestTransportRetriesPostOnDialFailure(t *testing.T) {
 	}
 	if got := attempts.Load(); got != retryMax+1 {
 		t.Errorf("expected %d attempts on a dial failure, got %d", retryMax+1, got)
+	}
+}
+
+func TestDoRepeatsADeleteOnlyByID(t *testing.T) {
+	const object = "v2/api/site/default/bgp/config"
+	for path, repeated := range map[string]bool{
+		object: false, object + "?force=1": false,
+		object + "/6500000000000000000000aa":             true,
+		object + "/0b6e4f0c-1111-4222-8333-444455556666": true,
+	} {
+		c, hits := answering(t, http.StatusBadGateway, "")
+		err := c.Do(context.Background(), http.MethodDelete, path, nil, nil)
+		if !errors.Is(err, ErrOutcomeUnknown) || hits.Load() > 1 != repeated {
+			t.Errorf("DELETE %s: %d requests, err = %v", path, hits.Load(), err)
+		}
 	}
 }

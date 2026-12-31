@@ -52,7 +52,7 @@ func TestIntegrationWriteReplay(t *testing.T) {
 			t.Fatalf("first create rejected (HTTP %d): %v %v -- a replay of a failed create measures "+
 				"the rejection, not the replay", status, first, err)
 		}
-		id1 := objectID(firstData(t, first))
+		id1 := createdID(t, first)
 		defer s.DeleteJSON(ctx, path+"/"+id1) //nolint:errcheck
 
 		second, status, err := s.PostJSON(ctx, path, body)

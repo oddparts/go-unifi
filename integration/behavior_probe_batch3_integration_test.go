@@ -257,7 +257,7 @@ func TestIntegrationSpatialRecordWriteContract(t *testing.T) {
 	if status/100 != 2 {
 		t.Fatalf("the known-good SpatialRecord body was rejected (HTTP %d): %v", status, firstData(t, body))
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	defer s.DeleteJSON(ctx, path+"/"+id) //nolint:errcheck
 
 	read := func() map[string]any {
@@ -558,7 +558,7 @@ func TestIntegrationNetworkMembersGroupWriteContract(t *testing.T) {
 		t.Fatalf("the known-good NetworkMembersGroup body was rejected (HTTP %d): %v; confirm the "+
 			"path is singular, not plural (only List uses the plural)", status, firstData(t, body))
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	defer s.DeleteJSON(ctx, path+"/"+id) //nolint:errcheck
 
 	read := func() map[string]any {
@@ -771,7 +771,7 @@ func TestIntegrationRoutingWriteContract(t *testing.T) {
 	if status/100 != 2 {
 		t.Fatalf("the known-good nexthop-route body was rejected (HTTP %d): %v", status, firstData(t, body))
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	defer s.DeleteJSON(ctx, path+"/"+id) //nolint:errcheck
 
 	read := func() map[string]any {

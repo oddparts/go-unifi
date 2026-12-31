@@ -80,7 +80,7 @@ func TestIntegrationFirewallRuleIndexBuckets(t *testing.T) {
 			status, body := createFirewallRuleRaw(ctx, s, site, tc.ruleset, tc.index)
 			accepted := status/100 == 2
 			if accepted {
-				id := objectID(firstData(t, body))
+				id := createdID(t, body)
 				t.Cleanup(func() { s.DeleteJSON(ctx, "/api/s/"+site+"/rest/firewallrule/"+id) }) //nolint:errcheck
 
 				reread, rereadStatus, err := s.GetJSON(ctx, "/api/s/"+site+"/rest/firewallrule/"+id)

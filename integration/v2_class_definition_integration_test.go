@@ -167,7 +167,7 @@ func TestIntegrationV2ClassFieldsStored(t *testing.T) {
 		"name": "v2class-vpn-user", "x_password": "probe-secret",
 		"tunnel_config_type": "vpn", "tunnel_medium_type": 6, "tunnel_type": 13,
 	}); status/100 == 2 {
-		radiusUser = objectID(firstData(t, body))
+		radiusUser = createdID(t, body)
 		t.Cleanup(func() { s.DeleteJSON(context.WithoutCancel(ctx), accountPath+"/"+radiusUser) }) //nolint:errcheck
 	} else {
 		t.Logf("could not seed a RADIUS account for VPN_USER (HTTP %d, %v): %s", status, err, verdict(status, body))

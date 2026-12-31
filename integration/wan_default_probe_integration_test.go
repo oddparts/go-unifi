@@ -51,7 +51,7 @@ func TestIntegrationDefaultWANNetworkIdentity(t *testing.T) {
 	if status1/100 != 2 {
 		t.Fatalf("create with wan_networkgroup omitted was refused (HTTP %d, %s); cannot measure the default without a baseline WAN to collide against", status1, v1ErrCode(body1))
 	}
-	omittedID := objectID(firstData(t, body1))
+	omittedID := createdID(t, body1)
 	t.Cleanup(func() { deleteNetwork(ctx, t, s, site, omittedID) })
 
 	stored := fetchNetwork(ctx, t, s, site, omittedID)
@@ -72,7 +72,7 @@ func TestIntegrationDefaultWANNetworkIdentity(t *testing.T) {
 	// caller convention rather than the server's own bookkeeping.
 	status2, body2 := attemptStaticWANGroup(ctx, s, site, "probe-wan-explicit-WAN", 20, WANNetworkGroupDefault)
 	if status2/100 == 2 {
-		id2 := objectID(firstData(t, body2))
+		id2 := createdID(t, body2)
 		t.Cleanup(func() { deleteNetwork(ctx, t, s, site, id2) })
 		t.Fatalf("an explicit wan_networkgroup=%q create SUCCEEDED alongside the omitted-group network (HTTP %d); "+
 			"expected api.err.WanConfigurationForNetworkGroupAlreadyExists -- an absent key no longer collides with the literal default", WANNetworkGroupDefault, status2)
@@ -93,7 +93,7 @@ func TestIntegrationDefaultWANNetworkIdentity(t *testing.T) {
 	if status3/100 != 2 {
 		t.Fatalf("a WAN2-group create was refused unexpectedly (HTTP %d, %s); multi-WAN slots should be independent of the WAN slot's state", status3, v1ErrCode(body3))
 	}
-	id3 := objectID(firstData(t, body3))
+	id3 := createdID(t, body3)
 	t.Cleanup(func() { deleteNetwork(ctx, t, s, site, id3) })
 	t.Logf("MEASURED: an explicit wan_networkgroup=\"WAN2\" create coexists with the WAN-slot networks above (HTTP %d)", status3)
 }

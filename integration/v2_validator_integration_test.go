@@ -132,7 +132,7 @@ func v2CreateRead(ctx context.Context, t *testing.T, s *livetest.Session, create
 		t.Logf("POST %s refused: %s", create, jsonText(body))
 		return verdict(status, body), nil
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	listed, _, _ := s.GetJSON(ctx, list)
 	var stored map[string]any
 	for _, it := range asSlice(listed) {

@@ -270,7 +270,7 @@ func TestIntegrationScheduleTaskWriteContract(t *testing.T) {
 	if status == 0 || status/100 != 2 {
 		t.Fatalf("seed for the partial-update check was rejected (HTTP %d): %v", status, err)
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	defer s.DeleteJSON(ctx, path+"/"+id) //nolint:errcheck
 	if _, st, _ := s.PutJSON(ctx, path+"/"+id, map[string]any{"name": "renamed-only"}); st/100 == 2 {
 		t.Error("a PUT naming only name (omitting action/cron_expr) was accepted; the prior finding's " +

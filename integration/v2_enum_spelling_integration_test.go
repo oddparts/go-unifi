@@ -931,7 +931,7 @@ func seedAddressGroup(ctx context.Context, t *testing.T, s *livetest.Session, si
 		t.Logf("no address group to match on (HTTP %d, %v): FIREWALL_GROUPS will be unmeasured", status, err)
 		return ""
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	t.Cleanup(func() {
 		s.DeleteJSON(context.WithoutCancel(ctx), "/api/s/"+site+"/rest/firewallgroup/"+id) //nolint:errcheck
 	})

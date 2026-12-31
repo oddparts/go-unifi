@@ -92,7 +92,7 @@ func TestIntegrationNetworkFactoryDefaults(t *testing.T) {
 			if status/100 != 2 {
 				t.Fatalf("smallest %s create was refused (HTTP %d, %s)", tc.purpose, status, v1ErrCode(body))
 			}
-			id := objectID(firstData(t, body))
+			id := createdID(t, body)
 			t.Cleanup(func() { deleteNetwork(ctx, t, s, site, id) })
 
 			stored := fetchNetwork(ctx, t, s, site, id)

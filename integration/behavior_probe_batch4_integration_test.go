@@ -419,7 +419,7 @@ func TestIntegrationPortProfileWriteContract(t *testing.T) {
 	if status/100 != 2 {
 		t.Fatalf("the known-good PortProfile body was rejected (HTTP %d): %v", status, firstData(t, body))
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	defer s.DeleteJSON(ctx, path+"/"+id) //nolint:errcheck
 
 	read := func() map[string]any {

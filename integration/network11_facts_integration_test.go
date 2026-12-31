@@ -65,7 +65,7 @@ func TestIntegrationWANLoadBalanceOnCreate(t *testing.T) {
 		}
 		v := verdict(status, body)
 		if status/100 == 2 {
-			id := objectID(firstData(t, body))
+			id := createdID(t, body)
 			stored := fetchNetwork(ctx, t, s, c.Site, id)
 			v = fmt.Sprintf("stored type=%v weight=%v", stored["wan_load_balance_type"], stored["wan_load_balance_weight"])
 			deleteNetwork(ctx, t, s, c.Site, id)
@@ -313,7 +313,7 @@ func TestIntegrationSiteVPNDynamicRoutingLocalIP(t *testing.T) {
 		got[tc.name] = verdict(status, body)
 		sources[tc.source] = strings.TrimPrefix(got[tc.name], "rejected ")
 		if status/100 == 2 {
-			deleteNetwork(ctx, t, s, c.Site, objectID(firstData(t, body)))
+			deleteNetwork(ctx, t, s, c.Site, createdID(t, body))
 		}
 	}
 
@@ -438,7 +438,7 @@ func TestIntegrationNatCreateCollision(t *testing.T) {
 		if status/100 == 2 {
 			created := firstData(t, body)
 			v = fmt.Sprintf("stored rule_index=%v", created["rule_index"])
-			id := objectID(created)
+			id := createdID(t, body)
 			t.Cleanup(func() { s.DeleteJSON(context.WithoutCancel(ctx), path+"/"+id) }) //nolint:errcheck
 		} else {
 			t.Logf("%s create refused: %s", name, jsonText(body))
@@ -528,8 +528,7 @@ func TestIntegrationNatRuleIndexRange(t *testing.T) {
 			t.Logf("rule_index %d refused: %s", index, jsonText(body))
 		}
 		if status/100 == 2 {
-			created := firstData(t, body)
-			id := objectID(created)
+			id := createdID(t, body)
 			stored, _, _ := s.GetJSON(ctx, path)
 			for _, item := range asSlice(stored) {
 				if m, _ := item.(map[string]any); m != nil && objectID(m) == id {
@@ -560,7 +559,7 @@ func TestIntegrationNatRuleIndexRange(t *testing.T) {
 		if status/100 != 2 {
 			t.Fatalf("create %s: %s", desc, verdict(status, body))
 		}
-		id := objectID(firstData(t, body))
+		id := createdID(t, body)
 		t.Cleanup(func() { s.DeleteJSON(context.WithoutCancel(ctx), path+"/"+id) }) //nolint:errcheck
 		return id
 	}
@@ -588,7 +587,7 @@ func TestIntegrationNatRuleIndexRange(t *testing.T) {
 	zbody, zstatus, _ := s.PostJSON(ctx, path, zero)
 	got["rule_index 0 beside an unindexed rule"] = verdict(zstatus, zbody)
 	if zstatus/100 == 2 {
-		s.DeleteJSON(ctx, path+"/"+objectID(firstData(t, zbody))) //nolint:errcheck
+		s.DeleteJSON(ctx, path+"/"+createdID(t, zbody)) //nolint:errcheck
 	} else {
 		t.Logf("rule_index 0 beside an unindexed rule refused: %s", jsonText(zbody))
 	}
@@ -888,7 +887,7 @@ func secondStaticWAN(ctx context.Context, t *testing.T, s *livetest.Session, sit
 	if status/100 != 2 {
 		t.Fatalf("seed a second static WAN: HTTP %d %s", status, jsonText(body))
 	}
-	id := objectID(firstData(t, body))
+	id := createdID(t, body)
 	t.Cleanup(func() { deleteNetwork(context.WithoutCancel(ctx), t, s, site, id) })
 	stored := fetchNetwork(ctx, t, s, site, id)
 	ip, _ := stored["wan_ip"].(string)

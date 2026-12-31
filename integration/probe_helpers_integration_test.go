@@ -33,6 +33,17 @@ import (
 
 func firstData(_ *testing.T, body any) map[string]any { return probe.FirstData(body) }
 
+// createdID is the id a successful create answered. Without one, a cleanup or a
+// read of the object would go to its whole collection.
+func createdID(t *testing.T, body any) string {
+	t.Helper()
+	id := objectID(firstData(t, body))
+	if id == "" {
+		t.Fatalf("the create answered no id: %s", jsonText(body))
+	}
+	return id
+}
+
 func jsonEqual(a, b any) bool { return probe.JSONEqual(a, b) }
 
 // mustTransport stops the test when the request never reached the controller.

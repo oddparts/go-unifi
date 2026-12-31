@@ -298,8 +298,13 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 					} else {
 						oneWay[qualified] = true
 					}
-					side.write(k, before[name][k])
+					status, body := side.write(k, before[name][k])
+					mustJudge(t, qualified, status, body)
 					restoreV2(field)
+					// v1 can refuse the value it had, and v2 put it back.
+					if now := side.read()[k]; !jsonEqual(now, before[name][k]) {
+						t.Fatalf("%s is still %s, not %s as before the probe", qualified, jsonText(now), jsonText(before[name][k]))
+					}
 				} else {
 					oneWay[qualified] = true
 				}

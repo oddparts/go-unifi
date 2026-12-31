@@ -261,8 +261,8 @@ func (r *applicabilityRun) budgetLeft() time.Duration {
 }
 
 // branch measures one branch. A branch whose base body is refused, whose
-// base is stored under another branch, or that runs out of budget is left
-// out of the sweep, and the reason logged.
+// base is stored under another branch, or whose measurement fails is left out
+// of the sweep, and the reason logged.
 func (r *applicabilityRun) branch(b applicabilityBranch) {
 	t := r.t
 	key := createBranchKey(b.selector)
@@ -270,6 +270,12 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 	unmeasured := func(why string) {
 		t.Logf("LOUD: branch %s is unmeasured: %s", key, why)
 		r.summary = append(r.summary, fmt.Sprintf("%s: unmeasured (%s)", key, why))
+	}
+	// failed is unmeasured for a fault in the run rather than an answer about
+	// the branch: recording it would drop what the last run found.
+	failed := func(why string) {
+		r.sweep.Failed = append(r.sweep.Failed, key)
+		unmeasured(why)
 	}
 	if b.unbuildable != "" {
 		unmeasured(b.unbuildable)
@@ -281,6 +287,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 	var base func() map[string]any
 	var baseline [2]map[string]any
 	var refusals []string
+	judged := true
 	for _, candidate := range b.bases {
 		id, stored, status, reply := r.settledCreate(candidate())
 		if id == "" || stored == nil {
@@ -288,22 +295,28 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 			if status/100 == 2 {
 				why = "accepted, but no stored network to read"
 			}
+			judged = judged && probe.Refused(status, strings.TrimPrefix(why, fmt.Sprintf("rejected %d ", status))) &&
+				prereqErrorMarker(reply) == ""
 			refusals = append(refusals, why)
 			if id != "" && !r.remove(id) {
-				unmeasured("a base network could not be removed")
+				failed("a base network could not be removed")
 				return
 			}
 			continue
 		}
 		if !r.remove(id) {
-			unmeasured("a base network could not be removed")
+			failed("a base network could not be removed")
 			return
 		}
 		base, baseline[0] = candidate, stored
 		break
 	}
 	if base == nil {
-		unmeasured("every base body was refused: " + strings.Join(refusals, "; "))
+		report := unmeasured
+		if !judged {
+			report = failed
+		}
+		report("no base body was stored: " + strings.Join(refusals, "; "))
 		return
 	}
 	for f, want := range b.selector {
@@ -314,12 +327,12 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 	}
 	id, stored, status, reply := r.settledCreate(base())
 	if id == "" || stored == nil {
-		unmeasured("the base body was stored once and then refused: " + verdict(status, reply))
+		failed("the base body was stored once and then not: " + verdict(status, reply))
 		return
 	}
 	baseline[1] = stored
 	if !r.remove(id) {
-		unmeasured("a base network could not be removed")
+		failed("a base network could not be removed")
 		return
 	}
 	volatile := map[string]bool{}
@@ -378,8 +391,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 			continue
 		}
 		if r.budgetLeft() <= 0 {
-			r.sweep.OutOfTime = append(r.sweep.OutOfTime, key)
-			unmeasured(fmt.Sprintf("the work budget ran out after %d candidates in %s", creates, time.Since(started).Round(time.Second)))
+			failed(fmt.Sprintf("the work budget ran out after %d candidates in %s", creates, time.Since(started).Round(time.Second)))
 			return
 		}
 		values := slices.Clone(c.values)
@@ -408,7 +420,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 		if id == "" || stored == nil {
 			unmeasuredField(c.wire, "accepted, but no stored network to read")
 			if id != "" && !r.remove(id) {
-				unmeasured("a probe network could not be removed")
+				failed("a probe network could not be removed")
 				return
 			}
 			continue
@@ -423,7 +435,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 		case volatile[c.wire]:
 			unmeasuredField(c.wire, "differs between identical creates and came back as neither")
 			if !r.remove(id) {
-				unmeasured("a probe network could not be removed")
+				failed("a probe network could not be removed")
 				return
 			}
 			continue
@@ -461,13 +473,13 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 		}
 		results[c.wire] = a
 		if !r.remove(id) {
-			unmeasured("a probe network could not be removed")
+			failed("a probe network could not be removed")
 			return
 		}
 		if a.Stored {
 			outcome, ok := r.invalidTry(base, c)
 			if !ok {
-				unmeasured("a probe network could not be removed")
+				failed("a probe network could not be removed")
 				return
 			}
 			outcomes[c.wire+behavior.InvalidSuffix] = outcome
@@ -592,7 +604,7 @@ func (r *applicabilityRun) finish(probeName string) {
 				a.Writes = map[string]behavior.WriteContract{}
 			}
 			if lost := behavior.LostBranches(a.Writes["Network"], r.sweep); len(lost) > 0 {
-				t.Fatalf("no time was left to measure branches recorded before: %s", strings.Join(lost, "; "))
+				t.Fatalf("branches recorded before could not be measured: %s", strings.Join(lost, "; "))
 			}
 			merged := behavior.MergeApplicability(a.Writes["Network"], r.sweep)
 			// Every candidate is tried on every branch, so a field with no

@@ -366,9 +366,9 @@ func TestMergeApplicabilityValidatedOn(t *testing.T) {
 	}
 }
 
-func TestLostBranchesAreTheRecordedOnesOutOfTime(t *testing.T) {
+func TestLostBranchesAreTheRecordedOnesThatFailed(t *testing.T) {
 	w := WriteContract{Branches: []string{"k=a", "k=b"}}
-	s := ApplicabilitySweep{Owned: []string{"k=a", "k=b", "k=new"}, OutOfTime: []string{"k=b", "k=new"}}
+	s := ApplicabilitySweep{Owned: []string{"k=a", "k=b", "k=new"}, Failed: []string{"k=b", "k=new"}}
 	if got := LostBranches(w, s); !reflect.DeepEqual(got, []string{"k=b"}) {
 		t.Errorf("lost = %v, want [k=b]", got)
 	}

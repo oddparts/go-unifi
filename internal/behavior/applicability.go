@@ -50,15 +50,16 @@ type ApplicabilitySweep struct {
 	// Bodies holds, per branch in Measured, the wire fields its base create
 	// sent (see WriteContract.BranchBodies).
 	Bodies map[string][]string
-	// OutOfTime lists the branches in Owned that the run had no time to finish.
-	OutOfTime []string
+	// Failed lists the branches in Owned whose measurement broke off, so that it
+	// says nothing about them.
+	Failed []string
 }
 
 // LostBranches lists the branches recorded in w that s would drop only because
-// its time ran out.
+// their measurement broke off.
 func LostBranches(w WriteContract, s ApplicabilitySweep) []string {
 	var lost []string
-	for _, b := range s.OutOfTime {
+	for _, b := range s.Failed {
 		if slices.Contains(w.Branches, b) {
 			lost = append(lost, b)
 		}

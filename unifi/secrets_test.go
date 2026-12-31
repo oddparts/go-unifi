@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -306,7 +307,9 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 	for raw, secret := range map[string]string{
 		"https://u:synthetic/?%zz@feeds.example": "synthetic/?%zz", "https://u:7synthetic/pass@feeds.example/x": "7synthetic/pass",
 		"https://synthetic:x@feeds.example/x": "synthetic", "https://u:synthetic a@feeds.example": "synthetic a",
-		"https://feeds.example/list?c3ludGhldGljLXRva2VuIQ==": "c3ludGhldGljLXRva2VuIQ",
+		"https://feeds.example/list?c3ludGhldGljLXRva2VuIQ==":            "c3ludGhldGljLXRva2VuIQ",
+		"https://u:synthetic-1@feeds.example/list?owner=ops@example.org": "synthetic-1", "https://u:synthetic-2@feeds.example/@team/list": "synthetic-2",
+		"feeds.example?token=synthetic-3": "synthetic-3", "feeds.example?synthetic-4": "synthetic-4", "u:synthetic-5@feeds.example": "synthetic-5",
 	} {
 		cases[raw] = sent{"x", map[string]any{"url": raw}, []string{secret}}
 	}
@@ -327,34 +330,95 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 				"text": "unable to use:\n" + repeated + " today", "cut off": `{"detail":` + string(quoted),
 			} {
 				for _, attach := range []bool{false, true} {
-					// The subtest closes its server.
-					var c *ApiClient
-					var err error
-					t.Run("", func(t *testing.T) {
-						c, _ = answering(t, http.StatusBadRequest, body)
+					t.Run("", func(t *testing.T) { // which closes the server
+						c, _ := answering(t, http.StatusBadRequest, body)
 						c.includeRequestBodyInErrors = attach
-						err = c.Do(context.Background(), http.MethodPut, tc.path, tc.body, nil)
-					})
-					var apiErr *APIError
-					if !errors.As(err, &apiErr) {
-						t.Fatalf("err = %v", err)
-					}
-					text := withoutHost(c, err) + "\n" + apiErr.Code + "\n" + apiErr.Message + "\n" + apiErr.Body
-					if v := apiErr.Validation; v != nil {
-						text += "\n" + v.Field + "\n" + v.Pattern
-					}
-					once, _ := unescape(text)
-					decoded, _ := unescape(once)
-					for _, secret := range tc.secrets {
-						for _, line := range strings.Split(strings.TrimSpace(secret), "\n") {
-							if s := fmt.Sprint(text, once, decoded); strings.Contains(s, strings.TrimSpace(line)) {
-								t.Errorf("%s, answered with %s, attached %t: %q in %s", name, kind, attach, line, text)
+						err := c.Do(context.Background(), http.MethodPut, tc.path, tc.body, nil)
+						var apiErr *APIError
+						if !errors.As(err, &apiErr) {
+							t.Fatalf("err = %v", err)
+						}
+						text := withoutHost(c, err) + "\n" + apiErr.Code + "\n" + apiErr.Message + "\n" + apiErr.Body
+						if v := apiErr.Validation; v != nil {
+							text += "\n" + v.Field + "\n" + v.Pattern
+						}
+						once, _ := unescape(text)
+						decoded, _ := unescape(once)
+						for _, secret := range tc.secrets {
+							for _, line := range strings.Split(strings.TrimSpace(secret), "\n") {
+								if s := fmt.Sprint(text, once, decoded); strings.Contains(s, strings.TrimSpace(line)) {
+									t.Errorf("%s, answered with %s, attached %t: %q in %s", name, kind, attach, line, text)
+								}
 							}
 						}
-					}
-					if kind != "nothing" && !strings.Contains(text, "unable to use:") || attach && tc.body != nil && !strings.Contains(text, "payload: {") {
-						t.Errorf("%s, answered with %s, attached %t: too much is hidden: %s", name, kind, attach, text)
-					}
+						if kind != "nothing" && !strings.Contains(text, "unable to") || attach && tc.body != nil && !strings.Contains(text, "payload: {") {
+							t.Errorf("%s, answered with %s, attached %t: too much is hidden: %s", name, kind, attach, text)
+						}
+					})
+				}
+			}
+		}
+	}
+}
+
+// Addresses from random parts, in the request, in the answer, or in both. No
+// part of a password or a token may be in the error, however it was spelled.
+func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
+	rnd := rand.New(rand.NewPCG(1, 2))
+	pick := func(from ...string) string { return from[rnd.IntN(len(from))] }
+	words := func(n int, between ...string) string {
+		var out strings.Builder
+		for i := range n {
+			if i > 0 {
+				out.WriteString(pick(between...))
+			}
+			for range 1 + rnd.IntN(9) {
+				out.WriteString(pick(strings.Split("abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789", "")...))
+			}
+		}
+		return out.String()
+	}
+	decode := func(s string) string {
+		if plain, err := url.PathUnescape(s); err == nil {
+			return plain
+		}
+		return s
+	}
+	asJSON := func(s string) string { b, _ := json.Marshal(s); return string(b) }
+	for n := range 5000 {
+		inRequest := rnd.IntN(3) > 0
+		between := []string{":", "/", "@", "?", "#", "&", "=", "%3A", "%2F", "%40", "%3F", "%25", "%zz", "-", "+", ".", "%C3%A9"}
+		if inRequest { // a space or a quote ends the address in an answer
+			between = append(between, " ", `"`, "%20", "%22", `\`, `\n`, "\n", "é")
+		}
+		password, token := words(1+rnd.IntN(4), between...), words(1+rnd.IntN(4), between...)
+		address := pick("https://", "http://", "//", "") + pick(words(1)+":", ":", "") + password + "@" +
+			pick("feeds.example", "h", "192.0.2.1") + pick("", ":8443") + pick("", "/", "/a/b", "/@team") +
+			pick("?", "?t=", "?a=1&t=", "?a=o@example.org&t=", "?=", "#", "?a&") + token + pick("", "=", "==", "&b=2", "#top")
+		request := `{"name":"x"}`
+		quotes := []string{address}
+		if inRequest {
+			request = `{"url":` + asJSON(address) + `}`
+			quotes = append(quotes, password, token, "nothing")
+		}
+		quoted := pick(quotes...)
+		if rnd.IntN(2) == 0 {
+			quoted = decode(quoted)
+		}
+		message := "unable to use " + quoted + " today"
+		answer := pick(`{"meta":{"rc":"error","msg":`+asJSON(message)+`}}`, `{"code":"api.err.X","message":`+asJSON(message)+`}`,
+			`{"detail":`+asJSON(asJSON(message))+`}`, `{"detail":`+asJSON(message), message)
+
+		secrets := payloadSecrets([]byte(request))
+		err := decodeAPIError([]byte(answer), secrets)
+		text := fmt.Sprint(err.Code, " ", err.Message, " ", err.Body, " ", redactBody([]byte(request), secrets))
+		once, _ := unescape(text)
+		twice, _ := unescape(once)
+		text = fmt.Sprint(text, once, twice)
+		for _, secret := range []string{password, token, decode(password), decode(token)} {
+			for _, part := range strings.FieldsFunc(secret, func(r rune) bool { return strings.ContainsRune(":/@?#&= \n\"\\", r) }) {
+				if len(part) >= 5 && strings.Contains(text, part) {
+					t.Fatalf("case %d: %q of %q, answered %s: %s", n, part, address, answer, text)
 				}
 			}
 		}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -56,8 +57,8 @@ func redactValue(v any, sensitive bool, secrets []string) any {
 	return v
 }
 
-// redactText blots the secrets, and the user and query of any URL, out of text.
-// All are looked for in the text as it came, so that none hides a part of another.
+// redactText blots the secrets, and all that looksPrivate, out of text. They are
+// looked for in the text as it came, so that none hides a part of another.
 func redactText(text string, secrets []string) string {
 	hidden := hiddenBytes(text, secrets)
 	var out strings.Builder
@@ -74,9 +75,16 @@ func redactText(text string, secrets []string) string {
 
 var (
 	fourDigits = regexp.MustCompile(`^\d{4}$`)
-	// It does not guess what is a credential, so an @ in a path hides the host too.
-	urlPrivateRe = regexp.MustCompile(`//\S*@|[?#][^\s"]*`)
+	wordRe     = regexp.MustCompile(`[^\s"]+`)
 )
+
+// looksPrivate reports whether a word can be an address with a user, a query or a
+// fragment. An ordinary word can end in ? or start with #.
+func looksPrivate(word string) bool {
+	const marks = "@?#"
+	return strings.ContainsAny(word, marks) && (strings.ContainsAny(word, "/=") ||
+		strings.LastIndexAny(word, marks) > 0 && strings.IndexAny(word, marks) < len(word)-1)
+}
 
 func hiddenBytes(text string, secrets []string) []bool {
 	hidden := make([]bool, len(text))
@@ -85,9 +93,9 @@ func hiddenBytes(text string, secrets []string) []bool {
 			hidden[i] = true
 		}
 	}
-	if start := strings.Index(text, "//"); start >= 0 {
-		for _, m := range urlPrivateRe.FindAllStringIndex(text[start:], -1) {
-			hide(start+m[0], start+m[1])
+	for _, m := range wordRe.FindAllStringIndex(text, -1) {
+		if looksPrivate(text[m[0]:m[1]]) {
+			hide(m[0], m[1])
 		}
 	}
 	for _, secret := range secrets {
@@ -176,14 +184,20 @@ func payloadSecrets(b []byte) []string {
 		case map[string]any:
 			for k, val := range t {
 				// The URL of an external upgrade can be signed. Other objects have a plain url.
-				walk(val, secret || isSecretKey(k) || k == "url" && t["cmd"] == cmdUpgradeExternal)
+				hide := secret || isSecretKey(k) || k == "url" && t["cmd"] == cmdUpgradeExternal
+				if s, ok := val.(string); ok && hide && strings.HasSuffix(strings.ToLower(k), "url") {
+					out = append(out, pieces(s)...) // the path of a webhook is a credential
+				}
+				walk(val, hide)
 			}
 		case []any:
 			for _, item := range t {
 				walk(item, secret)
 			}
 		case string:
-			out = append(out, urlSecrets(t)...)
+			if slices.ContainsFunc(wordRe.FindAllString(t, -1), looksPrivate) {
+				out = append(out, pieces(t)...)
+			}
 			if !secret {
 				return
 			}
@@ -192,14 +206,6 @@ func payloadSecrets(b []byte) []string {
 			for line := range strings.Lines(t) {
 				if line = strings.TrimSpace(line); len(line) >= 5 {
 					out = append(out, line)
-				}
-			}
-			if _, rest, ok := strings.Cut(t, "//"); ok {
-				if i := strings.IndexAny(rest, "?#"); i >= 0 {
-					rest = rest[:i]
-				}
-				if i := strings.Index(rest, "/"); i >= 0 && rest[i:] != "/" {
-					out = append(out, spellings(append(strings.Split(rest[i:], "/"), rest[i:])...)...)
 				}
 			}
 		case json.Number:
@@ -217,44 +223,19 @@ func payloadSecrets(b []byte) []string {
 	return out
 }
 
-// urlSecrets returns the user info and the query of a URL, whole and in the parts
-// that an answer can repeat. The URL need not be valid, or have no space in it.
-func urlSecrets(s string) []string {
-	if !strings.Contains(s, "/") {
-		return nil
-	}
-	var parts []string
-	for _, u := range append(strings.Fields(s), s) {
-		if _, rest, ok := strings.Cut(u, "//"); ok {
-			if i := strings.LastIndex(rest, "@"); i >= 0 {
-				user, password, _ := strings.Cut(rest[:i], ":")
-				parts = append(parts, rest[:i], user, password)
-			}
+// pieces splits text with an address at all that can separate its parts, as the
+// controller may repeat one alone. Each is returned as it is and decoded.
+func pieces(text string) []string {
+	var out []string
+	for part := range strings.FieldsFuncSeq(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(":/@?#&=", r) }) {
+		out = append(out, part)
+		if plain, err := url.QueryUnescape(part); err == nil {
+			out = append(out, plain)
 		}
-		i := strings.IndexAny(u, "?#")
-		if i < 0 {
-			continue
+		if plain, err := url.PathUnescape(part); err == nil && plain != part {
+			out = append(out, plain)
+			out = append(out, pieces(plain)...)
 		}
-		query := u[i+1:]
-		parts = append(parts, query)
-		for part := range strings.FieldsFuncSeq(query, func(r rune) bool { return r == '&' || r == '#' }) {
-			name, value, _ := strings.Cut(part, "=")
-			if strings.Trim(value, "=") == "" {
-				value = name // Base64 can end in =
-			}
-			parts = append(parts, part, value)
-		}
-	}
-	return spellings(parts...)
-}
-
-// spellings returns the parts of a URL as they are and decoded.
-func spellings(parts ...string) []string {
-	out := parts
-	for _, part := range parts {
-		path, _ := url.PathUnescape(part) // empty when it is escaped badly
-		query, _ := url.QueryUnescape(part)
-		out = append(out, path, query)
 	}
 	return out
 }

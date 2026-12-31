@@ -293,7 +293,9 @@ func (c *ApiClient) secrets(resp *http.Response) []string {
 		out = append(out, cookie.Value)
 	}
 	for r := sent; r != nil; r = r.Response.Request {
-		out = append(out, urlSecrets(r.URL.String())...)
+		for _, s := range []string{r.URL.User.String(), r.URL.RawQuery, r.URL.EscapedFragment()} {
+			out = append(out, pieces(s)...)
+		}
 		if r.Response == nil {
 			break
 		}

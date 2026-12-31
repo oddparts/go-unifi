@@ -333,10 +333,11 @@ func verdictWords(v string) string {
 	return word
 }
 
-// SameUnset reports two measurements agreeing on every branch, refusal codes
-// and stored zero forms aside.
-func SameUnset(a, b behavior.EmptySemantics) bool {
-	return verdictWords(a.Empty) == verdictWords(b.Empty) && verdictWords(a.Null) == verdictWords(b.Null) &&
+// SameUnset reports a measurement agreeing with the recorded one on every branch,
+// refusal codes and stored zero forms aside. An older record lacks the write.
+func SameUnset(recorded, got behavior.EmptySemantics) bool {
+	a, b := recorded, got
+	return (a.Wrote == "" || a.Wrote == b.Wrote) && verdictWords(a.Empty) == verdictWords(b.Empty) && verdictWords(a.Null) == verdictWords(b.Null) &&
 		verdictWords(a.Omit) == verdictWords(b.Omit)
 }
 
@@ -359,10 +360,12 @@ func MergeUnset(byBranch map[string]behavior.EmptySemantics) behavior.EmptySeman
 		return kind + "-VARIES (" + strings.Join(all, "; ") + ")"
 	}
 	wrote := byBranch[branches[0]].Wrote
-	for _, sem := range byBranch {
-		if sem.Wrote != wrote {
-			wrote = ""
-		}
+	var writes []string
+	for _, b := range branches {
+		writes = append(writes, b+": "+byBranch[b].Wrote)
+	}
+	if slices.ContainsFunc(branches, func(b string) bool { return byBranch[b].Wrote != wrote }) {
+		wrote = "VARIES (" + strings.Join(writes, "; ") + ")"
 	}
 	return behavior.EmptySemantics{
 		Wrote: wrote,

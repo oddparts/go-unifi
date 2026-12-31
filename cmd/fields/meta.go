@@ -67,7 +67,7 @@ type metaFacts struct {
 	enum                                                     *behavior.EnumVocabulary
 	factory                                                  *string
 	written, mirrors, sideEffects, empty, omit, null         string
-	wroteString                                              bool // empty is what "" did, whatever the field's type
+	wrote                                                    string // the JSON that empty is about
 	declaredOn, storedOn, populatedOn                        uint64
 	uiSends, owns, uosExcludes                               []string
 	emptyWhen                                                map[string]behavior.EmptySemantics
@@ -600,7 +600,7 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 	for key, byPath := range m.Empty {
 		for path, v := range byPath {
 			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) {
-				f.empty, f.omit, f.null, f.wroteString = v.Empty, v.Omit, v.Null, v.Wrote == `""`
+				f.empty, f.omit, f.null, f.wrote = v.Empty, v.Omit, v.Null, v.Wrote
 			})
 		}
 	}
@@ -610,8 +610,7 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 		for path, v := range byPath {
 			word := func(s string) string { w, _, _ := strings.Cut(s, " ("); return w }
 			set(b.emptyKey(key, m.Writes), path, func(f *metaFacts) {
-				f.empty, f.omit, f.null = word(v.Empty), word(v.Omit), word(v.Null)
-				f.wroteString = v.Wrote == `""`
+				f.empty, f.omit, f.null, f.wrote = word(v.Empty), word(v.Omit), word(v.Null), word(v.Wrote)
 			})
 		}
 	}
@@ -782,7 +781,9 @@ func (f *metaField) clearStrategy() string {
 		switch {
 		case m.empty == "":
 			continue
-		case m.empty == "EMPTY-CLEARS" && f.typ != "string" && !m.wroteString:
+		case m.empty == "EMPTY-CLEARS" && m.wrote == "VARIES":
+			return "" // each kind of object may need its own write
+		case m.empty == "EMPTY-CLEARS" && f.typ != "string" && m.wrote != `""`:
 			s = "ClearWithZero"
 		case m.empty == "EMPTY-CLEARS":
 			s = "ClearWithEmpty"

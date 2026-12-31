@@ -168,3 +168,13 @@ func TestWriteIsDeterministic(t *testing.T) {
 		t.Error("discarded slice was not sorted")
 	}
 }
+
+func TestAgreesComparesTheWrite(t *testing.T) {
+	recorded := EmptySemantics{Empty: "EMPTY-CLEARS", Wrote: `""`}
+	if !recorded.Agrees(recorded) || recorded.Agrees(EmptySemantics{Empty: "EMPTY-CLEARS", Wrote: "0"}) {
+		t.Error("clearing with another value counts as the same measurement")
+	}
+	if old := (EmptySemantics{Empty: "EMPTY-CLEARS"}); !old.Agrees(recorded) {
+		t.Error("an entry that does not say what was written fails")
+	}
+}

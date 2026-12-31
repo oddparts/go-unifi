@@ -181,15 +181,16 @@ type EmptySemantics struct {
 	Empty string `json:"empty"`
 	Omit  string `json:"omit"`
 	Null  string `json:"null,omitempty"`
-	// Wrote is the JSON written for Empty. Older entries carry it only where
-	// it was "" for a field that is not a string.
+	// Wrote is the JSON written for Empty, or "VARIES (...)" where the kinds of
+	// object took different ones. Older entries carry it only where it was "" for
+	// a field that is not a string.
 	Wrote string `json:"wrote,omitempty"`
 }
 
-// Agrees reports whether got repeats every verdict recorded in e.
+// Agrees reports whether got repeats every verdict recorded in e, with the same write.
 func (e EmptySemantics) Agrees(got EmptySemantics) bool {
 	same := func(recorded, measured string) bool { return recorded == "" || recorded == measured }
-	return same(e.Empty, got.Empty) && same(e.Omit, got.Omit) && same(e.Null, got.Null)
+	return same(e.Empty, got.Empty) && same(e.Omit, got.Omit) && same(e.Null, got.Null) && same(e.Wrote, got.Wrote)
 }
 
 // Coercion is a written value the controller refused to store verbatim, with

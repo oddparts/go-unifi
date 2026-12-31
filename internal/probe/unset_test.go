@@ -191,6 +191,13 @@ func TestMergeUnset(t *testing.T) {
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
+	writes := func(lan, wan string) behavior.EmptySemantics {
+		return MergeUnset(map[string]behavior.EmptySemantics{"lan": {Empty: "EMPTY-CLEARS", Wrote: lan}, "wan": {Empty: "EMPTY-CLEARS", Wrote: wan}})
+	}
+	text, zero, mixed := writes(`""`, `""`), writes("0", "0"), writes(`""`, "0")
+	if mixed.Wrote != `VARIES (lan: ""; wan: 0)` || SameUnset(text, zero) || SameUnset(mixed, zero) || !SameUnset(behavior.EmptySemantics{Empty: "EMPTY-CLEARS"}, zero) {
+		t.Errorf("the write form is lost: %+v, %+v, %+v", text, zero, mixed)
+	}
 	varies := func(lan, wan, vpn string) behavior.EmptySemantics {
 		return MergeUnset(map[string]behavior.EmptySemantics{"lan": {Empty: lan}, "vpn-server": {Empty: vpn}, "wan": {Empty: wan}})
 	}

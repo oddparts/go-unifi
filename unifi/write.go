@@ -222,10 +222,10 @@ func mayHaveWritten(err error) bool {
 	}
 	var apiErr *APIError
 	if errors.As(err, &apiErr) {
-		if apiErr.Method == http.MethodPost && apiErr.Code == codeNoHotspotZone {
+		if apiErr.Method == http.MethodPost && apiErr.HasCode(codeNoHotspotZone) {
 			return true
 		}
-		refused := apiErr.Status/100 == 4 || apiErr.Status/100 == 2 && apiErr.RC == "error"
+		refused := apiErr.Status/100 == 4 || apiErr.Status/100 == 2 && apiErr.refused
 		return !refused && apiErr.Status != http.StatusNotImplemented
 	}
 	var certErr *tls.CertificateVerificationError

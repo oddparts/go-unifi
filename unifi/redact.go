@@ -126,28 +126,6 @@ func hiddenBytes(text string, secrets []string) []bool {
 	return hidden
 }
 
-const codePrefix = "api.err."
-
-var codeRe = regexp.MustCompile(`^api\.err\.\w+$`)
-
-// redactCode is redactText for a text that can be a code of the controller. Callers
-// match many codes, so a short secret, or one in the prefix, leaves a code as it is.
-func redactCode(text string, secrets []string) string {
-	if slices.Contains(decisive, text) {
-		return text
-	}
-	if !codeRe.MatchString(text) {
-		return redactText(text, secrets)
-	}
-	for _, secret := range secrets {
-		secret = strings.TrimSpace(secret)
-		if utf8.RuneCountInString(secret) >= 5 && strings.Contains(text, secret) && !strings.Contains(codePrefix, secret) {
-			return codePrefix + redactedText
-		}
-	}
-	return text
-}
-
 func inWord(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 func endsInWord(s string) bool {

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"oddparts.dev/go-unifi/unifi/types"
@@ -220,11 +219,7 @@ func (c *ApiClient) adoptDevice(ctx context.Context, site, mac string) error {
 // adoptNotReady reports the refusals a controller gives an adopt that came
 // too soon after the device's first inform.
 func adoptNotReady(err *APIError) bool {
-	switch err.Message {
-	case codeCannotAdopt, codeCannotAdoptUnknown:
-		return true
-	}
-	return false
+	return err.HasCode(codeCannotAdopt, codeCannotAdoptUnknown)
 }
 
 // waitForDevice polls mac's record until done accepts it, done fails, or the
@@ -277,7 +272,7 @@ func (c *ApiClient) deviceRecord(ctx context.Context, site, mac string) (*Device
 	}
 	var apiErr *APIError
 	if errors.Is(err, ErrNotFound) || errors.As(err, &apiErr) &&
-		(apiErr.Status == http.StatusNotFound || strings.Contains(apiErr.Message, codeUnknownDevice)) {
+		(apiErr.Status == http.StatusNotFound || apiErr.HasCode(codeUnknownDevice)) {
 		return nil, nil
 	}
 	return nil, err

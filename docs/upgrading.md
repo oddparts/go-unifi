@@ -127,6 +127,9 @@ field is a number. `ClearWithZero` means `0`, `false` or `[]`.
   `*RateLimitError` first if you handle both. `errors.Is` with `ErrNotFound` or
   `ErrLoginRequired` works too. A login that answers 404 matches only `*APIError`,
   with the login's path, so a failed login never looks like a missing object.
+- `RC`, `Code` and `Message` of an `*APIError` hide every secret from the request,
+  even inside a code. Test a code with `HasCode("api.err.MacUsed")`, which compares
+  what the controller sent, not with those fields or the text of the error.
 - `*NotFoundError` means that a list was read and lacks the object. After a 404
   for an object the client reads its list to find out, because a proxy without a
   route answers 404 too. Any other 404 is only an `*APIError` with `Status` 404:

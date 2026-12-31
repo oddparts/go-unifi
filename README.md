@@ -86,8 +86,8 @@ func main() {
 
 `Config` also takes a username and password, a CA bundle for a console with its
 own certificate, and your own `*http.Client`. Match errors with
-`errors.Is(err, unifi.ErrNotFound)`, or read the controller's code from
-`*unifi.APIError`. `client.Do` reaches endpoints the SDK does not model.
+`errors.Is(err, unifi.ErrNotFound)`, or test the controller's code with
+`HasCode` on `*unifi.APIError`. `client.Do` reaches endpoints the SDK does not model.
 
 ## Versioning
 

@@ -39,7 +39,7 @@ func (c *ApiClient) GetWireGuardPeer(ctx context.Context, site, networkID, id st
 // 11.1.61, and 10.6.109 has it too. Another 404 says nothing about the peer.
 func peerError(err error, id string) error {
 	var api *APIError
-	if errors.As(err, &api) && api.Status == http.StatusNotFound && api.Code == codeNoServer {
+	if errors.As(err, &api) && api.Status == http.StatusNotFound && api.HasCode(codeNoServer) {
 		missing := &NotFoundError{Type: "wireguard_peer", Attr: "_id", Value: id, api: api}
 		if errors.Is(err, ErrOutcomeUnknown) {
 			return afterWrite(missing)

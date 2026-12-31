@@ -1,16 +1,19 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -443,8 +446,8 @@ func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
 	}
 }
 
-// The client decides by some codes, so a secret that is a part of one stays in it.
-func TestCodesSurviveASecretThatIsAPartOfThem(t *testing.T) {
+// The client decides by some codes, and a secret can be a part of one.
+func TestErrorsKeepTheirTypeWhenASecretIsAPartOfTheCode(t *testing.T) {
 	for _, user := range []string{"api", "err", "error"} {
 		for body, want := range map[string]error{
 			`{"code":"` + codeNoHotspotZone + `"}`:                      ErrOutcomeUnknown,
@@ -458,23 +461,75 @@ func TestCodesSurviveASecretThatIsAPartOfThem(t *testing.T) {
 			}
 		}
 	}
-	err := decodeAPIError([]byte(`{"meta":{"rc":"error"}}`), []string{"error"})
-	if err.RC != "error" {
-		t.Errorf("rc = %q", err.RC)
+}
+
+// A secret can be any part of a code. It is hidden, and callers still see the code.
+func TestHasCodeWhenASecretIsAPartOfTheCode(t *testing.T) {
+	for _, tc := range []struct{ request, answer, code, message string }{
+		{`{"lte_sim_pin":4821}`, `{"code":"api.err.InvalidValue","message":"api.err.4821"}`, "api.err.InvalidValue", "api.err.InvalidValue: api.err.[redacted]"},
+		{`{"x_password":"x7Q"}`, `{"meta":{"rc":"error","msg":"api.err.x7Q"}}`, "api.err.x7Q", "api.err.[redacted]"},
+		{`{"note":"https://tickets.example/search?q=MacUsed"}`, `{"meta":{"rc":"error","msg":"api.err.MacUsed"}}`, "api.err.MacUsed", "api.err.[redacted]"},
+		{`{"note":"api@example.org"}`, `{"meta":{"rc":"error","msg":"api.err.MacUsed"}}`, "api.err.MacUsed", "[redacted].err.MacUsed"},
+	} {
+		err := decodeAPIError([]byte(tc.answer), payloadSecrets([]byte(tc.request)))
+		if !err.HasCode("api.err.Other", tc.code) || err.HasCode("api.err.Other") || err.Message != tc.message {
+			t.Errorf("%s, answered %s: message %q, has the code: %t", tc.request, tc.answer, err.Message, err.HasCode(tc.code))
+		}
+	}
+	if err := (&APIError{Code: "api.err.X"}); !err.HasCode("api.err.X") || err.HasCode("") || new(APIError).HasCode("") {
+		t.Error("an error made by hand must have the code in Code, and no empty code")
 	}
 }
 
-// Callers match codes that the client does not know. A short secret is often a
-// part of one by chance.
-func TestShortSecretsLeaveEveryCode(t *testing.T) {
-	short := []string{"api", "err", "Mac"}
-	for code, want := range map[string]string{
-		"api.err.MacUsed": "api.err.MacUsed", "api.err.synthetic_secret": "api.err.[redacted]", "api.err.Synthetic42": "api.err.[redacted]",
-	} {
-		secrets := append(short, "api.err", "synthetic_secret", "api.err.Synthetic42")
-		for _, body := range []string{`{"code":"` + code + `"}`, `{"meta":{"rc":"error","msg":"` + code + `"}}`} {
-			if err := decodeAPIError([]byte(body), secrets); err.Code != want || err.Message != want {
-				t.Errorf("%s: code %q, message %q, want %q", body, err.Code, err.Message, want)
+func TestSecretsChangeNoDecisionAndShowInNoForm(t *testing.T) {
+	rnd := rand.New(rand.NewPCG(3, 4))
+	codes := []string{
+		codeLoginRequired, codeNoHotspotZone, codeNoServer, codeCannotAdopt, codeCannotAdoptUnknown, codeUnknownDevice,
+		"api.err.MacUsed", "api.err.4821", "error", "PORT_NOT_POE_CAPABLE",
+	}
+	pointer := regexp.MustCompile(`0x[0-9a-f]+`)
+	names := fmt.Sprintf("%#v", APIError{}) + "error"
+	untimed := &slog.HandlerOptions{ReplaceAttr: func(_ []string, a slog.Attr) slog.Attr {
+		if a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		return a
+	}}
+	for n := range 5000 {
+		code := codes[rnd.IntN(len(codes))]
+		var secrets []string
+		for range 1 + rnd.IntN(4) {
+			from := codes[rnd.IntN(len(codes))]
+			start := rnd.IntN(len(from))
+			secrets = append(secrets, from[start:start+1+rnd.IntN(len(from)-start)], fmt.Sprint(1000+rnd.IntN(9000)))
+		}
+		message := "unable to use " + strings.Join(secrets, " ") + " today"
+		body := []string{
+			`{"meta":{"rc":"error","msg":"` + code + `"}}`, `{"code":"` + code + `","message":"` + message + `"}`,
+			`{"meta":{"rc":"error","msg":"api.err.Other"},"data":[{"rc":"error","msg":"` + code + `","validationError":{"field":"` + message + `"}}]}`,
+		}[rnd.IntN(3)]
+		plain, err := decodeAPIError([]byte(body), nil), decodeAPIError([]byte(body), secrets)
+		for _, e := range []*APIError{plain, err} {
+			e.Method, e.Status = http.MethodPost, []int{200, 400, 401, 404, 500}[n%5]
+		}
+		for _, c := range codes {
+			if err.HasCode(c) != plain.HasCode(c) || err.HasCode(c) != (c == code) {
+				t.Fatalf("answered %s, secrets %q: HasCode(%s) = %t", body, secrets, c, err.HasCode(c))
+			}
+		}
+		if errors.Is(err, ErrLoginRequired) != errors.Is(plain, ErrLoginRequired) || refusedUnprocessed(err) != refusedUnprocessed(plain) ||
+			mayHaveWritten(err) != mayHaveWritten(plain) || adoptNotReady(err) != adoptNotReady(plain) {
+			t.Fatalf("answered %s: secrets %q changed a decision", body, secrets)
+		}
+		asJSON, _ := json.Marshal(err)
+		var logged bytes.Buffer
+		slog.New(slog.NewJSONHandler(&logged, untimed)).Info("", "a", err, "b", *err)
+		slog.New(slog.NewTextHandler(&logged, untimed)).Info("", "a", err, "b", *err)
+		shown := fmt.Sprintf("%v %+v %#v %+v %#v %+v %s %s", err, err, err, *err, *err, err.Validation, asJSON, &logged)
+		shown = pointer.ReplaceAllString(shown, "")
+		for _, secret := range secrets {
+			if (len(secret) > 4 || fourDigits.MatchString(secret)) && !strings.Contains(names, secret) && strings.Contains(shown, secret) {
+				t.Fatalf("answered %s: %q in %s", body, secret, shown)
 			}
 		}
 	}

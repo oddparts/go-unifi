@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -108,19 +109,19 @@ type ValidationError struct {
 	Pattern string `json:"pattern"`
 }
 
-// APIError is any answer in which the controller refused a request. RC and
-// Message carry the controller's own code and message; Validation is set only
-// when the controller named a specific field.
+// APIError is any answer in which the controller refused a request. RC, Message
+// and Code are for people to read: a secret from the request is hidden in them,
+// even one that is a part of a code. Decide with HasCode.
 type APIError struct {
 	RC      string
 	Message string
-	// Validation is the controller's field-level detail, when it sent any.
+	// Validation is the controller's field-level detail, when it named a field.
 	// Reach it with errors.As on *APIError to map the failure back onto the
 	// field that caused it.
 	Validation *ValidationError
 
 	// Code is the controller's error code, such as api.err.InvalidPayload,
-	// whichever API answered.
+	// whichever API answered, with secrets hidden. See HasCode.
 	Code string
 	// Status is the HTTP status. The v1 API can refuse with a 200.
 	Status int
@@ -132,6 +133,11 @@ type APIError struct {
 
 	notObject     bool // not from Do, or after a redirect
 	loginRequired bool // the answer as a whole said so, not one item in it
+	refused       bool // the answer is an envelope with rc "error"
+
+	// rawCode returns the code as it came. It is a function because fmt prints
+	// unexported strings.
+	rawCode func() string
 }
 
 func (err *APIError) Is(target error) bool {
@@ -139,9 +145,19 @@ func (err *APIError) Is(target error) bool {
 	case ErrNotFound:
 		return err.Status == http.StatusNotFound && !err.notObject
 	case ErrLoginRequired:
-		return err.Status == http.StatusUnauthorized || err.Code == codeLoginRequired
+		return err.Status == http.StatusUnauthorized || err.HasCode(codeLoginRequired)
 	}
 	return false
+}
+
+// HasCode reports whether the controller answered with one of codes. It compares the
+// code as it came, or Code in an APIError that is not from this client.
+func (err *APIError) HasCode(codes ...string) bool {
+	code := err.Code
+	if err.rawCode != nil {
+		code = err.rawCode()
+	}
+	return code != "" && slices.Contains(codes, code)
 }
 
 func (err *APIError) orNil() error {
@@ -181,12 +197,6 @@ func envelopeRefuses(body []byte) bool {
 	// A v2 body of another shape fails to decode, and is no refusal.
 	_ = json.Unmarshal(body, &envelope)
 	return envelope.Meta.RC == "error"
-}
-
-// decisive holds what the client decides by. A secret that is a part of one must
-// not change it.
-var decisive = []string{
-	"error", codeLoginRequired, codeNoHotspotZone, codeNoServer, codeCannotAdopt, codeCannotAdoptUnknown, codeUnknownDevice,
 }
 
 // decodeAPIError reads the refusal in body, whichever API sent it, and blots
@@ -229,10 +239,12 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			break
 		}
 	}
-	redact := func(s string) string { return redactCode(s, secrets) }
-	err := &APIError{RC: redact(found.RC), Message: redact(found.Message), Code: redact(found.Message), Validation: found.Validation}
-	if err.Message == "" && (answer.Code != "" || answer.Message != "") {
-		err.RC, err.Code, err.Message = redact(answer.Code), redact(answer.Code), redact(answer.Message)
+	redact := func(s string) string { return redactText(s, secrets) }
+	code := found.Message
+	err := &APIError{RC: redact(found.RC), Message: redact(code), Code: redact(code), Validation: found.Validation}
+	if code == "" && (answer.Code != "" || answer.Message != "") {
+		code = answer.Code
+		err.RC, err.Code, err.Message = redact(code), redact(code), redact(answer.Message)
 		switch {
 		case err.Message == "":
 			err.Message = err.Code
@@ -240,6 +252,8 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			err.Message = err.Code + ": " + err.Message
 		}
 	}
+	err.rawCode = func() string { return code }
+	err.refused = answer.Meta.RC == "error"
 	// UniFi OS answers in plain text.
 	err.loginRequired = answer.Meta.Message == codeLoginRequired || answer.Code == codeLoginRequired ||
 		string(bytes.TrimSpace(body)) == "Unauthorized"

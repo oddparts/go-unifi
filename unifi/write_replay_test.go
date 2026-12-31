@@ -416,16 +416,18 @@ func TestDoFreshBuildsEachBodyAnew(t *testing.T) {
 func TestPatchReadsAgainWhenTheAnswerNamesAnotherObject(t *testing.T) {
 	var f console
 	c := f.client(t)
+	reads := 0
 	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
-		body := `[{"_id":"id1","description":"new"}]`
 		if r.Method != http.MethodGet {
-			body = `{"_id":"id2","description":"other"}`
+			_, _ = io.WriteString(w, `{"_id":"id2","description":"other"}`)
+			return true
 		}
-		_, _ = io.WriteString(w, body)
+		reads++
+		fmt.Fprintf(w, `[{"_id":"id1","description":"read %d"}]`, reads)
 		return true
 	}
 	policy, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Description: Set("new")})
-	if err != nil || policy.ID != "id1" || value(policy.Description) != "new" {
-		t.Errorf("policy = %+v, err = %v", policy, err)
+	if err != nil || policy.ID != "id1" || value(policy.Description) != "read 2" || reads != 2 {
+		t.Errorf("policy = %+v after %d reads, err = %v", policy, reads, err)
 	}
 }

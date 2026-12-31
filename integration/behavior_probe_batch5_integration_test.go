@@ -213,7 +213,9 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 	target := "000000000000000000000000"
 	for _, z := range asSlice(zones) {
 		if zone, _ := z.(map[string]any); zone["name"] == base["name"] {
-			target = objectID(zone)
+			if target = objectID(zone); target == "" {
+				t.Fatalf("the created zone is listed without an id: %s", jsonText(zone))
+			}
 		}
 	}
 	put := func(path string) (int, string) {
@@ -224,8 +226,11 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 		return status, strings.TrimPrefix(verdict(status, body), fmt.Sprintf("rejected %d ", status))
 	}
 	putStatus, code := put(path)
-	_, nowhere := put(path + "-none")
-	t.Logf("PUT %s/{id}: HTTP %d %s; on a path that does not exist: %s", path, putStatus, code, nowhere)
+	nowhereStatus, nowhere := put(path + "-none")
+	t.Logf("PUT %s/{id}: HTTP %d %s; on a path that does not exist: HTTP %d %s", path, putStatus, code, nowhereStatus, nowhere)
+	if nowhereStatus != 404 && nowhereStatus != 405 {
+		t.Fatalf("a PUT on a path that does not exist was answered HTTP %d %s, so there is nothing to compare with", nowhereStatus, nowhere)
+	}
 	if putStatus/100 != 2 && (putStatus == 405 || code == nowhere || !probe.Refused(putStatus, code)) {
 		t.Fatalf("the PUT was answered HTTP %d %s, which does not show that the update path exists", putStatus, code)
 	}

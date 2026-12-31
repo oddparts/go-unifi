@@ -424,3 +424,24 @@ func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
 		}
 	}
 }
+
+// The client decides by some codes, so a secret that is a part of one stays in it.
+func TestCodesSurviveASecretThatIsAPartOfThem(t *testing.T) {
+	for _, user := range []string{"api", "err", "error"} {
+		for body, want := range map[string]error{
+			`{"code":"` + codeNoHotspotZone + `"}`:                      ErrOutcomeUnknown,
+			`{"code":"` + codeLoginRequired + `","message":"api"}`:      ErrLoginRequired,
+			`{"meta":{"rc":"error","msg":"` + codeLoginRequired + `"}}`: ErrLoginRequired,
+		} {
+			srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) { answer(http.StatusNotFound, body)(w) })
+			c := apiKeyClient(t, Config{BaseURL: strings.Replace(srv.URL, "//", "//"+user+":synthetic-pw@", 1)})
+			if _, err := c.CreateFirewallZone(context.Background(), "default", &FirewallZone{Name: new("lab")}); !errors.Is(err, want) {
+				t.Errorf("user %s, answered %s: err = %v", user, body, err)
+			}
+		}
+	}
+	err := decodeAPIError([]byte(`{"meta":{"rc":"error"}}`), []string{"error"})
+	if err.RC != "error" {
+		t.Errorf("rc = %q", err.RC)
+	}
+}

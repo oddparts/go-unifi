@@ -278,7 +278,7 @@ func (c *ApiClient) recentlyRefused(s *session) bool {
 func refusedUnprocessed(err error) bool {
 	var apiErr *APIError
 	return errors.As(err, &apiErr) && apiErr.Status == http.StatusUnauthorized &&
-		(apiErr.loginRequired || apiErr.Body == "Unauthorized")
+		apiErr.loginRequired
 }
 
 // secrets returns every credential that went out with resp's request or came

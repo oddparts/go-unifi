@@ -1,10 +1,12 @@
 package unifi
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -172,6 +174,10 @@ func envelopeRefuses(body []byte) bool {
 	return envelope.Meta.RC == "error"
 }
 
+// constantRe matches what only the controller can have written. The client decides
+// by some of these, so a secret that is a part of one must not change it.
+var constantRe = regexp.MustCompile(`^(error|api\.err\.\w+)$`)
+
 // decodeAPIError reads the refusal in body, whichever API sent it, and blots
 // secrets out of what it keeps.
 func decodeAPIError(body []byte, secrets []string) *APIError {
@@ -212,9 +218,15 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			break
 		}
 	}
-	err := &APIError{RC: found.RC, Message: found.Message, Code: found.Message, Validation: found.Validation}
+	redact := func(s string) string {
+		if constantRe.MatchString(s) {
+			return s
+		}
+		return redactText(s, secrets)
+	}
+	err := &APIError{RC: redact(found.RC), Message: redact(found.Message), Code: redact(found.Message), Validation: found.Validation}
 	if err.Message == "" && (answer.Code != "" || answer.Message != "") {
-		err.RC, err.Code, err.Message = answer.Code, answer.Code, answer.Message
+		err.RC, err.Code, err.Message = redact(answer.Code), redact(answer.Code), redact(answer.Message)
 		switch {
 		case err.Message == "":
 			err.Message = err.Code
@@ -222,7 +234,9 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			err.Message = err.Code + ": " + err.Message
 		}
 	}
-	err.loginRequired = answer.Meta.Message == codeLoginRequired || answer.Code == codeLoginRequired
+	// UniFi OS answers in plain text.
+	err.loginRequired = answer.Meta.Message == codeLoginRequired || answer.Code == codeLoginRequired ||
+		string(bytes.TrimSpace(body)) == "Unauthorized"
 	if err.Validation == nil {
 		err.Validation = answer.Validation
 	}
@@ -230,7 +244,6 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 		text := redactBody(body, secrets)
 		err.Body = strings.ToValidUTF8(text[:min(len(text), 1024)], "")
 	}
-	err.Message, err.Code, err.RC = redactText(err.Message, secrets), redactText(err.Code, secrets), redactText(err.RC, secrets)
 	if v := err.Validation; v != nil {
 		v.Field, v.Pattern = redactText(v.Field, secrets), redactText(v.Pattern, secrets)
 	}

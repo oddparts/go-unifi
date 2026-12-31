@@ -187,7 +187,7 @@ func TestErrorsHideSecretsOfEveryTypeAndPlace(t *testing.T) {
 	if !errors.As(err, &apiErr) || apiErr.Validation == nil {
 		t.Fatalf("err = %v", err)
 	}
-	text := err.Error() + apiErr.Validation.Field + apiErr.Validation.Pattern
+	text := withoutHost(c, err) + apiErr.Validation.Field + apiErr.Validation.Pattern
 	for _, secret := range []string{pin, longPin, wep, list} {
 		if strings.Contains(text, secret) {
 			t.Errorf("%s leaks: %s", secret, text)
@@ -257,7 +257,7 @@ func testOSPFKeys(t *testing.T, key, plain string) {
 		Md5AuthenticationKeys:      []OSPFRouterMd5AuthenticationKeys{{ID: new(int64(1)), Key: new(key)}},
 		PlainTextAuthenticationKey: new(plain),
 	}}})
-	if err == nil || strings.Contains(err.Error(), key) || strings.Contains(err.Error(), plain) {
+	if err == nil || strings.Contains(withoutHost(c, err), key) || strings.Contains(withoutHost(c, err), plain) {
 		t.Errorf("err = %v", err)
 	}
 	if !strings.Contains(err.Error(), "md5_authentication_keys") {

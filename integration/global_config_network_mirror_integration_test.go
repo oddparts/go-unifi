@@ -104,6 +104,13 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 		t.Fatal("no corporate network on the site; a network list would name nothing")
 	}
 	netPath := "/api/s/" + c.Site + "/rest/networkconf/" + lanID
+	readLAN := func() map[string]any {
+		doc := fetchNetwork(ctx, t, s, c.Site, lanID)
+		if doc == nil {
+			t.Fatalf("network %s could not be read", lanID)
+		}
+		return doc
+	}
 	sides := map[string]mirrorSide{}
 	for section, goType := range globalConfigNetworkV1Sections {
 		sides[section] = mirrorSide{
@@ -120,12 +127,9 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 	// and mdns_enabled could be what the lists stand for.
 	sides["networkconf"] = mirrorSide{
 		goType: "Network",
-		read:   func() map[string]any { return fetchNetwork(ctx, t, s, c.Site, lanID) },
+		read:   readLAN,
 		write: func(field string, value any) (int, any) {
-			doc := fetchNetwork(ctx, t, s, c.Site, lanID)
-			if doc == nil {
-				t.Fatalf("network %s is gone", lanID)
-			}
+			doc := readLAN()
 			doc[field] = value
 			body, st, err := s.PutJSON(ctx, netPath, doc)
 			mustTransport(t, err)
@@ -136,7 +140,7 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 	for section := range globalConfigNetworkV1Sections {
 		originalV1[section] = readV1(section)
 	}
-	originalNet := fetchNetwork(ctx, t, s, c.Site, lanID)
+	originalNet := readLAN()
 	t.Cleanup(func() {
 		restore, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
@@ -170,10 +174,8 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 				t.Errorf("restore setting %s: HTTP %d %v %s", section, status, err, jsonText(body))
 			}
 		}
-		if originalNet != nil {
-			if body, status, err := s.PutJSON(restore, netPath, originalNet); err != nil || status/100 != 2 {
-				t.Errorf("restore network %s: HTTP %d %v %s", lanID, status, err, jsonText(body))
-			}
+		if body, status, err := s.PutJSON(restore, netPath, originalNet); err != nil || status/100 != 2 {
+			t.Errorf("restore network %s: HTTP %d %v %s", lanID, status, err, jsonText(body))
 		}
 	})
 	// writes lists every write that changes field from current: each enum
@@ -223,7 +225,10 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 		mustTransport(t, err)
 		return status, body
 	}
-	restoreV2 := func() { putV2(nil) }
+	restoreV2 := func(field string) {
+		status, _ := putV2(nil)
+		mustRestore(t, field, status)
+	}
 
 	mirrors := map[string]string{}
 	sideEffects := map[string]string{}
@@ -263,7 +268,7 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 			}
 			facts[label+" moved"] = strings.Join(moved, ",")
 			// Back to the original before the reverse direction.
-			restoreV2()
+			restoreV2(field)
 			for _, sk := range moved {
 				name, k, _ := strings.Cut(sk, ".")
 				side := sides[name]
@@ -284,13 +289,17 @@ func TestIntegrationGlobalConfigNetworkMirrors(t *testing.T) {
 					writeBacks[side.goType][k] = unchanged
 				}
 				if strings.HasPrefix(outcome, behavior.OutcomeStored) {
-					if got, _ := readV2(); jsonEqual(got[field], change[field]) {
+					got, status := readV2()
+					if status != 200 || got == nil {
+						t.Fatalf("GET %s after a write of %s answered HTTP %d", v2Path, qualified, status)
+					}
+					if jsonEqual(got[field], change[field]) {
 						both[qualified] = true
 					} else {
 						oneWay[qualified] = true
 					}
 					side.write(k, before[name][k])
-					restoreV2()
+					restoreV2(field)
 				} else {
 					oneWay[qualified] = true
 				}

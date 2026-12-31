@@ -378,6 +378,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 			continue
 		}
 		if r.budgetLeft() <= 0 {
+			r.sweep.OutOfTime = append(r.sweep.OutOfTime, key)
 			unmeasured(fmt.Sprintf("the work budget ran out after %d candidates in %s", creates, time.Since(started).Round(time.Second)))
 			return
 		}
@@ -589,6 +590,9 @@ func (r *applicabilityRun) finish(probeName string) {
 		mergeBehaviorArtifact(t, r.root, r.running, func(a *behavior.Artifact) {
 			if a.Writes == nil {
 				a.Writes = map[string]behavior.WriteContract{}
+			}
+			if lost := behavior.LostBranches(a.Writes["Network"], r.sweep); len(lost) > 0 {
+				t.Fatalf("no time was left to measure branches recorded before: %s", strings.Join(lost, "; "))
 			}
 			merged := behavior.MergeApplicability(a.Writes["Network"], r.sweep)
 			// Every candidate is tried on every branch, so a field with no

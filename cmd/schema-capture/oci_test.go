@@ -101,16 +101,43 @@ func TestBlobSizesAreBounded(t *testing.T) {
 }
 
 func TestFailedDownloadHidesTheSignedURL(t *testing.T) {
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "https://127.0.0.1:1/blob?sig=signature", http.StatusFound)
+	for _, target := range []string{
+		"https://127.0.0.1:1/blob?sig=signature", "https://127.0.0.1:1/%zz?sig=signature", "ftp://signature.invalid/",
+	} {
+		testFailedDownload(t, target)
+	}
+	if _, err := downloadArtifact(t.Context(), http.DefaultClient, "https://127.0.0.1:1/%zz?sig=signature", t.TempDir()); err == nil || strings.Contains(err.Error(), "signature") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func testFailedDownload(t *testing.T, target string) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Location", target)
+		w.WriteHeader(http.StatusFound)
 	}))
 	defer server.Close()
 	r := &registryClient{http: server.Client(), ref: imageRef{registry: strings.TrimPrefix(server.URL, "https://"), repository: "o/i"}}
 	_, blobErr := r.get(t.Context(), "blobs", "sha256:00", "")
 	_, downloadErr := downloadArtifact(t.Context(), server.Client(), server.URL+"/controller.deb", t.TempDir())
-	for _, err := range []error{blobErr, downloadErr} {
+	tokenErr := r.authenticate(t.Context())
+	for _, err := range []error{blobErr, downloadErr, tokenErr} {
 		if err == nil || strings.Contains(err.Error(), "signature") {
 			t.Errorf("err = %v", err)
 		}
+	}
+}
+
+func TestSignedDownloadNeedsAPublicLocation(t *testing.T) {
+	for _, signed := range []string{"https://a.invalid/x?sig=s", "https://u:p@a.invalid/x", "https://a.invalid/%zz"} {
+		if got, err := publicLocation("", signed); err == nil {
+			t.Errorf("%s would be recorded as %s", signed, got)
+		}
+		if got, err := publicLocation("https://a.invalid/x", signed); err != nil || got != "https://a.invalid/x" {
+			t.Errorf("%s with a location: %q, %v", signed, got, err)
+		}
+	}
+	if got, err := publicLocation("", "https://a.invalid/x"); err != nil || got != "https://a.invalid/x" {
+		t.Errorf("a plain URL: %q, %v", got, err)
 	}
 }

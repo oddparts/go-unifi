@@ -92,7 +92,7 @@ func (r *registryClient) authenticate(ctx context.Context) error {
 	}
 	resp, err := r.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("registry token: %w", err)
+		return fmt.Errorf("registry token: %w", withoutURL(err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

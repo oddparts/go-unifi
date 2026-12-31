@@ -3,11 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -109,20 +111,44 @@ func captureArtifact(
 	return lock, nil
 }
 
-// withoutURL drops the URL from a failed request's error. After a redirect it
-// is a signed one that gives access to the file.
+var errRequest = errors.New("the request failed, with an error that may quote a signed URL")
+
+// withoutURL reduces a failed request's error to a cause that quotes no URL.
+// After a redirect the URL is a signed one that gives access to the file.
 func withoutURL(err error) error {
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
-		return urlErr.Err
+	var opErr *net.OpError
+	var certErr *tls.CertificateVerificationError
+	switch {
+	case errors.As(err, &opErr):
+		return opErr
+	case errors.As(err, &certErr):
+		return certErr
 	}
-	return err
+	for _, cause := range []error{context.Canceled, context.DeadlineExceeded, io.EOF, io.ErrUnexpectedEOF} {
+		if errors.Is(err, cause) {
+			return cause
+		}
+	}
+	return errRequest
+}
+
+// publicLocation is the source location the lock records. A download URL with a
+// user or a query may be signed, so that one needs a location of its own.
+func publicLocation(location, artifactURL string) (string, error) {
+	if location != "" || artifactURL == "" {
+		return location, nil
+	}
+	u, err := url.Parse(artifactURL)
+	if err != nil || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", errors.New("-url may carry a credential: pass -source-location with an address that can be published")
+	}
+	return artifactURL, nil
 }
 
 func downloadArtifact(ctx context.Context, client *http.Client, sourceURL, outputDir string) (string, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, sourceURL, nil)
 	if err != nil {
-		return "", err
+		return "", withoutURL(err)
 	}
 	response, err := client.Do(request)
 	if err != nil {
@@ -243,7 +269,7 @@ func main() {
 	artifactURL := flag.String("url", "", "Controller artifact URL to download and capture")
 	image := flag.String("image", "", "Container image, pinned by digest, whose ace.jar layer to capture")
 	platform := flag.String("platform", "linux/amd64", "Image platform to capture with -image")
-	sourceLocation := flag.String("source-location", "", "Original artifact location (required with -file)")
+	sourceLocation := flag.String("source-location", "", "Original artifact location (required with -file, and with a -url that has a user or query)")
 	mediaType := flag.String("media-type", "", "Artifact media type")
 	product := flag.String("product", "", "Controller product identity")
 	build := flag.String("build", "", "Controller build identity")
@@ -348,8 +374,8 @@ func main() {
 	if *output == "" {
 		*output = lockPath
 	}
-	if *sourceLocation == "" {
-		*sourceLocation = *artifactURL
+	if *sourceLocation, err = publicLocation(*sourceLocation, *artifactURL); err != nil {
+		fail(err)
 	}
 	if *contentStore == "" {
 		fail(errors.New("-content-store or GO_UNIFI_CONTENT_STORE is required"))

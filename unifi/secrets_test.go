@@ -318,6 +318,7 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 	} {
 		cases[raw] = sent{"x", map[string]any{"url": raw}, []string{secret}}
 	}
+	cases["ticket with an escape"] = sent{"x?next=%2Fimport%3Furl%3D%252Ffeed%253Fticket%253DabC%25252BDEfg", nil, []string{"abC+DEfg"}}
 	escaped := map[string]any{"x_guest_data_webhook_url": "https://hooks.example/services/synthetic%2Bpath?format=compact"}
 	cases["webhook decoded"] = sent{"x", escaped, []string{"/services/synthetic+path", "synthetic+path", "synthetic%2Bpath"}}
 	cases["webhook with a fragment"] = sent{"x", map[string]any{"x_guest_data_webhook_url": "https://hooks.example/synthetic-path#top"}, []string{"synthetic-path"}}
@@ -366,6 +367,17 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 	}
 }
 
+func TestPiecesDecodesNoMoreThanItsLimit(t *testing.T) {
+	total := 0
+	text := "?a=%" + strings.Repeat("25", 50_000)
+	for _, part := range pieces(text) {
+		total += len(part)
+	}
+	if total > 70*len(text) {
+		t.Errorf("%d bytes from %d", total, len(text))
+	}
+}
+
 // Addresses from random parts, in the request, in the answer, or in both. No
 // part of a password or a token may be in the error, however it was spelled.
 func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
@@ -392,7 +404,7 @@ func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
 	asJSON := func(s string) string { b, _ := json.Marshal(s); return string(b) }
 	for n := range 5000 {
 		inRequest := rnd.IntN(3) > 0
-		between := []string{":", "/", "@", "?", "#", "&", "=", "%3A", "%2F", "%40", "%3F", "%25", "%zz", "-", "+", ".", "%C3%A9"}
+		between := []string{":", "/", "@", "?", "#", "&", "=", "%3A", "%2F", "%40", "%3F", "%25", "%zz", "%26", "%2B", "%252B", "-", "+", ".", "%C3%A9"}
 		if inRequest { // a space or a quote ends the address in an answer
 			between = append(between, " ", `"`, "%20", "%22", `\`, `\n`, "\n", "é")
 		}
@@ -409,12 +421,8 @@ func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
 			mark = "?" // "#1" is an ordinary word
 		}
 		address += mark + token + pick("", "=", "==", "&b=2", "#top")
-		// Two rounds of decoding must reach the plain form of the password.
-		for range rnd.IntN(3) {
+		for range rnd.IntN(5) {
 			address = pick("https://proxy.example/x?next=", "?a=1&next=") + url.QueryEscape(address)
-			if strings.Contains(password+token, "%") {
-				break
-			}
 		}
 		request := `{"name":"x"}`
 		quotes := []string{address}

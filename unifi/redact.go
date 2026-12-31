@@ -3,6 +3,7 @@ package unifi
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -225,21 +226,28 @@ func payloadSecrets(b []byte) []string {
 
 // pieces splits text with an address at all that can separate its parts, as the
 // controller may repeat one alone. Each is returned as it is and decoded, and what
-// was encoded once or twice is split again.
+// decoding gives is split again until nothing new appears. It decodes at most 64
+// times the length of text; an address nested ten times stays far below that.
 func pieces(text string) []string {
-	var out []string
-	for round := range 3 {
-		var decoded []string
-		for part := range strings.FieldsFuncSeq(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(":/@?#&=", r) }) {
-			out = append(out, part)
+	split := map[string]bool{} // false for a decoded text that is not split yet
+	budget := 64 * len(text)
+	for queue := []string{text}; len(queue) > 0; queue = queue[1:] {
+		for part := range strings.FieldsFuncSeq(queue[0], func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(":/@?#&=", r) }) {
+			if split[part] {
+				continue
+			}
+			split[part] = true
+			if budget -= len(part); budget < 0 {
+				continue
+			}
 			for _, decode := range []func(string) (string, error){url.PathUnescape, url.QueryUnescape} {
-				if plain, err := decode(part); round < 2 && err == nil && plain != part {
-					decoded = append(decoded, plain)
+				plain, err := decode(part)
+				if _, known := split[plain]; err == nil && !known {
+					split[plain] = false
+					queue = append(queue, plain)
 				}
 			}
 		}
-		out = append(out, decoded...)
-		text = strings.Join(decoded, " ")
 	}
-	return out
+	return slices.Collect(maps.Keys(split))
 }

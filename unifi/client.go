@@ -52,16 +52,17 @@ func (c *ApiClient) stamgr(
 	if respBody.Data == nil {
 		return afterWrite(fmt.Errorf("%w: %s", errNoList, cmd))
 	}
-	if len(respBody.Data) == 1 {
+	mac = types.NormalizeMAC(mac)
+	if len(respBody.Data) == 1 && types.NormalizeMAC(value(respBody.Data[0].MAC)) == mac {
 		return nil
 	}
-	// The answer does not say why it names no client.
+	// The answer does not say why it does not name the client.
 	_, err = c.GetClientByMAC(ctx, site, mac)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return err
 	case err == nil:
-		err = fmt.Errorf("%s answered with %d clients", cmd, len(respBody.Data))
+		err = fmt.Errorf("the answer to %s does not name the client", cmd)
 	}
 	return afterWrite(err)
 }

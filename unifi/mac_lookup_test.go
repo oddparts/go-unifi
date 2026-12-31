@@ -105,8 +105,8 @@ func TestDeviceCommandsNormalizeMAC(t *testing.T) {
 					_ = json.Unmarshal(body, &sent)
 				}
 				w.Header().Set("Content-Type", "application/json")
-				// One element so the *ByMAC helpers see their expected count.
-				_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[{"_id":"x"}]}`))
+				// The *ByMAC helpers look for the client they named.
+				_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[{"_id":"x","mac":"aa:bb:cc:dd:ee:ff"}]}`))
 			}))
 			defer srv.Close()
 

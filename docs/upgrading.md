@@ -140,8 +140,8 @@ field is a number. `ClearWithZero` means `0`, `false` or `[]`.
   name, MAC address or key it is looked up by, which could be that object. The
   read returns an error instead.
 - Blocking, unblocking, kicking or forgetting a client is `*NotFoundError` only
-  when the site does not list the client. An answer that names no client, for one
-  that is listed, matches `ErrOutcomeUnknown`.
+  when the site does not list the client. An answer that does not name that
+  client, while the site lists it, matches `ErrOutcomeUnknown`.
 - A create answered with no object matches `ErrOutcomeUnknown`. On the v2 API it
   used to return an empty object and no error, and on the v1 API `*NotFoundError`.
   A v1 create answered with an object that has no id is `ErrCreateNotStored`.

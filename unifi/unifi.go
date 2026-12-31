@@ -705,7 +705,7 @@ func redactValue(v any, sensitive bool) any {
 	switch t := v.(type) {
 	case map[string]any:
 		for k, val := range t {
-			t[k] = redactValue(val, sensitive || isSensitiveKey(k))
+			t[k] = redactValue(val, sensitive || isSensitiveKey(k) || isFirmwareURL(t, k))
 		}
 	case []any:
 		for i := range t {
@@ -747,6 +747,22 @@ func isSecretKey(k string) bool {
 		sensitiveWireFields[lk] && strings.HasPrefix(lk, "x_")
 }
 
+// isFirmwareURL picks the URL of an external upgrade, which can be signed. Other
+// objects have a plain url.
+func isFirmwareURL(object map[string]any, k string) bool {
+	return k == "url" && object["cmd"] == cmdUpgradeExternal
+}
+
+// urlSecrets returns the parts of a URL that can be a credential of their own.
+func urlSecrets(raw string) []string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil
+	}
+	password, _ := u.User.Password()
+	return append(querySecrets(u.RawQuery), password)
+}
+
 // payloadSecrets returns the values a request body holds under secret names, as
 // the controller may repeat one in an error.
 func payloadSecrets(b []byte) []string {
@@ -756,7 +772,10 @@ func payloadSecrets(b []byte) []string {
 		switch t := v.(type) {
 		case map[string]any:
 			for k, val := range t {
-				walk(val, secret || isSecretKey(k))
+				walk(val, secret || isSecretKey(k) || isFirmwareURL(t, k))
+				if raw, _ := val.(string); isFirmwareURL(t, k) {
+					out = append(out, urlSecrets(raw)...)
+				}
 			}
 		case []any:
 			for _, item := range t {

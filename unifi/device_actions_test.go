@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -80,5 +81,22 @@ func TestDeviceActionIsNotRepeated(t *testing.T) {
 				t.Errorf("command sent %d times, want 1", n)
 			}
 		})
+	}
+}
+
+func TestRefusedExternalUpgradeHidesTheURL(t *testing.T) {
+	const signed = "https://user:synthetic-pw@firmware.example/image.bin?signature=synthetic%2Fsecret&expires=1"
+	for _, body := range []string{
+		"{}", `{"message":"cannot fetch ` + signed + `"}`, `{"meta":{"rc":"error","msg":"bad signature synthetic/secret for synthetic-pw"}}`,
+	} {
+		for _, payload := range []bool{true, false} {
+			srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) { answer(http.StatusBadRequest, body)(w) })
+			c := apiKeyClient(t, Config{BaseURL: srv.URL, IncludeRequestBodyInErrors: payload})
+			err := c.UpgradeDeviceExternal(context.Background(), "default", "aa:bb:cc:00:11:22", signed)
+			if err == nil || strings.Contains(err.Error(), "synthetic") || strings.Contains(err.Error(), "image.bin") ||
+				strings.Contains(err.Error(), "upgrade-external") != payload {
+				t.Errorf("%s with payload %t: err = %v", body, payload, err)
+			}
+		}
 	}
 }

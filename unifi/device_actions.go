@@ -35,13 +35,15 @@ func (c *ApiClient) UpgradeDeviceExternal(ctx context.Context, site, mac, url st
 	if url == "" {
 		return errors.New("firmware url is required")
 	}
-	return c.deviceCommand(ctx, site, deviceCommand{Cmd: "upgrade-external", MAC: mac, URL: url})
+	return c.deviceCommand(ctx, site, deviceCommand{Cmd: cmdUpgradeExternal, MAC: mac, URL: url})
 }
 
 // PowerCyclePort turns PoE off and on again on one switch port, counted from 1.
 func (c *ApiClient) PowerCyclePort(ctx context.Context, site, mac string, portIdx int) error {
 	return c.deviceCommand(ctx, site, deviceCommand{Cmd: "power-cycle", MAC: mac, PortIdx: &portIdx})
 }
+
+const cmdUpgradeExternal = "upgrade-external"
 
 type deviceCommand struct {
 	Cmd     string `json:"cmd"`

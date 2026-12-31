@@ -44,7 +44,7 @@ func renderSensitiveFile(pkg string, sensitive sensitiveIndex) ([]byte, error) {
 				byCollection[collection] = append(byCollection[collection], leaf)
 				continue
 			}
-			if !secretNameRe.MatchString(name) {
+			if !isSecretName(name) {
 				continue
 			}
 			byCollection[collection] = append(byCollection[collection], name)
@@ -65,7 +65,7 @@ import "regexp"
 
 // sensitiveWireFields are every field name the controller's own
 // sensitive_metadata.json marks sensitive, flattened across collections,
-// anonymization-only entries included.
+// anonymization-only entries included, and the fields named like a secret.
 //
 // The client redacts these from the request body it attaches to a non-2xx
 // error. They are matched exactly and case-insensitively, which is what makes
@@ -86,10 +86,9 @@ var sensitiveWireFields = map[string]bool{
 	// from the same pass so the subset cannot name a field the redactor
 	// misses.
 	fmt.Fprintf(&b, `
-// SensitiveFieldsByCollection is the controller's own declaration of which
-// fields carry secret material, from sensitive_metadata.json, filtered to
-// actual secrets by the same rule that sets Sensitive in the generated
-// Terraform specification. Anonymization-only entries (name, hostname,
+// SensitiveFieldsByCollection is the fields that carry secret material: those
+// of the controller's sensitive_metadata.json that are secrets, and the ones it
+// leaves out but whose name says so. Anonymization-only entries (name, hostname,
 // serial, ...) are deliberately absent.
 //
 // sensitive_metadata.json describes no v2 object, so a v2 collection here

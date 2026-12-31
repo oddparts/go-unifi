@@ -367,7 +367,7 @@ func (b *metaBuilder) addStatic(in metaInput) {
 	for _, r := range b.resources {
 		secret := map[string]bool{}
 		for name := range in.sensitive[r.collection] {
-			secret[name] = secretNameRe.MatchString(name)
+			secret[name] = isSecretName(name)
 		}
 		var walk func(goType, parent string, fields []*metaField)
 		walk = func(goType, parent string, fields []*metaField) {

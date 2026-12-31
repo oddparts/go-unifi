@@ -670,6 +670,7 @@ var sensitivePayloadKeys = []string{
 	"password",
 	"secret",
 	"psk",
+	"bgpd_config", // can hold a neighbor's password
 }
 
 // redactSensitivePayload returns the JSON request body with the values of any

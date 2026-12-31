@@ -198,6 +198,28 @@ func TestErrorsHideSecretsOfEveryTypeAndPlace(t *testing.T) {
 	}
 }
 
+// The controller's own list of sensitive fields has none of these.
+func TestErrorsHideCredentialsTheControllerDoesNotList(t *testing.T) {
+	const secret = "synthetic-credential"
+	for _, field := range []string{
+		"community", "device_auth", "openvpn_configuration", "x_authorize_transactionkey", "x_ippay_terminalid",
+		"x_merchantwarrior_apikey", "x_paypal_signature", "x_quickpay_apikey",
+	} {
+		for _, body := range []string{"{}", `{"meta":{"rc":"error","msg":"bad ` + secret + `"}}`} {
+			c := apiKeyClient(t, Config{
+				BaseURL: scripted(t, func(w http.ResponseWriter, _ *http.Request) { answer(http.StatusBadRequest, body)(w) }).URL, IncludeRequestBodyInErrors: true,
+			})
+			err := c.Do(context.Background(), http.MethodPut, "x", map[string]any{field: secret}, nil)
+			if err == nil || strings.Contains(err.Error(), secret) || !strings.Contains(err.Error(), field) {
+				t.Errorf("%s answered %s: err = %v", field, body, err)
+			}
+		}
+	}
+	if out := redactSensitivePayload([]byte(`{"frr_bgpd_config":"neighbor x password ` + secret + `"}`)); strings.Contains(out, secret) {
+		t.Error(out)
+	}
+}
+
 func TestErrorsHideTheKeyOfAnOSPFInterface(t *testing.T) {
 	for key, plain := range map[string]string{"synthetic-md5": "synthetic-plain", "abcd": "731", "é1": "b$"} {
 		t.Run(key, func(t *testing.T) { testOSPFKeys(t, key, plain) })

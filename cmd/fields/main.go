@@ -927,6 +927,7 @@ func main() {
 		if err := addSensitiveOverrides(sensitive, resource); err != nil {
 			panic(err)
 		}
+		addNamedSecrets(sensitive, resource)
 		// A v2 enum field's measured spellings become its validator, after
 		// every hand-written rule; see sharedEnumValues.
 		enums := sharedEnumValues(releaseBehaviors, resource.StructName, lifecycles[fieldsFile.Name()])

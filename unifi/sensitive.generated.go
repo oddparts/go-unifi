@@ -6,7 +6,7 @@ import "regexp"
 
 // sensitiveWireFields are every field name the controller's own
 // sensitive_metadata.json marks sensitive, flattened across collections,
-// anonymization-only entries included.
+// anonymization-only entries included, and the fields named like a secret.
 //
 // The client redacts these from the request body it attaches to a non-2xx
 // error. They are matched exactly and case-insensitively, which is what makes
@@ -14,16 +14,20 @@ import "regexp"
 // unanticipated field name away from printing key material, and cannot be
 // audited against anything.
 //
-// 77 names.
+// 103 names.
 var sensitiveWireFields = map[string]bool{
 	"anon_id":                             true,
 	"anonymous_device_id":                 true,
 	"anonymous_id":                        true,
+	"auth_token":                          true,
+	"community":                           true,
 	"desc":                                true,
+	"device_auth":                         true,
 	"domain_name":                         true,
 	"email":                               true,
 	"essid":                               true,
 	"first_name":                          true,
+	"google_maps_api_key":                 true,
 	"host_name":                           true,
 	"hostname":                            true,
 	"intermediate_certificates":           true,
@@ -43,6 +47,7 @@ var sensitiveWireFields = map[string]bool{
 	"md5_authentication_keys":             true,
 	"name":                                true,
 	"networkgroup":                        true,
+	"openvpn_configuration":               true,
 	"openvpn_username":                    true,
 	"password":                            true,
 	"plain_text_authentication_key":       true,
@@ -61,19 +66,36 @@ var sensitiveWireFields = map[string]bool{
 	"x_api_token":                         true,
 	"x_auth_key":                          true,
 	"x_authkey":                           true,
+	"x_authorize_transactionkey":          true,
 	"x_baresip_password":                  true,
 	"x_ble_adopt_key":                     true,
 	"x_ble_auth_key":                      true,
 	"x_ca_crt":                            true,
 	"x_ca_key":                            true,
+	"x_client_private_key":                true,
+	"x_client_private_key_password":       true,
 	"x_dh_key":                            true,
+	"x_element_psk":                       true,
+	"x_external_authorization_secret":     true,
+	"x_facebook_app_secret":               true,
+	"x_google_client_secret":              true,
+	"x_guest_data_webhook_secret":         true,
+	"x_iapp_key":                          true,
+	"x_ippay_terminalid":                  true,
 	"x_ipsec_pre_shared_key":              true,
+	"x_merchantwarrior_apikey":            true,
+	"x_merchantwarrior_apipassphrase":     true,
 	"x_mesh_psk":                          true,
 	"x_mgmt_key":                          true,
 	"x_openvpn_password":                  true,
+	"x_openvpn_shared_secret_key":         true,
 	"x_passphrase":                        true,
 	"x_password":                          true,
+	"x_paypal_password":                   true,
+	"x_paypal_signature":                  true,
+	"x_pptpc_password":                    true,
 	"x_private_key":                       true,
+	"x_quickpay_apikey":                   true,
 	"x_secret":                            true,
 	"x_server_crt":                        true,
 	"x_server_key":                        true,
@@ -85,20 +107,23 @@ var sensitiveWireFields = map[string]bool{
 	"x_ssh_sha512passwd":                  true,
 	"x_ssh_username":                      true,
 	"x_sso_token":                         true,
+	"x_stripe_api_key":                    true,
 	"x_stunnel_certificate":               true,
 	"x_stunnel_key":                       true,
 	"x_stunnel_peer_certificate":          true,
+	"x_uplink_password":                   true,
 	"x_vwirekey":                          true,
 	"x_wan_ipip_password":                 true,
 	"x_wan_password":                      true,
+	"x_wechat_app_secret":                 true,
+	"x_wechat_secret_key":                 true,
 	"x_wep":                               true,
 	"x_wireguard_private_key":             true,
 }
 
-// SensitiveFieldsByCollection is the controller's own declaration of which
-// fields carry secret material, from sensitive_metadata.json, filtered to
-// actual secrets by the same rule that sets Sensitive in the generated
-// Terraform specification. Anonymization-only entries (name, hostname,
+// SensitiveFieldsByCollection is the fields that carry secret material: those
+// of the controller's sensitive_metadata.json that are secrets, and the ones it
+// leaves out but whose name says so. Anonymization-only entries (name, hostname,
 // serial, ...) are deliberately absent.
 //
 // sensitive_metadata.json describes no v2 object, so a v2 collection here
@@ -118,9 +143,13 @@ var SensitiveFieldsByCollection = map[string][]string{
 	"account": {
 		"x_password",
 	},
+	"clientinfo": {
+		"password",
+	},
 	"device": {
 		"lte_password",
 		"lte_sim_pin",
+		"password",
 		"x_authkey",
 		"x_baresip_password",
 		"x_ble_adopt_key",
@@ -131,7 +160,11 @@ var SensitiveFieldsByCollection = map[string][]string{
 	"dynamicdns": {
 		"x_password",
 	},
+	"hotspotop": {
+		"x_password",
+	},
 	"networkconf": {
+		"openvpn_configuration",
 		"wireguard_client_configuration_file",
 		"wireguard_client_preshared_key",
 		"x_auth_key",
@@ -139,8 +172,11 @@ var SensitiveFieldsByCollection = map[string][]string{
 		"x_dh_key",
 		"x_ipsec_pre_shared_key",
 		"x_openvpn_password",
+		"x_openvpn_shared_secret_key",
+		"x_pptpc_password",
 		"x_server_key",
 		"x_shared_client_key",
+		"x_uplink_password",
 		"x_wan_ipip_password",
 		"x_wan_password",
 		"x_wireguard_private_key",
@@ -150,18 +186,41 @@ var SensitiveFieldsByCollection = map[string][]string{
 		"plain_text_authentication_key",
 	},
 	"radiusprofile": {
+		"x_client_private_key",
+		"x_client_private_key_password",
 		"x_secret",
 	},
 	"setting": {
+		"auth_token",
+		"community",
+		"device_auth",
+		"google_maps_api_key",
 		"x_api_token",
+		"x_authorize_transactionkey",
+		"x_element_psk",
+		"x_external_authorization_secret",
+		"x_facebook_app_secret",
+		"x_google_client_secret",
+		"x_guest_data_webhook_secret",
+		"x_ippay_terminalid",
+		"x_merchantwarrior_apikey",
+		"x_merchantwarrior_apipassphrase",
 		"x_mesh_psk",
 		"x_mgmt_key",
+		"x_password",
+		"x_paypal_password",
+		"x_paypal_signature",
 		"x_private_key",
+		"x_quickpay_apikey",
+		"x_secret",
 		"x_ssh_md5passwd",
 		"x_ssh_password",
 		"x_ssh_sha512passwd",
 		"x_sso_token",
+		"x_stripe_api_key",
 		"x_stunnel_key",
+		"x_wechat_app_secret",
+		"x_wechat_secret_key",
 	},
 	"teleport_token": {
 		"secret_verifier_encoded",
@@ -176,10 +235,11 @@ var SensitiveFieldsByCollection = map[string][]string{
 	"wlanconf": {
 		"password",
 		"psk",
+		"x_iapp_key",
 		"x_passphrase",
 		"x_wep",
 	},
 }
 
 // sensitiveNamePattern is the generator's secret-name rule, shared with the generator.
-var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|wireguard_client_configuration_file)$")
+var sensitiveNamePattern = regexp.MustCompile("(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth|wireguard_client_configuration_file|openvpn_configuration)$")

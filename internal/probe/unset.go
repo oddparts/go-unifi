@@ -165,7 +165,7 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 
 var objectIDRe = regexp.MustCompile(`^"[0-9a-f]{24}"$`)
 
-var secretRe = regexp.MustCompile(`(^|\.)x_|passw|passphrase|secret|token|psk|sim_pin|key|configuration_file$`)
+var secretRe = regexp.MustCompile(`(^|\.)x_|passw|passphrase|secret|token|psk|sim_pin|key|^community$|^device_auth$|configuration(_file)?$`)
 
 // HoldsSecret reports a value that must stay out of a log and an artifact: its
 // path, or a key inside it, names a credential or a file that carries one.

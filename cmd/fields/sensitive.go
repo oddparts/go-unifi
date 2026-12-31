@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"oddparts.dev/go-unifi/internal/fields"
 )
 
 // sensitiveIndex maps a controller collection name (lowercased schema file
@@ -76,9 +78,37 @@ func loadSensitiveMetadata(path string) (sensitiveIndex, error) {
 // in sensitive_metadata.json (name, hostname, serial, usernames,
 // certificates, ...). ipsec_key_exchange is a protocol setting, which is why
 // the key match is suffix-anchored. The names at the end hold a key and do not
-// look it.
-var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|authentication_keys|_key$` +
-	`|^(x_wep|x_vwirekey|x_ssh_hostkey|wireguard_client_configuration_file)$`)
+// look it: the terminal's id is all that guest access stores for IPpay.
+var secretNameRe = regexp.MustCompile(`(?i)passw|passphrase|secret|token|psk|sim_pin|private_key|auth_?key|api_?key|authentication_keys|_key$` +
+	`|^(x_wep|x_vwirekey|x_ssh_hostkey|x_authorize_transactionkey|x_paypal_signature|x_ippay_terminalid|community|device_auth` +
+	`|wireguard_client_configuration_file|openvpn_configuration)$`)
+
+// notSecretRe takes back what secretNameRe matches by accident.
+var notSecretRe = regexp.MustCompile(`(?i)public_key$|^zone_key$|_(id|filename|alert|psk_radius)$`)
+
+func isSecretName(name string) bool {
+	return secretNameRe.MatchString(name) && !notSecretRe.MatchString(name)
+}
+
+// addNamedSecrets adds the string fields named like a secret to the index. The
+// controller's list leaves out most of them, such as the payment keys.
+func addNamedSecrets(index sensitiveIndex, r *ResourceInfo) {
+	collection := r.Collection
+	if r.IsSetting() {
+		collection = "setting" // the controller keeps every section in one
+	}
+	for _, t := range r.Types {
+		for _, f := range t.Fields {
+			if f == nil || f.FieldType != fields.String || !isSecretName(f.JSONName) {
+				continue
+			}
+			if index[collection] == nil {
+				index[collection] = map[string]bool{}
+			}
+			index[collection][f.JSONName] = true
+		}
+	}
+}
 
 // addSensitiveOverrides adds the fields overrides/fields.toml marks sensitive
 // to the index, under the resource's collection. A nested field whose own name
@@ -90,9 +120,9 @@ func addSensitiveOverrides(index sensitiveIndex, r *ResourceInfo) error {
 			if !fo.Sensitive {
 				continue
 			}
-			if !secretNameRe.MatchString(name) {
+			if !isSecretName(name) {
 				parent := r.parentOf(typeName)
-				if !secretNameRe.MatchString(parent) {
+				if !isSecretName(parent) {
 					return fmt.Errorf("%s field %q is marked sensitive, but the secret-name rule does not match it, so it would never be redacted", typeName, name)
 				}
 				name = parent + "." + name

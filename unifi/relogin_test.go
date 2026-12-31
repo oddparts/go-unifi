@@ -220,14 +220,15 @@ func TestReloginReplaysOnlyWhatIsSafe(t *testing.T) {
 			}
 			f.revoke()
 
-			err := c.do(context.Background(), tc.method, "api/thing", map[string]int{"n": 1}, nil)
+			// The secret is hidden in the answer, which must still be understood.
+			err := c.do(context.Background(), tc.method, "api/thing", map[string]string{"x_password": "Unauthorized"}, nil)
 			var required *LoginRequiredError
 			if tc.replayed && err != nil || !tc.replayed && !errors.As(err, &required) {
 				t.Errorf("err = %v", err)
 			}
-			want := `["{\"n\":1}"]`
+			want := `["{\"x_password\":\"Unauthorized\"}"]`
 			if tc.replayed {
-				want = `["{\"n\":1}","{\"n\":1}"]`
+				want = `["{\"x_password\":\"Unauthorized\"}","{\"x_password\":\"Unauthorized\"}"]`
 			}
 			if got, _ := json.Marshal(bodies); string(got) != want {
 				t.Errorf("bodies = %s, want %s", got, want)

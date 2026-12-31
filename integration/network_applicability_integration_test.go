@@ -210,18 +210,25 @@ func applicabilityInvalid(def, valid any) (any, string) {
 }
 
 // create posts body and returns the stored network's id and document, or
-// the refusal. A transport failure ends the test.
+// the refusal. Anything else ends the test, as it measures nothing.
 func (r *applicabilityRun) create(body map[string]any) (id string, stored map[string]any, status int, reply any) {
 	reply, status, err := r.s.PostJSON(r.ctx, r.path, body)
 	mustTransport(r.t, err)
 	if status/100 != 2 {
 		return "", nil, status, reply
 	}
-	id = objectID(firstData(r.t, reply))
-	if id == "" {
-		return "", nil, status, reply
+	id = createdID(r.t, reply)
+	return id, r.fetch(id), status, reply
+}
+
+// fetch reads a probe network, and ends the test if it cannot.
+func (r *applicabilityRun) fetch(id string) map[string]any {
+	stored := fetchNetwork(r.ctx, r.t, r.s, r.site, id)
+	if stored == nil {
+		r.remove(id)
+		r.t.Fatalf("networkconf %s was accepted and cannot be read", id)
 	}
-	return id, fetchNetwork(r.ctx, r.t, r.s, r.site, id), status, reply
+	return stored
 }
 
 // settledCreate is create with the stored network read only once it
@@ -232,8 +239,8 @@ func (r *applicabilityRun) create(body map[string]any) (id string, stored map[st
 // found it.
 func (r *applicabilityRun) settledCreate(body map[string]any) (id string, stored map[string]any, status int, reply any) {
 	id, stored, status, reply = r.create(body)
-	if id != "" && stored != nil {
-		stored = settledReader(func() map[string]any { return fetchNetwork(r.ctx, r.t, r.s, r.site, id) })()
+	if id != "" {
+		stored = settledReader(func() map[string]any { return r.fetch(id) })()
 	}
 	return id, stored, status, reply
 }
@@ -278,7 +285,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 		unmeasured(why)
 	}
 	if b.unbuildable != "" {
-		unmeasured(b.unbuildable)
+		failed(b.unbuildable)
 		return
 	}
 
@@ -290,18 +297,11 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 	judged := true
 	for _, candidate := range b.bases {
 		id, stored, status, reply := r.settledCreate(candidate())
-		if id == "" || stored == nil {
+		if id == "" {
 			why := verdict(status, reply)
-			if status/100 == 2 {
-				why = "accepted, but no stored network to read"
-			}
 			judged = judged && probe.Refused(status, strings.TrimPrefix(why, fmt.Sprintf("rejected %d ", status))) &&
 				prereqErrorMarker(reply) == ""
 			refusals = append(refusals, why)
-			if id != "" && !r.remove(id) {
-				failed("a base network could not be removed")
-				return
-			}
 			continue
 		}
 		if !r.remove(id) {
@@ -326,7 +326,7 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 		}
 	}
 	id, stored, status, reply := r.settledCreate(base())
-	if id == "" || stored == nil {
+	if id == "" {
 		failed("the base body was stored once and then not: " + verdict(status, reply))
 		return
 	}
@@ -415,14 +415,6 @@ func (r *applicabilityRun) branch(b applicabilityBranch) {
 			refusedBy[code] = append(refusedBy[code], c.wire)
 			results[c.wire] = behavior.FieldApplicability{Refused: true}
 			outcomes[c.wire] = refusalOutcome(r.t, status, reply, values[0], r.sensitive[c.wire])
-			continue
-		}
-		if id == "" || stored == nil {
-			unmeasuredField(c.wire, "accepted, but no stored network to read")
-			if id != "" && !r.remove(id) {
-				failed("a probe network could not be removed")
-				return
-			}
 			continue
 		}
 
@@ -534,12 +526,6 @@ func (r *applicabilityRun) invalidTry(base func() map[string]any, c applicabilit
 		}
 		return refusalOutcome(r.t, status, reply, c.invalid, r.sensitive[c.wire]), true
 	}
-	if id == "" || stored == nil {
-		if id != "" && !r.remove(id) {
-			return "", false
-		}
-		return behavior.OutcomeSkipped("accepted, but no stored network to read"), true
-	}
 	if !r.remove(id) {
 		return "", false
 	}
@@ -559,7 +545,7 @@ func refusalOutcome(t *testing.T, status int, reply, sent any, secret bool) stri
 
 // readOnly writes alt to a stored field and reads it back: true when the
 // stored value did not move, false when it did, nil with the reason when
-// the write was refused or the read failed, which measures nothing.
+// the write was refused, which measures nothing.
 func (r *applicabilityRun) readOnly(id string, stored map[string]any, wire string, alt, was any) (*bool, string) {
 	body := clone(stored)
 	body[wire] = alt
@@ -568,11 +554,7 @@ func (r *applicabilityRun) readOnly(id string, stored map[string]any, wire strin
 	if status/100 != 2 {
 		return nil, "the update was " + verdict(status, reply)
 	}
-	after := fetchNetwork(r.ctx, r.t, r.s, r.site, id)
-	if after == nil {
-		return nil, "the updated network could not be read"
-	}
-	unchanged := jsonEqual(after[wire], was)
+	unchanged := jsonEqual(r.fetch(id)[wire], was)
 	return &unchanged, ""
 }
 

@@ -162,6 +162,8 @@ field is a number. `ClearWithZero` means `0`, `false` or `[]`.
   makes the site's policy list answer 500, and no release is known to accept it.
 - An empty site or id is an error. A delete or update without an id used to go to
   the whole collection.
+- `CABundle` is refused with an `HTTPClient` whose transport sets `DialTLSContext`
+  or `DialTLS`, as it is with `InsecureSkipVerify`: none of them would use it.
 - One call waits at most two minutes between its attempts. A `Retry-After` beyond
   that returns the error at once, where the client used to sleep it out. A login
   has the same limit; it could wait fourteen minutes.
@@ -194,3 +196,7 @@ With a username and password, the client logs in again when its session ends. A
 `POST` is repeated afterwards only when the 401 shows it was never handled.
 
 The default `User-Agent` is `go-unifi`. Set `Config.UserAgent` to your own.
+
+`json.Marshal` of a `Config` writes `[redacted]` for `APIKey` and `Password`, and
+`BaseURL` without a user, a password or a query, so a `Config` saved that way
+cannot be loaded again. Keep the credentials in a type of your own.

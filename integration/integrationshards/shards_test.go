@@ -150,6 +150,10 @@ type workflow struct {
 				} `yaml:"include"`
 			} `yaml:"matrix"`
 		} `yaml:"strategy"`
+		Steps []struct {
+			Name string `yaml:"name"`
+			Run  string `yaml:"run"`
+		} `yaml:"steps"`
 	} `yaml:"jobs"`
 }
 
@@ -352,5 +356,30 @@ func TestCaptureMeasuresTheSeededShards(t *testing.T) {
 	want, got := shards("integration.yaml"), shards("capture.yaml")
 	if len(want) == 0 || !slices.Equal(got, want) {
 		t.Errorf("capture.yaml measures %q, integration.yaml's seeded legs run %q", got, want)
+	}
+}
+
+// A dispatch whose pattern names no test must not pass on every leg. One that
+// names a test of another leg passes here.
+func TestNarrowedDispatchNeedsATest(t *testing.T) {
+	var script string
+	for _, step := range readWorkflow(t, "../..", "integration.yaml").Jobs["uos-1"].Steps {
+		if strings.HasPrefix(step.Name, "Run integration suite") {
+			script = step.Run
+		}
+	}
+	dir := t.TempDir()
+	fake := "#!/bin/sh\ncase \"$*\" in *TestIntegrationZone*) echo TestIntegrationZone ;; esac\necho ok\n"
+	if err := os.WriteFile(filepath.Join(dir, "go"), []byte(fake), 0o700); err != nil { //nolint:gosec // it has to run
+		t.Fatal(err)
+	}
+	for pattern, want := range map[string]bool{"TestIntegrationZone": true, "TestIntegrationTypo": false} {
+		cmd := exec.Command("bash", "-c", script)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"), "HARNESS=uos", "SHARD=2", "WITH_OTHER=false",
+			"RECORD=false", "RUN_PATTERN="+pattern, "UNIFI_RUN=^TestIntegration[A-M]", "UNIFI_SKIP=", "UNIFI_TIMEOUT=1m", "OTHER_TIMEOUT=1m")
+		if out, err := cmd.CombinedOutput(); script == "" || (err == nil) != want {
+			t.Errorf("run=%s: %v\n%s", pattern, err, out)
+		}
 	}
 }

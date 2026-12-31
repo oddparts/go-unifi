@@ -296,6 +296,13 @@ jobs:
           with_other="${WITH_OTHER}"
           run_unifi=true
           if [ "${RUN_PATTERN}" != TestIntegration ]; then
+            # Every leg passes when none has a test to run, as with a typo.
+            named="$(go test -tags "${tags}" -list "${RUN_PATTERN}" \
+              ./integration/ ./integration/livetest/ ./cmd/fields/)"
+            if ! grep -q '^Test' <<<"${named}"; then
+              echo "dispatched with run=${RUN_PATTERN}: no test has that name"
+              exit 1
+            fi
             if [ "${SHARD}" != 1 ]; then
               with_other=false
             fi

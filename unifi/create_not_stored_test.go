@@ -38,7 +38,7 @@ func TestCreateAnsweredWithNoObjectIsUncertain(t *testing.T) {
 		bodies := []string{"", "null"}
 		switch name {
 		case "v1", "site":
-			bodies = append(bodies, `{"data":[]}`)
+			bodies = append(bodies, `{"data":[]}`, `{"data":[{}]}`)
 		case "peer":
 			bodies = append(bodies, `[]`, `[{"name":"x"}]`)
 		case "v2", "group":

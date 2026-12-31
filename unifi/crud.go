@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -99,11 +100,14 @@ func envelopeOne[T any](ctx context.Context, c *ApiClient, method, path string, 
 }
 
 // ErrCreateNotStored reports a create the controller acknowledged without
-// storing. Network 11.0.104 does this for collections it no longer serves,
-// among them dpiapp, dpigroup and the classic firewall rules: the POST
-// answers rc ok and echoes the body, carrying no _id, and the collection
+// storing. Network 11 does this for some collections it no longer serves: the
+// POST answers rc ok and echoes the body, carrying no _id, and the collection
 // stays empty.
 var ErrCreateNotStored = errors.New("controller acknowledged the create but stored nothing")
+
+// dropsCreates lists the collections measured to answer a create without an id
+// and store nothing.
+var dropsCreates = []string{"dpiapp", "dpigroup", "firewallrule"}
 
 // envelopeCreate issues a v1 create and insists on the id the controller
 // assigned. A reply without one is not an object a caller can address
@@ -117,7 +121,10 @@ func envelopeCreate[T any](ctx context.Context, c *ApiClient, method, path strin
 		return nil, afterWrite(fmt.Errorf("%s %s answered with %d objects", method, path, len(resp.Data)))
 	}
 	if idOf(&resp.Data[0]) == "" {
-		return nil, fmt.Errorf("%w: %s %s answered with no _id", ErrCreateNotStored, method, path)
+		if slices.Contains(dropsCreates, path[strings.LastIndex(path, "/")+1:]) {
+			return nil, fmt.Errorf("%w: %s %s answered with no _id", ErrCreateNotStored, method, path)
+		}
+		return nil, afterWrite(fmt.Errorf("the new object has no id: %s %s", method, path))
 	}
 	return &resp.Data[0], nil
 }

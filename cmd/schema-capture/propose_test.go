@@ -169,8 +169,8 @@ func TestProposeRefusesACommitThatIsNotOnTheBase(t *testing.T) {
 // A hook can change what is committed after the look at the tree.
 func TestProposeChecksTheCommitBeforeThePush(t *testing.T) {
 	for _, tc := range []struct{ hook, script, want string }{
-		{"pre-commit", "echo private > notes.txt && git add notes.txt", "notes.txt"},
-		{"pre-commit", "cp schemas/SOURCE .git/s && echo private > schemas/SOURCE && git add schemas/SOURCE && mv .git/s schemas/SOURCE", "schemas/SOURCE"},
+		{"pre-commit", "echo private > unifi/local.generated.go && git add unifi/local.generated.go", "is not what was checked"},
+		{"pre-commit", "echo private > notes.txt && git add notes.txt", "is not what was checked"},
 		{"post-commit", "git -c core.hooksPath=/dev/null commit -q --allow-empty -m more", "is not directly on"},
 	} {
 		root := captureClone(t)

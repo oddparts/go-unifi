@@ -105,11 +105,14 @@ func captureChanges(list string) ([]string, error) {
 }
 
 // commitCapture commits what the capture changed in root on top of base, and
-// returns the commit. A hook or another process may have added to it since the
-// look at the tree, so the commit itself is checked too.
+// returns the commit. A hook can add to a commit, so it must hold what was staged.
 func commitCapture(root, base string, changed []string, message ...string) (string, error) {
 	// Without -f git refuses even a tracked file in a directory it ignores.
 	if _, err := git(root, append([]string{"add", "-f", "--"}, changed...)...); err != nil {
+		return "", err
+	}
+	checked, err := git(root, "write-tree")
+	if err != nil {
 		return "", err
 	}
 	if _, err := git(root, append([]string{"commit", "-q"}, message...)...); err != nil {
@@ -123,16 +126,9 @@ func commitCapture(root, base string, changed []string, message ...string) (stri
 	if parents != base {
 		return "", fmt.Errorf("the commit %s is not directly on %s", commit, base)
 	}
-	committed, err := git(root, "diff-tree", "-r", "--no-renames", "--name-only", "-z", base, commit)
-	if err != nil {
-		return "", err
-	}
-	if _, err := captureChanges(committed); err != nil {
-		return "", err
-	}
-	differ, err := git(root, "diff", "--name-only", commit)
-	if err == nil && differ != "" {
-		err = fmt.Errorf("the commit %s does not have these files as they are on disk: %s", commit, strings.ReplaceAll(differ, "\n", ", "))
+	tree, err := git(root, "rev-parse", commit+"^{tree}")
+	if err == nil && tree != checked {
+		err = fmt.Errorf("the commit %s is not what was checked: did a hook change it?", commit)
 	}
 	return commit, err
 }

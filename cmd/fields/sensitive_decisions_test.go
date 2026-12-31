@@ -47,6 +47,7 @@ var (
 var suggestsCredential = regexp.MustCompile(`(?i)^x_|pass|pwd|secret|token|key|auth|cred|_pin$|psk|wep|community|signat|cert|crt|priv|seed|webhook|config(uration)?(_file)?$`)
 
 func TestEveryCredentialFieldIsDecided(t *testing.T) {
+	needDefinitions(t)
 	files, err := filepath.Glob("../../schemas/union/fields/*.json")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no definitions: %v", err)

@@ -376,9 +376,7 @@ func TestMetaSensitiveMatchesTheClient(t *testing.T) {
 // TestMetaSpansMatchTheDefinitions compares the two releases' definitions,
 // nested fields included.
 func TestMetaSpansMatchTheDefinitions(t *testing.T) {
-	if !captureExtracted() {
-		t.Skip("the captured release's definitions are not extracted; run go generate")
-	}
+	needDefinitions(t)
 	tr := newMetaTree(t)
 	got, want := metaFactSet{}, metaFactSet{}
 	for _, n := range tr.nodes {
@@ -415,6 +413,21 @@ const (
 func captureExtracted() bool {
 	_, err := os.Stat(filepath.Join(currentDefinitions, v2FactsDir))
 	return err == nil
+}
+
+// needDefinitions skips a test that reads the extracted definitions in a tree
+// without them. UNIFI_TEST_REQUIRE makes that a failure.
+func needDefinitions(t *testing.T) {
+	t.Helper()
+	if captureExtracted() {
+		return
+	}
+	const missing = "no extracted definitions: run .github/scripts/fetch-locked-artifacts.sh <store> and " +
+		"GO_UNIFI_CONTENT_STORE=<store> go generate ./..."
+	if os.Getenv("UNIFI_TEST_REQUIRE") != "" {
+		t.Fatal(missing)
+	}
+	t.Skip(missing)
 }
 
 // TestMetaMatchesTheMeasurements compares every per-release fact meta carries

@@ -24,7 +24,9 @@ importing the SDK adds no dependencies. `go.work` joins them for local work.
 for m in . cmd integration; do (cd "$m" && go test ./...) || break; done
 ```
 
-Those are the unit and schema tests. They need no controller or Docker.
+Those are the unit and schema tests. They need no controller or Docker. The ones
+that read the extracted definitions skip until `go generate` has run, and some
+live tests need the definitions too.
 
 `go test -tags integration ./...`, in `integration` or `cmd`, boots a real controller:
 [testkit](https://github.com/oddparts/unifi-containers/tree/main/testkit) starts

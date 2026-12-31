@@ -77,9 +77,8 @@ func driftCompare(observed []map[string]any, schema map[string]any) driftResult 
 }
 
 // driftDefinitionsDir picks the v2 definitions of the release the controller
-// runs. The floor's are tracked. The captured release's are staged under
-// schemas/fields by generation and are not in the tree, so a run without
-// them compares against the merged definitions of both releases: a field
+// runs. Generation extracts both releases'. A run without the captured one's
+// compares against the merged definitions of both releases: a field
 // only the floor has is then schema-only, which the comparison just logs.
 func driftDefinitionsDir(root, running string) string {
 	floor, _ := os.ReadFile(filepath.Join(root, "schemas", "FLOOR_VERSION"))

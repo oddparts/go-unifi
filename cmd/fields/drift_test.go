@@ -105,6 +105,7 @@ func TestSysinfoVersion(t *testing.T) {
 // definitions are not staged: the merged FirewallPolicy definition declares
 // the two flow-report fields 11.0.104's DTO serves.
 func TestUnionCarriesTheCapturedFirewallPolicyFlowFields(t *testing.T) {
+	needDefinitions(t)
 	wd, err := os.Getwd()
 	require.NoError(t, err)
 	raw, err := os.ReadFile(filepath.Join(findModuleRoot(wd), "schemas", "union", "fields", "FirewallPolicy.json"))

@@ -58,22 +58,16 @@ type proposal struct {
 	API, Repository, Token string
 }
 
-// isCaptureOutput reports whether -complete writes the file at path. A new schema
-// document is not one: git ignores them, as they are not redistributed.
+// isCaptureOutput reports whether -complete writes the file at path.
 func isCaptureOutput(path string) bool {
 	switch path {
 	case "schemas/ARTIFACT", "schemas/GENERATED_SHA256", "schemas/SOURCE", "schemas/VERSION", "schemas/capture.lock.json",
 		behavior.Path, behavior.MeasuredPath, seededImagePath, "meta/meta.generated.go", "unifi/devicestate_string.go":
 		return true
 	}
+	// Generation removes others, and checkGenerated finds later ones.
 	dir, name := filepath.Split(path)
-	switch dir {
-	case "schemas/union/fields/":
-		return strings.HasSuffix(name, ".json")
-	case "unifi/", "unifi/settings/": // generation removes others, and checkGenerated finds later ones
-		return strings.HasSuffix(name, ".generated.go")
-	}
-	return false
+	return (dir == "unifi/" || dir == "unifi/settings/") && strings.HasSuffix(name, ".generated.go")
 }
 
 // checkGenerated fails if the generated files are not those of the last run.
@@ -109,8 +103,7 @@ func captureChanges(list string) ([]string, error) {
 // returns the commit. A hook can add to a commit, so it must hold what was staged,
 // and another process can stage a file, so that must be the capture alone.
 func commitCapture(root, base string, changed []string, message ...string) (string, error) {
-	// Without -f git refuses even a tracked file in a directory it ignores.
-	if _, err := git(root, append([]string{"add", "-f", "--"}, changed...)...); err != nil {
+	if _, err := git(root, append([]string{"add", "--"}, changed...)...); err != nil {
 		return "", err
 	}
 	checked, err := git(root, "write-tree")

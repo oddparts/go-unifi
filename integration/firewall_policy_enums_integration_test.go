@@ -28,7 +28,7 @@ var enumClassRe = regexp.MustCompile(`not one of the values accepted for Enum cl
 // v2 field may carry: the side file the definition reader writes beside each
 // v2 document (cmd/fields/v2classes.go). The floor snapshot's copy is read,
 // because the integration harnesses boot the floor release
-// (schemas/FLOOR_VERSION) and it is the snapshot kept in the tree.
+// (schemas/FLOOR_VERSION).
 //
 // The definition types these fields as plain strings and publishes no value
 // list; these candidates are what a measurement confirms.

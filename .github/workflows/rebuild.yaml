@@ -57,7 +57,9 @@ jobs:
           set -eu
           go generate ./...
           git diff --exit-code
-      # Only here do the definitions exist in full: the metadata tests skip or
-      # loosen their comparison without them.
+      # The definitions are not in the repository, so the tests that read them
+      # skip elsewhere. UNIFI_TEST_REQUIRE makes a missing one a failure.
       - name: compare the metadata with the fresh definitions
-        run: go test ./cmd/fields/
+        env:
+          UNIFI_TEST_REQUIRE: '1'
+        run: go test ./cmd/fields/ ./unifi/

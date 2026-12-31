@@ -22,6 +22,8 @@ fields/            extracted structural snapshot plus overlays (gitignored)
 fields/v2/         what the classes say about v2 objects that is not yet
                    published: enum candidates and subtype branches
 metadata/          extracted sensitivity input (gitignored)
+floor/             the same for the floor release (gitignored)
+union/             both releases' definitions merged (gitignored)
 ```
 
 Do not edit `VERSION`, `SOURCE`, or `ARTIFACT`. Generation rewrites them from
@@ -104,8 +106,8 @@ generator fails with a collision error naming the offending file).
 disposable simulation-mode controller and compares the v2 definitions read
 from the controller's classes against what the live API serves. The
 default image is already the published simulation image of the current
-schema build (`admin`/`admin`, no setup wizard), so a bare run tests the
-right version with no setup.
+schema build (`admin`/`admin`, no setup wizard), so a run after `go generate`
+tests the right version with no setup.
 
 To pin explicitly, or test another build:
 

@@ -18,7 +18,7 @@ import (
 
 // v2DefinitionPath picks a v2 document's definitions for the release
 // running, the way networkDefinitionsPath does for networkconf: the floor's
-// tracked copy, the captured release's staged by generation, or the merged
+// copy, the captured release's staged by generation, or the merged
 // definitions of both.
 func v2DefinitionPath(root, running, document string) string {
 	floor, _ := os.ReadFile(filepath.Join(root, "schemas", "FLOOR_VERSION"))

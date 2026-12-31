@@ -214,11 +214,18 @@ func TestRedactWireGuardPeerPresharedKey(t *testing.T) {
 // filter between the two -- like the secret-name rule that once left x_wep
 // and x_ssh_hostkey in errors -- cannot pass it by agreeing with itself.
 func TestRedactorCoversEveryControllerSensitiveField(t *testing.T) {
-	path := "../schemas/metadata/sensitive_metadata.json"
-	if _, err := os.Stat(path); err != nil {
-		path = "../schemas/floor/metadata/sensitive_metadata.json"
+	for _, release := range []string{"", "floor/"} {
+		path := "../schemas/" + release + "metadata/sensitive_metadata.json"
+		t.Run(path, func(t *testing.T) { testRedactorCovers(t, path) })
 	}
+}
+
+func testRedactorCovers(t *testing.T, path string) {
 	raw, err := os.ReadFile(path)
+	if os.IsNotExist(err) && os.Getenv("UNIFI_TEST_REQUIRE") == "" {
+		t.Skip("no extracted definitions: run .github/scripts/fetch-locked-artifacts.sh <store> and " +
+			"GO_UNIFI_CONTENT_STORE=<store> go generate ./...")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -51,8 +51,8 @@ import (
 
 // v2EnumCandidates returns what the classes of the running release say an
 // enum-typed field may carry. The captured release's side files are staged
-// under schemas/fields/v2 by generation and are not in the tree, so a run
-// without them reads the floor's tracked copy; a constant only the captured
+// under schemas/fields/v2 by generation, and a run
+// without them reads the floor's copy; a constant only the captured
 // release has is then found by the controller's own constant list instead
 // (see v2EnumField's oracle). ok is false when the side file read names no
 // such field.

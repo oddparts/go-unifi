@@ -764,8 +764,8 @@ type applicabilityCandidate struct {
 }
 
 // networkDefinitionsPath picks the field definitions of the release
-// running: the floor's tracked copy, or the captured release's staged by
-// generation, falling back to the merged definitions of both, whose extra
+// running, which generation extracts. Without the captured release's it takes
+// the merged definitions of both, whose extra
 // fields the captured release then simply does not store.
 func networkDefinitionsPath(root, running string) string {
 	floor, _ := os.ReadFile(filepath.Join(root, "schemas", "FLOOR_VERSION"))

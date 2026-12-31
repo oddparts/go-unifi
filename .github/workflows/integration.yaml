@@ -203,6 +203,16 @@ jobs:
           git diff --exit-code
           test -f schemas/fields/v2/FirewallPolicy.enum-candidates.json
 
+      # The tests that read the definitions skip in the CI workflow, which does
+      # not generate. One leg is enough for them.
+      - name: Test the extracted definitions
+        if: >-
+          matrix.harness == 'network' && matrix.shard == '1' &&
+          (github.event_name != 'pull_request' || steps.filter.outputs.integration == 'true')
+        env:
+          UNIFI_TEST_REQUIRE: '1'
+        run: go test -count=1 ./cmd/fields/ ./unifi/
+
       # Emulated devices are containers started by unifi-emu-herder, which the
       # suite consumes as a process rather than as a Go dependency: its API is
       # internal to unifi-emu and its supported surface is the stdout protocol.

@@ -10,10 +10,11 @@ import (
 	"oddparts.dev/go-unifi/internal/behavior"
 )
 
-// TestDeclaredBranchesFromTheFloorSideFiles maps the floor's tracked side
+// TestDeclaredBranchesFromTheFloorSideFiles maps the floor's side
 // files, the ones the floor capture wrote, so a change to the capture's
 // shape or to the mapping shows up here rather than in a consumer.
 func TestDeclaredBranchesFromTheFloorSideFiles(t *testing.T) {
+	needDefinitions(t)
 	declared, err := loadDeclaredBranches("../../schemas/floor/fields")
 	if err != nil {
 		t.Fatal(err)

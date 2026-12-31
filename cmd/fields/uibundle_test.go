@@ -78,6 +78,7 @@ func TestUISendsWhenDropsAnAmbiguousModule(t *testing.T) {
 // reader change that loses conditions shows here rather than as a smaller
 // published fact.
 func TestRecordedUISendsWhenFloor(t *testing.T) {
+	needDefinitions(t)
 	got, err := loadUISendsWhen(filepath.Join("..", "..", "schemas", "floor", "fields"))
 	require.NoError(t, err)
 	network := got["Network"]

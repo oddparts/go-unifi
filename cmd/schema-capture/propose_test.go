@@ -38,10 +38,8 @@ func captureClone(t *testing.T) string {
 	ignored, err := os.ReadFile("../../.gitignore")
 	require.NoError(t, err)
 	writeFile(t, clone, ".gitignore", string(ignored))
-	writeFile(t, clone, "schemas/union/fields/Old.json", "{}")
 	writeCapture(t, clone, "11.0.0", oldDigest)
 	mustGit(t, clone, "add", "-A")
-	mustGit(t, clone, "add", "-f", "schemas/union/fields/Old.json")
 	mustGit(t, clone, "commit", "-q", "-m", "one")
 	mustGit(t, clone, "push", "-q", "origin", "HEAD:main")
 	mustGit(t, clone, "fetch", "-q", "origin")
@@ -200,7 +198,7 @@ func TestProposeChecksTheCommitBeforeThePush(t *testing.T) {
 	}
 }
 
-// Git ignores a new schema document, which is not redistributed.
+// Git ignores the extracted definitions, which are not redistributed.
 func TestProposeCommitsEveryCaptureOutput(t *testing.T) {
 	root := captureClone(t)
 	p, _ := pullRequests(t, root, http.StatusCreated)
@@ -208,7 +206,7 @@ func TestProposeCommitsEveryCaptureOutput(t *testing.T) {
 	outputs := []string{
 		"integration/livetest/images.go", "meta/meta.generated.go", "schemas/ARTIFACT", "schemas/GENERATED_SHA256",
 		"schemas/SOURCE", "schemas/VERSION", "schemas/behavior.json", "schemas/capture.lock.json",
-		"schemas/union/fields/Old.json", "unifi/devicestate_string.go", "unifi/settings/new.generated.go",
+		"unifi/devicestate_string.go", "unifi/settings/new.generated.go",
 	}
 	for _, path := range outputs {
 		if path != "schemas/ARTIFACT" && path != "schemas/VERSION" {

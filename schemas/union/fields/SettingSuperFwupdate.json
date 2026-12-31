@@ -1,5 +1,0 @@
-{
-  "controller_channel": "dev|qa|internal|alpha|beta|release-candidate|lts|release",
-  "firmware_channel": "dev|qa|internal|alpha|beta|release-candidate|lts|release",
-  "sso_enabled": "true|false"
-}

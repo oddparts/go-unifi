@@ -91,6 +91,16 @@ func NotServed(resource string, status int, code string, asked, answered map[str
 	return fmt.Errorf("the create of %s answered HTTP %d %s, which measures nothing", resource, status, code)
 }
 
+// DpiGroupSeed is a DPI group with app in it, or without one where the release
+// stores no apps: an empty id would have the group refused for the app.
+func DpiGroupSeed(name, app string) map[string]any {
+	seed := map[string]any{"name": name, "enabled": true}
+	if app != "" {
+		seed["dpiapp_ids"] = []any{app}
+	}
+	return seed
+}
+
 // Unavailable reports an attribute the controller will not hold as it is set
 // up, as opposed to a measurement that broke. It refuses such a write with 400.
 func Unavailable(err error) bool {

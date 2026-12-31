@@ -284,6 +284,15 @@ func TestMeasureUnsetNeedsTheObjectBack(t *testing.T) {
 	}
 }
 
+func TestDpiGroupSeedNamesNoMissingApp(t *testing.T) {
+	if got := DpiGroupSeed("x", "app1"); !JSONEqual(got["dpiapp_ids"], []string{"app1"}) {
+		t.Errorf("with an app: %v", got)
+	}
+	if got, ok := DpiGroupSeed("x", "")["dpiapp_ids"]; ok {
+		t.Errorf("without an app: %v", got)
+	}
+}
+
 func TestNotServedWantsAnAnswerAboutTheType(t *testing.T) {
 	for _, tc := range []struct {
 		resource string

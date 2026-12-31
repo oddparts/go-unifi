@@ -324,8 +324,9 @@ func unsetDpiGroups(ctx context.Context, t *testing.T, s *livetest.Session, site
 	app := objectID(firstData(t, body))
 	if err != nil || status != 200 || app == "" {
 		// A release without DPI apps has no groups either; the write
-		// contract says which, and the case fails if it does not.
+		// contract says which.
 		t.Logf("no DPI app to put in a group (HTTP %d, %s)", status, v1ErrCode(body))
+		return []unsetObject{obj}
 	}
 	obj.cases = []unsetCase{unsetValue("dpiapp_ids", []any{app})}
 	return []unsetObject{obj}

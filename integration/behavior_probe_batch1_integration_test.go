@@ -522,20 +522,23 @@ func TestIntegrationDpiGroupWriteContract(t *testing.T) {
 	root, captured, running := behaviorGate(ctx, t, s, c.Site)
 
 	appPath := "/api/s/" + c.Site + "/rest/dpiapp"
-	appBody, appStatus, err := s.PostJSON(ctx, appPath, map[string]any{
-		"name": "dpigroup-probe-app", "apps": []any{65536},
-	})
+	app := map[string]any{"name": "dpigroup-probe-app", "apps": []any{65536}}
+	appBody, appStatus, err := s.PostJSON(ctx, appPath, app)
 	if err != nil || appStatus/100 != 2 {
 		t.Fatalf("seeding a DpiApp for dpiapp_ids failed (HTTP %d): %v", appStatus, err)
 	}
 	appID := objectID(firstData(t, appBody))
-	defer s.DeleteJSON(ctx, appPath+"/"+appID) //nolint:errcheck
+	if appID != "" {
+		defer s.DeleteJSON(ctx, appPath+"/"+appID) //nolint:errcheck
+	} else if err := probe.NotServed("DpiApp", appStatus, v1ErrCode(appBody), app, firstData(t, appBody)); err != nil {
+		t.Fatal(err)
+	}
 
 	spec := simpleV1Spec{
 		resource:   "DpiGroup",
 		collection: "dpigroup",
 		seed: func(name string) map[string]any {
-			return map[string]any{"name": name, "enabled": true, "dpiapp_ids": []any{appID}}
+			return probe.DpiGroupSeed(name, appID)
 		},
 		rename: "name",
 		empties: []simpleV1Field{

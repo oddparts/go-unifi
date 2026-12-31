@@ -414,14 +414,14 @@ func (c *ApiClient) Do(ctx context.Context, method, path string, body, out any) 
 	// There may be a new object at a path without an id by then.
 	if method == http.MethodDelete && !endsInIDRe.MatchString(target) {
 		if body == nil {
-			body = struct{}{} // nil would send nothing
+			body = noBody{}
 		}
 		return c.writeFresh(ctx, method, target, func() (any, error) { return body, nil }, out)
 	}
 	return c.do(ctx, method, target, body, out)
 }
 
-var endsInIDRe = regexp.MustCompile(`(?i)/([0-9a-f]{24}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})(\?|$)`)
+var endsInIDRe = regexp.MustCompile(`(?i)^[^?#]*/([0-9a-f]{24}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})([?#]|$)`)
 
 // DoFresh is Do for a write whose body replaces something the controller holds.
 // build reads that and returns the body, or nil to write nothing. It runs again

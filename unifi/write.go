@@ -124,6 +124,9 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 // as stale: a later read can have waited out a rate limit meanwhile.
 const maxBuildTime = 5 * time.Second
 
+// noBody makes writeFresh send a request without one.
+type noBody struct{}
+
 // writeFresh sends the body build makes from what the controller holds. If the
 // controller provably did not take it, build runs again: by then someone else may
 // have changed the object, and the old body would undo that. Nil writes nothing.
@@ -151,6 +154,9 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 		body, err := build()
 		if err != nil || body == nil {
 			return err
+		}
+		if body == (noBody{}) {
+			body = nil
 		}
 		// A login, in build or now, can take minutes and make the body stale. A
 		// session that ended without one is still sent with: at worst it gets a 401.

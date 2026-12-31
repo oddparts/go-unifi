@@ -192,16 +192,23 @@ func TestTransportRetriesPostOnDialFailure(t *testing.T) {
 }
 
 func TestDoRepeatsADeleteOnlyByID(t *testing.T) {
-	const object = "v2/api/site/default/bgp/config"
+	const object, id = "v2/api/site/default/bgp/config", "/6500000000000000000000aa"
 	for path, repeated := range map[string]bool{
-		object: false, object + "?force=1": false,
-		object + "/6500000000000000000000aa":             true,
+		object: false, object + "?ref=" + id: false, object + id: true, object + id + "?force=1": true,
 		object + "/0b6e4f0c-1111-4222-8333-444455556666": true,
 	} {
-		c, hits := answering(t, http.StatusBadGateway, "")
+		hits := 0
+		c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
+			if hits++; r.Method == http.MethodDelete && r.ContentLength != 0 {
+				t.Errorf("DELETE %s has a body", path)
+			}
+			w.WriteHeader(http.StatusBadGateway)
+		}).URL})
+		recordWaits(c)
+		hits = 0
 		err := c.Do(context.Background(), http.MethodDelete, path, nil, nil)
-		if !errors.Is(err, ErrOutcomeUnknown) || hits.Load() > 1 != repeated {
-			t.Errorf("DELETE %s: %d requests, err = %v", path, hits.Load(), err)
+		if !errors.Is(err, ErrOutcomeUnknown) || hits > 1 != repeated {
+			t.Errorf("DELETE %s: %d requests, err = %v", path, hits, err)
 		}
 	}
 }

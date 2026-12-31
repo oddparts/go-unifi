@@ -1,7 +1,6 @@
 package unifi
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -228,16 +227,12 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 		err.Validation = answer.Validation
 	}
 	if err.Message == "" {
-		text := string(bytes.TrimSpace(body))
-		if json.Valid(body) {
-			text = redactSensitivePayload(body)
-		}
-		text = scrub(text, secrets)
+		text := redactBody(body, secrets)
 		err.Body = strings.ToValidUTF8(text[:min(len(text), 1024)], "")
 	}
-	err.Message, err.Code, err.RC = scrub(err.Message, secrets), scrub(err.Code, secrets), scrub(err.RC, secrets)
+	err.Message, err.Code, err.RC = redactText(err.Message, secrets), redactText(err.Code, secrets), redactText(err.RC, secrets)
 	if v := err.Validation; v != nil {
-		v.Field, v.Pattern = scrub(v.Field, secrets), scrub(v.Pattern, secrets)
+		v.Field, v.Pattern = redactText(v.Field, secrets), redactText(v.Pattern, secrets)
 	}
 	return err
 }

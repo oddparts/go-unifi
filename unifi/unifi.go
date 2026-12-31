@@ -18,8 +18,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
-	"unicode/utf8"
 )
 
 //go:generate go run ../cmd/fields/ -output-dir=../unifi/
@@ -567,14 +565,15 @@ func (c *ApiClient) doRequest(
 	notJSON := !refused && len(bytes.TrimSpace(body)) > 0 && !json.Valid(body)
 	// The v1 API can refuse a request and still answer 200.
 	if refused || notJSON || envelopeRefuses(body) {
-		apiErr := decodeAPIError(body, append(c.secrets(resp), payloadSecrets(reqBytes)...))
+		secrets := append(c.secrets(resp), payloadSecrets(reqBytes)...)
+		apiErr := decodeAPIError(body, secrets)
 		apiErr.Status, apiErr.Method, apiErr.Path = resp.StatusCode, method, reqURL.EscapedPath()
 		redirected := resp.Request.Response != nil
 		apiErr.notObject = !fromDo || redirected
 		if notJSON {
 			apiErr.Message = "the answer is not JSON"
 		}
-		return c.requestError(apiErr, resp, respBody, reqBytes, location(reqURL))
+		return c.requestError(apiErr, resp, respBody, redactBody(reqBytes, secrets), location(reqURL))
 	}
 
 	if respBody == nil || resp.ContentLength == 0 {
@@ -608,7 +607,7 @@ func readBody(r io.Reader, limit int64) ([]byte, error) {
 }
 
 // requestError picks the type callers match for a status and adds the request.
-func (c *ApiClient) requestError(apiErr *APIError, resp *http.Response, respBody any, reqBytes []byte, target string) error {
+func (c *ApiClient) requestError(apiErr *APIError, resp *http.Response, respBody any, payload, target string) error {
 	switch {
 	case errors.Is(apiErr, ErrNotFound):
 		var typeName string
@@ -623,7 +622,7 @@ func (c *ApiClient) requestError(apiErr *APIError, resp *http.Response, respBody
 	}
 	err := fmt.Errorf("%w (%s) for %s %s", apiErr, strings.TrimSpace(resp.Status), apiErr.Method, target)
 	if c.includeRequestBodyInErrors {
-		err = fmt.Errorf("%w\npayload: %s", err, redactSensitivePayload(reqBytes))
+		err = fmt.Errorf("%w\npayload: %s", err, payload)
 	}
 	return err
 }
@@ -671,216 +670,6 @@ func parseRetryAfter(resp *http.Response) time.Duration {
 		}
 	}
 	return 0
-}
-
-// sensitivePayloadKeys are substrings of JSON field names whose values carry
-// secrets (WireGuard/IPsec keys, passphrases, RADIUS secrets, …) and must be
-// redacted from error messages and logs.
-var sensitivePayloadKeys = []string{
-	"private_key",
-	"passphrase",
-	"pre_shared_key",
-	"password",
-	"secret",
-	"psk",
-}
-
-// redactSensitivePayload returns the JSON request body with the values of any
-// sensitive fields replaced by "REDACTED", so secrets (e.g.
-// x_wireguard_private_key, x_passphrase, x_ipsec_pre_shared_key) are never
-// leaked into error messages. If the body is not valid JSON it is omitted.
-func redactSensitivePayload(b []byte) string {
-	if len(b) == 0 {
-		return ""
-	}
-	v, err := decodeAny(b)
-	if err != nil {
-		return "[non-JSON payload omitted]"
-	}
-	out, err := json.Marshal(redactValue(v, false))
-	if err != nil {
-		return "[payload omitted]"
-	}
-	return string(out)
-}
-
-// decodeAny decodes b and keeps numbers as they were written.
-func decodeAny(b []byte) (v any, err error) {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
-	err = d.Decode(&v)
-	return v, err
-}
-
-// redactValue hides every string and number under a sensitive name, however
-// deep below it, and the credentials in any other URL.
-func redactValue(v any, sensitive bool) any {
-	switch t := v.(type) {
-	case map[string]any:
-		for k, val := range t {
-			t[k] = redactValue(val, sensitive || isSensitiveKey(k) || isFirmwareURL(t, k))
-		}
-	case []any:
-		for i := range t {
-			t[i] = redactValue(t[i], sensitive)
-		}
-	case string:
-		if sensitive {
-			return "REDACTED"
-		}
-		return scrub(t, urlSecrets(t))
-	case json.Number:
-		if sensitive {
-			return "REDACTED"
-		}
-	}
-	return v
-}
-
-func isSensitiveKey(k string) bool {
-	lk := strings.ToLower(k)
-	// The controller's own list first: exact names it marks sensitive.
-	// sensitivePayloadKeys below is a substring fallback for shapes the
-	// metadata does not enumerate (x_passphrase and friends); it is not
-	// sufficient alone -- it misses 51 of the controller's 64 names.
-	if sensitiveWireFields[lk] {
-		return true
-	}
-	if sensitiveNamePattern.MatchString(lk) {
-		return true
-	}
-	for _, s := range sensitivePayloadKeys {
-		if strings.Contains(lk, s) {
-			return true
-		}
-	}
-	return false
-}
-
-// isSecretKey is isSensitiveKey without the plain names on the controller's list,
-// such as name and hostname: blotting out their values would garble an error.
-func isSecretKey(k string) bool {
-	lk := strings.ToLower(k)
-	return sensitiveNamePattern.MatchString(lk) || strings.Contains(lk, "pre_shared_key") ||
-		sensitiveWireFields[lk] && strings.HasPrefix(lk, "x_")
-}
-
-// isFirmwareURL picks the URL of an external upgrade, which can be signed. Other
-// objects have a plain url.
-func isFirmwareURL(object map[string]any, k string) bool {
-	return k == "url" && object["cmd"] == cmdUpgradeExternal
-}
-
-// urlSecrets returns the parts of s that can be a credential of their own, if it
-// is a URL. The controller accepts some that url.Parse does not.
-func urlSecrets(s string) []string {
-	if strings.ContainsFunc(s, unicode.IsSpace) {
-		return nil
-	}
-	s, _, _ = strings.Cut(s, "#")
-	s, query, _ := strings.Cut(s, "?")
-	out := querySecrets(query)
-	if _, rest, ok := strings.Cut(s, "://"); ok {
-		authority, _, _ := strings.Cut(rest, "/")
-		user := authority[:max(0, strings.LastIndex(authority, "@"))]
-		// A lone user name is often a token.
-		if name, password, _ := strings.Cut(user, ":"); password != "" {
-			user = password
-		} else {
-			user = name
-		}
-		out = append(out, user)
-		if plain, err := url.PathUnescape(user); err == nil {
-			out = append(out, plain)
-		}
-	}
-	return out
-}
-
-// payloadSecrets returns the values a request body holds under secret names and
-// in URLs, as the controller may repeat one in an error.
-func payloadSecrets(b []byte) []string {
-	var out []string
-	var walk func(v any, secret bool)
-	walk = func(v any, secret bool) {
-		switch t := v.(type) {
-		case map[string]any:
-			for k, val := range t {
-				walk(val, secret || isSecretKey(k) || isFirmwareURL(t, k))
-			}
-		case []any:
-			for _, item := range t {
-				walk(item, secret)
-			}
-		case string:
-			if secret {
-				out = append(out, t)
-				// A refusal of a configuration may quote one line of it.
-				for line := range strings.Lines(t) {
-					if line = strings.TrimSpace(line); len(line) >= 5 && line != t {
-						out = append(out, line)
-					}
-				}
-			}
-			out = append(out, urlSecrets(t)...)
-		case json.Number:
-			if secret {
-				out = append(out, t.String())
-			}
-		}
-	}
-	if v, err := decodeAny(b); err == nil {
-		walk(v, false)
-	}
-	return out
-}
-
-const redactedText = "[redacted]"
-
-var fourDigits = regexp.MustCompile(`^\d{4}$`)
-
-// scrub blots secrets out of text. One under five characters goes only where it
-// is a word of its own, as it can be part of ordinary ones, unless it is a PIN.
-func scrub(text string, secrets []string) string {
-	for _, secret := range secrets {
-		if secret == "" {
-			continue
-		}
-		replace := strings.ReplaceAll
-		if len(secret) < 5 && !fourDigits.MatchString(secret) {
-			replace = replaceWord
-		}
-		text = replace(text, secret, redactedText)
-		if b, err := json.Marshal(secret); err == nil {
-			if quoted := string(b[1 : len(b)-1]); quoted != secret {
-				text = replace(text, quoted, redactedText)
-			}
-		}
-	}
-	return text
-}
-
-// replaceWord replaces each old in text that no letter, digit or _ adjoins.
-func replaceWord(text, old, with string) string {
-	inWord := func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
-	var out strings.Builder
-	for done := 0; ; {
-		i := strings.Index(text[done:], old)
-		if i < 0 {
-			return out.String() + text[done:]
-		}
-		start, end := done+i, done+i+len(old)
-		before, _ := utf8.DecodeLastRuneInString(text[:start])
-		after, _ := utf8.DecodeRuneInString(text[end:])
-		if inWord(before) || inWord(after) {
-			_, size := utf8.DecodeRuneInString(text[start:])
-			out.WriteString(text[done : start+size])
-			done = start + size
-			continue
-		}
-		out.WriteString(text[done:start] + with)
-		done = end
-	}
 }
 
 func Ptr[T any](in T) *T {

@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -202,7 +203,7 @@ func TestErrorsHideSecretsOfEveryTypeAndPlace(t *testing.T) {
 func TestErrorsHideCredentialsTheControllerDoesNotList(t *testing.T) {
 	const secret = "synthetic-credential"
 	for _, field := range []string{
-		"community", "device_auth", "openvpn_configuration", "x_authorize_transactionkey", "x_ippay_terminalid",
+		"community", "device_auth", "frr_bgpd_config", "openvpn_configuration", "x_authorize_transactionkey", "x_ippay_terminalid",
 		"x_merchantwarrior_apikey", "x_paypal_signature", "x_quickpay_apikey",
 		"x_external_authorization_url", "x_guest_data_webhook_url",
 	} {
@@ -214,30 +215,6 @@ func TestErrorsHideCredentialsTheControllerDoesNotList(t *testing.T) {
 			if err == nil || strings.Contains(err.Error(), secret) || !strings.Contains(err.Error(), field) {
 				t.Errorf("%s answered %s: err = %v", field, body, err)
 			}
-		}
-	}
-}
-
-func TestRefusedBGPConfigIsRedacted(t *testing.T) {
-	const line = "neighbor 192.0.2.10 password synthetic-secret"
-	config := "router bgp 65000\n " + line + "\n"
-	quoted, _ := json.Marshal(config)
-	for _, body := range []string{
-		`{"message":` + string(quoted) + `}`, `{"message":"unknown command: ` + line + `"}`,
-		`{"meta":{"rc":"error","msg":"bad","validationError":{"field":` + string(quoted) + `}}}`, `{"frr":` + string(quoted) + `}`,
-	} {
-		c, _ := answering(t, http.StatusBadRequest, body)
-		_, err := c.CreateBGPConfig(context.Background(), "default", &BGPConfig{Config: &config})
-		var apiErr *APIError
-		if !errors.As(err, &apiErr) {
-			t.Fatalf("err = %v", err)
-		}
-		text := err.Error() + apiErr.Message + apiErr.Body
-		if apiErr.Validation != nil {
-			text += apiErr.Validation.Field
-		}
-		if strings.Contains(text, "synthetic") {
-			t.Errorf("%s: %s", body, text)
 		}
 	}
 }
@@ -283,32 +260,81 @@ func TestEncodingErrorHidesTheURLPassword(t *testing.T) {
 func TestShortSecretKeepsTheWordsAroundIt(t *testing.T) {
 	const text = `api.err.BadKey: "a" at area a, 1, 10 and a_b`
 	const want = `api.err.BadKey: "[redacted]" at area [redacted], [redacted], 10 and a_b`
-	if got := scrub(text, []string{"a", "1", ""}); got != want {
+	if got := redactText(text, []string{"a", "1", ""}); got != want {
 		t.Errorf("got %s", got)
 	}
 }
 
-func TestErrorsHideTheCredentialsInAURL(t *testing.T) {
-	for raw, plain := range map[string]string{
-		"https://feeds.example/list.txt?token=synthetic%2Fa&format=text": "synthetic/a",
-		"https://user:synthetic-pw@feeds.example/list.txt":               "synthetic-pw",
-		"https://synthetic-token@feeds.example/list.txt":                 "synthetic-token",
-		"https://user:synthetic%zz@feeds.example/list.txt?%zz":           "synthetic%zz", // url.Parse refuses it
-		"feeds.example/list.txt?sig=synthetic-sig#top":                   "synthetic-sig",
+// Every secret in every place of a request, against every kind of answer that
+// repeats it.
+func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
+	type sent struct {
+		path    string
+		body    map[string]any
+		secrets []string // the first is what the answer repeats
+	}
+	cases := map[string]sent{}
+	for name, secret := range map[string]string{
+		"short": "x7Q", "long": "synthetic-pw", "ampersand": "a&b<", "quote": `q"\z`, "newline": "neighbor synthetic-a\n password synthetic-b\n",
+		"PIN": "4821", "not ASCII": "é1/", "slash": "synthetic/pw",
 	} {
-		for _, repeated := range []string{raw, plain} {
-			body, _ := json.Marshal(map[string]string{"message": "cannot fetch " + repeated})
-			for _, attach := range []bool{false, true} {
-				srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) { answer(http.StatusBadRequest, string(body))(w) })
-				c := apiKeyClient(t, Config{BaseURL: srv.URL, IncludeRequestBodyInErrors: attach})
-				_, err := c.PatchFirewallGroup(context.Background(), "default", "id1", &FirewallGroupPatch{Url: Set(raw)})
-				var apiErr *APIError
-				if !errors.As(err, &apiErr) {
-					t.Fatalf("err = %v", err)
-				}
-				if text := err.Error() + apiErr.Message + apiErr.Body; strings.Contains(text, "synthetic") ||
-					strings.Contains(text, "feeds.example/list.txt") != (attach || repeated == raw) {
-					t.Errorf("%s, body attached %t: %s", raw, attach, text)
+		cases[name+" field"] = sent{"x", map[string]any{"x_password": secret}, []string{secret}}
+		cases[name+" query"] = sent{"x?enabled=true&p%61ssword=" + url.QueryEscape(secret), nil, []string{secret, url.QueryEscape(secret)}}
+		feed := "//feeds.example/my list?format=text&token=" + url.QueryEscape(secret) + "\n"
+		cases[name+" feed query"] = sent{"x", map[string]any{"url": feed}, []string{secret, url.QueryEscape(secret)}}
+		escaped := url.UserPassword("u", secret).String()[2:]
+		cases[name+" userinfo"] = sent{"x", map[string]any{"url": " https://u:" + escaped + "@feeds.example/my list"}, []string{secret, escaped}}
+	}
+	const webhook = "https://hooks.example/services/synthetic-path?format=compact"
+	for name, repeated := range map[string]string{
+		"whole": webhook, "without query": "https://hooks.example/services/synthetic-path", "path": "/services/synthetic-path", "end": "synthetic-path",
+	} {
+		cases["webhook "+name] = sent{"x", map[string]any{"x_guest_data_webhook_url": webhook}, []string{repeated, "synthetic-path"}}
+	}
+	for name, raw := range map[string]string{
+		"bad escape":    "https://u:synthetic%zz@feeds.example/x?%zz",
+		"token as user": "//synthetic%zz@feeds.example", "nameless": "https://feeds.example/x?synthetic%zz", "second URL": "https://a.example/ https://u:synthetic%zz@b.example",
+		"inner space": "https://feeds.example/x?token=synthetic%zz synthetic%zz",
+	} {
+		cases["URL with "+name] = sent{"x", map[string]any{"url": raw}, []string{"synthetic%zz"}}
+	}
+
+	cases["URL with / and ? in the password"] = sent{"x", map[string]any{"url": "https://u:synthetic/?%zz@feeds.example"}, []string{"synthetic/?%zz"}}
+
+	for name, tc := range cases {
+		for _, repeated := range []string{tc.secrets[0], fmt.Sprint(tc.body["url"], tc.body["x_guest_data_webhook_url"], "\n", tc.secrets[0])} {
+			quoted, _ := json.Marshal("unable to use:\n" + repeated + " today")
+			twice, _ := json.Marshal(string(quoted))
+			for kind, body := range map[string]string{
+				"nothing": "{}", "v1": `{"meta":{"rc":"error","msg":` + string(quoted) + `}}`, "v2": `{"code":"api.err.X","message":` + string(quoted) + `}`,
+				"validation": `{"meta":{"rc":"error","validationError":{"field":` + string(quoted) + `,"pattern":` + string(quoted) + `}}}`,
+				"other JSON": `{"detail":[` + string(quoted) + `],` + string(quoted) + `:1}`, "JSON in JSON": `{"detail":` + string(twice) + `}`,
+				"text": "unable to use:\n" + repeated + " today", "cut off": `{"detail":` + string(quoted),
+			} {
+				for _, attach := range []bool{false, true} {
+					c, _ := answering(t, http.StatusBadRequest, body)
+					c.includeRequestBodyInErrors = attach
+					err := c.Do(context.Background(), http.MethodPut, tc.path, tc.body, nil)
+					var apiErr *APIError
+					if !errors.As(err, &apiErr) {
+						t.Fatalf("err = %v", err)
+					}
+					text := withoutHost(c, err) + "\n" + apiErr.Code + "\n" + apiErr.Message + "\n" + apiErr.Body
+					if v := apiErr.Validation; v != nil {
+						text += "\n" + v.Field + "\n" + v.Pattern
+					}
+					once, _ := unescape(text)
+					decoded, _ := unescape(once)
+					for _, secret := range tc.secrets {
+						for _, line := range strings.Split(strings.TrimSpace(secret), "\n") {
+							if s := fmt.Sprint(text, once, decoded); strings.Contains(s, strings.TrimSpace(line)) {
+								t.Errorf("%s, answered with %s, attached %t: %q in %s", name, kind, attach, line, text)
+							}
+						}
+					}
+					if kind != "nothing" && !strings.Contains(text, "unable to use:") || attach && tc.body != nil && !strings.Contains(text, "payload: {") {
+						t.Errorf("%s, answered with %s, attached %t: too much is hidden: %s", name, kind, attach, text)
+					}
 				}
 			}
 		}

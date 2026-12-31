@@ -6,10 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/cookiejar"
-	"net/url"
-	"regexp"
 	"slices"
-	"strings"
 	"time"
 )
 
@@ -292,38 +289,13 @@ func (c *ApiClient) secrets(resp *http.Response) []string {
 		c.apiKey, c.password, sent.Header.Get("X-Csrf-Token"),
 		resp.Header.Get("X-Csrf-Token"), resp.Header.Get("X-Updated-Csrf-Token"),
 	}
-	if c.baseURL != nil { // nil while the cloud connector looks for its console
-		p, _ := c.baseURL.User.Password()
-		out = append(out, p)
-	}
 	for _, cookie := range append(sent.Cookies(), resp.Cookies()...) {
 		out = append(out, cookie.Value)
 	}
 	for r := sent; r != nil; r = r.Response.Request {
-		out = append(out, querySecrets(r.URL.RawQuery)...)
+		out = append(out, urlSecrets(r.URL.String())...)
 		if r.Response == nil {
 			break
-		}
-	}
-	return out
-}
-
-var credentialParam = regexp.MustCompile(`(?i)pass|pwd|secret|token|ticket|key|auth|cred|sig|session|code|(^|_)pin$`)
-
-// querySecrets returns the values of a query, raw and decoded. A short one under
-// a plain name is more likely a filter such as true than a credential.
-func querySecrets(query string) []string {
-	var out []string
-	for _, pair := range strings.Split(query, "&") {
-		name, raw, _ := strings.Cut(pair, "=")
-		value, _ := url.QueryUnescape(raw) // empty when it is escaped badly
-		if plain, err := url.QueryUnescape(name); err == nil {
-			name = plain
-		}
-		for _, v := range []string{raw, value} {
-			if len(v) >= 5 || fourDigits.MatchString(v) || credentialParam.MatchString(name) {
-				out = append(out, v)
-			}
 		}
 	}
 	return out

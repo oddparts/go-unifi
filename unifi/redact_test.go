@@ -33,7 +33,7 @@ func TestRedactSensitivePayload(t *testing.T) {
 		"list": [{"password": "` + pw + `"}]
 	}`)
 
-	out := redactSensitivePayload(body)
+	out := redactBody(body, nil)
 
 	for _, leak := range []string{wgKey, pass, ipsecPSK, radiusSec, pw} {
 		if strings.Contains(out, leak) {
@@ -59,11 +59,6 @@ func TestRedactSensitivePayload(t *testing.T) {
 	}
 	if nested, ok := m["nested"].(map[string]any); !ok || nested["ok"] != "keep" {
 		t.Errorf("nested non-sensitive value lost: %v", m["nested"])
-	}
-
-	// Non-JSON body is omitted, not echoed.
-	if got := redactSensitivePayload([]byte("not json")); strings.Contains(got, "not json") {
-		t.Errorf("non-JSON body echoed: %q", got)
 	}
 }
 
@@ -107,7 +102,7 @@ func TestRedactCoversTheControllersOwnSensitiveFields(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	out := redactSensitivePayload(body)
+	out := redactBody(body, nil)
 	if strings.Contains(out, "SUPERSECRET") {
 		for _, k := range secrets {
 			if !isSensitiveKey(k) {
@@ -204,7 +199,7 @@ func TestRedactWireGuardPeerPresharedKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := redactSensitivePayload(body)
+	out := redactBody(body, nil)
 	if strings.Contains(out, psk) {
 		t.Errorf("redacted peer body still carries the pre-shared key: %s", out)
 	}
@@ -262,7 +257,7 @@ func TestRedactorCoversEveryControllerSensitiveField(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := redactSensitivePayload(body)
+	out := redactBody(body, nil)
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		if strings.Contains(out, "leak-top-"+name) || strings.Contains(out, "leak-nested-"+name) {
 			t.Errorf("%s (listed sensitive in %s) reaches error text", name, path)

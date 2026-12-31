@@ -44,6 +44,9 @@ func seededTag(networkVersion, uosVersion string) string {
 	return networkVersion + "-uos" + base + "-seeded"
 }
 
+// resolveTimeout bounds asking the registry for a digest, two small requests.
+const resolveTimeout = time.Minute
+
 // pinImage turns name[:tag][@digest] into name@digest.
 func pinImage(ctx context.Context, client *http.Client, image string) (imageRef, error) {
 	name, digest, pinned := strings.Cut(image, "@")
@@ -58,6 +61,8 @@ func pinImage(ctx context.Context, client *http.Client, image string) (imageRef,
 	if !ok || tag == "" {
 		return imageRef{}, fmt.Errorf("image %q must be registry/repository with a tag or a digest", image)
 	}
+	ctx, cancel := context.WithTimeout(ctx, resolveTimeout)
+	defer cancel()
 	r := &registryClient{http: client, ref: imageRef{registry: registry, repository: repository}}
 	if err := r.authenticate(ctx); err != nil {
 		return imageRef{}, err

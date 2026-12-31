@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseImageRefRequiresADigest(t *testing.T) {
@@ -139,5 +140,19 @@ func TestSignedDownloadNeedsAPublicLocation(t *testing.T) {
 	}
 	if got, err := publicLocation("", "https://a.invalid/x"); err != nil || got != "https://a.invalid/x" {
 		t.Errorf("a plain URL: %q, %v", got, err)
+	}
+}
+
+func TestResolvingATagHasADeadline(t *testing.T) {
+	requests := 0
+	client := &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		requests++
+		if deadline, ok := request.Context().Deadline(); !ok || time.Until(deadline) > resolveTimeout {
+			t.Errorf("%s: deadline = %v, %t", request.URL.Path, deadline, ok)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+	})}
+	if _, err := pinImage(t.Context(), client, "registry.example/a/b:1"); err != nil || requests != 2 {
+		t.Errorf("%d requests, %v", requests, err)
 	}
 }

@@ -252,6 +252,9 @@ func metaShape(t types.Type) (string, *types.Struct, *types.TypeName) {
 	case *types.Slice:
 		inner, s, obj := metaShape(t.Elem())
 		return "array<" + inner + ">", s, obj
+	case *types.Map:
+		inner, s, obj := metaShape(t.Elem())
+		return "map<" + inner + ">", s, obj
 	case *types.Pointer:
 		return metaShape(t.Elem())
 	case *types.Alias:

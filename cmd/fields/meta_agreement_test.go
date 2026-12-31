@@ -200,6 +200,28 @@ func goStructs(t *testing.T) map[string]goStruct {
 	return out
 }
 
+// wireShape is meta's name for a Go type.
+func wireShape(goType string) string {
+	goType = strings.TrimPrefix(goType, "*")
+	if elem, ok := strings.CutPrefix(goType, "[]"); ok {
+		return "array<" + wireShape(elem) + ">"
+	}
+	if elem, ok := strings.CutPrefix(goType, "map[string]"); ok {
+		return "map<" + wireShape(elem) + ">"
+	}
+	switch goType {
+	case "bool", "types.Bool":
+		return "bool"
+	case "string", "types.Number":
+		return "string"
+	case "int", "int64", "DeviceState", "types.NumberOrFalse":
+		return "int64"
+	case "float64":
+		return "number"
+	}
+	return "object"
+}
+
 // TestMetaMatchesTheGoTypes covers every wire type's fields, both ways, and
 // the validation rule and release span the source states beside each.
 func TestMetaMatchesTheGoTypes(t *testing.T) {
@@ -226,7 +248,7 @@ func TestMetaMatchesTheGoTypes(t *testing.T) {
 				continue
 			}
 			id := []string{key + "." + f.Wire}
-			got.add(id, "", "field", fmt.Sprintf("%s pointer=%t envelope=%t", f.GoName, f.Pointer, f.Envelope))
+			got.add(id, "", "field", fmt.Sprintf("%s %s pointer=%t envelope=%t", f.GoName, f.Type, f.Pointer, f.Envelope))
 			if f.Constraint != nil {
 				got.add(id, "", "rule", f.Constraint.Pattern)
 			}
@@ -238,7 +260,7 @@ func TestMetaMatchesTheGoTypes(t *testing.T) {
 			id := []string{key + "." + wire}
 			// ClientInfo reports a site_id but is not a stored object.
 			envelope := s.root && key != "unifi.ClientInfo" && strings.HasPrefix(key, "unifi.") && slices.Contains(envelopeJSONKeys, wire)
-			want.add(id, "", "field", fmt.Sprintf("%s pointer=%t envelope=%t", f.goName, strings.HasPrefix(f.goType, "*"), envelope))
+			want.add(id, "", "field", fmt.Sprintf("%s %s pointer=%t envelope=%t", f.goName, wireShape(f.goType), strings.HasPrefix(f.goType, "*"), envelope))
 			if f.rule != "" {
 				want.add(id, "", "rule", f.rule)
 			}

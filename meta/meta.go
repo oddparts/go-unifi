@@ -89,8 +89,9 @@ type FieldMeta struct {
 	// type does not model.
 	GoName string
 
-	// Type is "bool", "string", "int64", "number", "object" or "array<...>",
-	// and Struct the Go name of the object's or element's type.
+	// Type is "bool", "string", "int64", "number", "object", "array<...>" or
+	// "map<...>", an object with free keys, and Struct the Go name of the
+	// object's or element's type.
 	Type, Struct string
 
 	Pointer bool

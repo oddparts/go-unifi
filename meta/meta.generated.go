@@ -242,7 +242,7 @@ var Resources = []ResourceMeta{
 			{Wire: "fixed_ip", GoName: "FixedIP", Type: "string", Pointer: true, Measured: []Measured{{Releases: 3, DeclaredOn: 0x6}}},
 			{Wire: "graceful_shutdown_triggered_at", GoName: "GracefulShutdownTriggeredAt", Type: "int64", Pointer: true, Measured: []Measured{{Releases: 3, DeclaredOn: 0x6}}},
 			{Wire: "guest_details", GoName: "GuestDetails", Type: "object", Struct: "ClientInfoGuestDetails", Pointer: true, Since: "11.1.61", Measured: []Measured{{Releases: 2, DeclaredOn: 0x6}}, Fields: []FieldMeta{
-				{Wire: "custom_fields", GoName: "CustomFields", Type: "unknown"},
+				{Wire: "custom_fields", GoName: "CustomFields", Type: "map<string>"},
 				{Wire: "email", GoName: "Email", Type: "string", Pointer: true},
 				{Wire: "first_name", GoName: "FirstName", Type: "string", Pointer: true},
 				{Wire: "last_name", GoName: "LastName", Type: "string", Pointer: true},

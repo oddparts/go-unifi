@@ -14,8 +14,10 @@ package behavior
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -451,6 +453,14 @@ type EnumVocabulary struct {
 	// the controller takes the constant is unknown. A vocabulary with any
 	// Unmeasured constant is never published as a closed list.
 	Unmeasured []string `json:"unmeasured,omitempty"`
+}
+
+// Equal reports whether v and o say the same, in whatever order.
+func (v EnumVocabulary) Equal(o EnumVocabulary) bool {
+	same := func(a, b []string) bool {
+		return slices.Equal(slices.Sorted(slices.Values(a)), slices.Sorted(slices.Values(b)))
+	}
+	return maps.Equal(v.Accepted, o.Accepted) && same(v.Refused, o.Refused) && same(v.Unmeasured, o.Unmeasured)
 }
 
 // IntRange is the smallest and largest value an integer field accepts.

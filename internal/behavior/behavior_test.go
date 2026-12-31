@@ -178,3 +178,16 @@ func TestAgreesComparesTheWrite(t *testing.T) {
 		t.Error("an entry that does not say what was written fails")
 	}
 }
+
+func TestEqualVocabulariesInAnyOrder(t *testing.T) {
+	v := EnumVocabulary{Accepted: map[string]string{"all": "all"}, Refused: []string{"ALL", "SOME", "NONE"}}
+	if !v.Equal(EnumVocabulary{Accepted: map[string]string{"all": "all"}, Refused: []string{"ALL", "NONE", "SOME"}, Unmeasured: []string{}}) {
+		t.Error("the same spellings in another order differ")
+	}
+	if v.Equal(EnumVocabulary{Accepted: map[string]string{"all": "all"}, Refused: []string{"ALL", "NONE", "Some"}}) {
+		t.Error("another spelling is equal")
+	}
+	if v.Refused[1] != "SOME" {
+		t.Error("the comparison reordered the list")
+	}
+}

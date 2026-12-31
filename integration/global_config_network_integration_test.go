@@ -6,7 +6,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -124,7 +123,7 @@ func TestIntegrationGlobalConfigNetworkMdns(t *testing.T) {
 		vocab.Accepted = nil
 	}
 	if !behaviorWriteRequested() {
-		if !reflect.DeepEqual(vocab, recorded) {
+		if !vocab.Equal(recorded) {
 			t.Errorf("mdns_enabled_for: measured %+v, recorded %+v", vocab, recorded)
 		}
 		return

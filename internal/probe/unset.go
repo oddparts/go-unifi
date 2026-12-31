@@ -75,13 +75,16 @@ func SameObject(stored, got map[string]any) error {
 
 // NotServed fails unless the answer to a known-good create of asked says that the
 // release does not serve the type. The channel plan's is measured to be HTTP 500,
-// and one that stores nothing repeats what it was sent.
+// and one that stores nothing repeats what it was sent, without an id.
 func NotServed(resource string, status int, code string, asked, answered map[string]any) error {
-	repeats := false
-	for key := range asked {
-		_, ok := answered[key]
+	id, _ := answered["_id"].(string)
+	repeats, other := false, false
+	for key, want := range asked {
+		got, ok := answered[key]
 		repeats = repeats || ok
+		other = other || ok && id == "" && !JSONEqual(got, want)
 	}
+	repeats = repeats && !other
 	if status/100 == 2 && repeats || Refused(status, code) || status == 500 && resource == "ChannelPlan" {
 		return nil
 	}

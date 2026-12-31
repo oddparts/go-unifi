@@ -298,6 +298,8 @@ func TestNotServedWantsAnAnswerAboutTheType(t *testing.T) {
 		{"DpiApp", 200, map[string]any{"name": "x"}, true},
 		{"Account", 200, nil, false},
 		{"Account", 200, map[string]any{"meta": nil}, false},
+		{"Account", 200, map[string]any{"name": "different"}, false},
+		{"Account", 200, map[string]any{"_id": "1", "name": "normalized"}, true},
 	} {
 		if err := NotServed(tc.resource, tc.status, "", map[string]any{"name": "x"}, tc.answered); (err == nil) != tc.ok {
 			t.Errorf("%s HTTP %d %v: %v", tc.resource, tc.status, tc.answered, err)

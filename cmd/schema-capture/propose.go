@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"oddparts.dev/go-unifi/internal/behavior"
 )
 
 // git runs in root and returns what it printed.
@@ -53,12 +55,52 @@ type proposal struct {
 	API, Repository, Token string
 }
 
+// isCaptureOutput reports whether -complete writes the file at path.
+func isCaptureOutput(path string) bool {
+	switch path {
+	case "schemas/ARTIFACT", "schemas/FLOOR_VERSION", "schemas/GENERATED_SHA256", "schemas/SOURCE", "schemas/VERSION",
+		"schemas/capture.lock.json", behavior.Path, behavior.MeasuredPath, seededImagePath:
+		return true
+	}
+	dir, name := filepath.Split(path)
+	switch top, _, _ := strings.Cut(path, "/"); top {
+	case "schemas":
+		return (strings.HasPrefix(dir, "schemas/floor/") || strings.HasPrefix(dir, "schemas/union/")) &&
+			(strings.HasSuffix(name, ".json") || name == ".extracted")
+	case "unifi", "meta":
+		return strings.HasSuffix(name, ".generated.go") || strings.HasSuffix(name, "_string.go")
+	}
+	return false
+}
+
+// captureChanges lists what the capture changed in root, and fails if anything
+// else differs from HEAD: it would end up in a public pull request.
+func captureChanges(root string) ([]string, error) {
+	// --branch puts a header first, which keeps git from trimming a status.
+	status, err := git(root, "status", "--porcelain", "--branch", "--no-renames", "--untracked-files=all", "-z")
+	if err != nil {
+		return nil, err
+	}
+	var outputs, others []string
+	for _, entry := range strings.Split(strings.TrimSuffix(status, "\x00"), "\x00")[1:] {
+		if path := entry[3:]; isCaptureOutput(path) {
+			outputs = append(outputs, path)
+		} else {
+			others = append(others, path)
+		}
+	}
+	if len(others) > 0 {
+		return nil, fmt.Errorf("the capture did not make these changes, so remove them first: %s", strings.Join(others, ", "))
+	}
+	return outputs, nil
+}
+
 // propose pushes the capture to a branch named for its release and base, and
 // opens the pull request. It never writes to a branch that is already there.
 // The branch is "" when the capture changes nothing.
 func propose(ctx context.Context, client *http.Client, p proposal) (string, error) {
-	changed, err := git(p.Root, "status", "--porcelain")
-	if err != nil || changed == "" {
+	changed, err := captureChanges(p.Root)
+	if err != nil || len(changed) == 0 {
 		return "", err
 	}
 	read := func(path string) (string, error) {
@@ -87,7 +129,7 @@ func propose(ctx context.Context, client *http.Client, p proposal) (string, erro
 		return "", fmt.Errorf("%s already holds another capture of %s: merge or delete it, then capture again", branch, version)
 	}
 	for _, args := range [][]string{
-		{"add", "-A"},
+		append([]string{"add", "--"}, changed...),
 		{"commit", "-q", "-m", "schemas: capture UniFi Network " + version, "-m", "Regenerated from " + source},
 		// The empty lease refuses a branch that appeared since the look above.
 		{"push", "-q", "--force-with-lease=refs/heads/" + branch + ":", "origin", "HEAD:refs/heads/" + branch},

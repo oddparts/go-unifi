@@ -94,6 +94,43 @@ func TestProposeOpensOneBranchPerRelease(t *testing.T) {
 	require.Equal(t, "12.0.1", mustGit(t, root, "show", "origin/"+branch+":schemas/VERSION"))
 }
 
+func TestProposeRefusesChangesTheCaptureDidNotMake(t *testing.T) {
+	for _, staged := range []bool{false, true} {
+		root := captureClone(t)
+		p, opened := pullRequests(t, root, http.StatusCreated)
+		writeCapture(t, root, "12.0.1", newDigest)
+		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", ".env"), []byte("TOKEN=synthetic\n"), 0o600))
+		if staged {
+			mustGit(t, root, "add", "-A")
+		}
+
+		_, err := propose(t.Context(), http.DefaultClient, p)
+		require.ErrorContains(t, err, "schemas/.env")
+		require.NotContains(t, err.Error(), "schemas/VERSION")
+		require.Empty(t, *opened)
+		require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
+	}
+}
+
+func TestProposeCommitsEveryCaptureOutput(t *testing.T) {
+	root := captureClone(t)
+	p, _ := pullRequests(t, root, http.StatusCreated)
+	writeCapture(t, root, "12.0.1", newDigest)
+	outputs := []string{
+		"integration/livetest/images.go", "meta/meta.generated.go", "schemas/union/fields/New.json",
+		"unifi/devicestate_string.go", "unifi/settings/new.generated.go",
+	}
+	for _, path := range outputs {
+		file := filepath.Join(root, filepath.FromSlash(path))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
+		require.NoError(t, os.WriteFile(file, []byte("new"), 0o644))
+	}
+	branch, err := propose(t.Context(), http.DefaultClient, p)
+	require.NoError(t, err)
+	require.Equal(t, strings.Join(append(outputs[:2:2], "schemas/ARTIFACT", "schemas/VERSION", outputs[2], outputs[3], outputs[4]), "\n"),
+		mustGit(t, root, "diff", "--name-only", "origin/main", "origin/"+branch))
+}
+
 func TestProposeLeavesAnExistingBranchAlone(t *testing.T) {
 	root := captureClone(t)
 	p, opened := pullRequests(t, root, http.StatusCreated)

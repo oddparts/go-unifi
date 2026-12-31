@@ -166,6 +166,19 @@ func TestProposeRefusesACommitThatIsNotOnTheBase(t *testing.T) {
 	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 }
 
+// Another process can stage a file after the look at the index.
+func TestCommitCaptureTakesOnlyWhatChanged(t *testing.T) {
+	for _, path := range []string{"notes.txt", "unifi/local.generated.go"} {
+		root := captureClone(t)
+		writeCapture(t, root, "12.0.1", newDigest)
+		writeFile(t, root, path, "private")
+		mustGit(t, root, "add", path)
+
+		_, err := commitCapture(root, mustGit(t, root, "rev-parse", "HEAD"), []string{"schemas/VERSION"}, "-m", "x")
+		require.ErrorContains(t, err, path)
+	}
+}
+
 // A hook can change what is committed after the look at the tree.
 func TestProposeChecksTheCommitBeforeThePush(t *testing.T) {
 	for _, tc := range []struct{ hook, script, want string }{

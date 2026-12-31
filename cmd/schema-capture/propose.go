@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -105,7 +106,8 @@ func captureChanges(list string) ([]string, error) {
 }
 
 // commitCapture commits what the capture changed in root on top of base, and
-// returns the commit. A hook can add to a commit, so it must hold what was staged.
+// returns the commit. A hook can add to a commit, so it must hold what was staged,
+// and another process can stage a file, so that must be the capture alone.
 func commitCapture(root, base string, changed []string, message ...string) (string, error) {
 	// Without -f git refuses even a tracked file in a directory it ignores.
 	if _, err := git(root, append([]string{"add", "-f", "--"}, changed...)...); err != nil {
@@ -129,6 +131,15 @@ func commitCapture(root, base string, changed []string, message ...string) (stri
 	tree, err := git(root, "rev-parse", commit+"^{tree}")
 	if err == nil && tree != checked {
 		err = fmt.Errorf("the commit %s is not what was checked: did a hook change it?", commit)
+	}
+	if err != nil {
+		return "", err
+	}
+	committed, err := git(root, "diff-tree", "-r", "--no-renames", "--name-only", "-z", base, commit)
+	for path := range strings.FieldsFuncSeq(committed, func(r rune) bool { return r == 0 }) {
+		if !slices.Contains(changed, path) {
+			return "", fmt.Errorf("the commit %s has %s, which the capture did not change", commit, path)
+		}
 	}
 	return commit, err
 }

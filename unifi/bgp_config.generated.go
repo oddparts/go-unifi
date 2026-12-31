@@ -81,7 +81,7 @@ func (c *ApiClient) DeleteBGPConfig(ctx context.Context, site string) error {
 }
 
 func (c *ApiClient) CreateBGPConfig(ctx context.Context, site string, d *BGPConfig) (*BGPConfig, error) {
-	return bareOne[BGPConfig](ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/bgp/config", site), d)
+	return bareCreate(ctx, c, http.MethodPost, fmt.Sprintf("v2/api/site/%s/bgp/config", site), d, func(v *BGPConfig) string { return v.ID })
 }
 
 // BGPConfigPatch is a partial write of BGPConfig: unset fields are not sent.

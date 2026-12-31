@@ -41,8 +41,8 @@ func TestCreateAnsweredWithNoObjectIsUncertain(t *testing.T) {
 			bodies = append(bodies, `{"data":[]}`, `{"data":[{}]}`)
 		case "peer":
 			bodies = append(bodies, `[]`, `[{"name":"x"}]`)
-		case "v2", "group":
-			bodies = append(bodies, `{"name":"x"}`)
+		case "v2", "group", "bgp":
+			bodies = append(bodies, `{}`, `{"name":"x"}`)
 		}
 		for _, body := range bodies {
 			c, _ := answering(t, http.StatusOK, body)

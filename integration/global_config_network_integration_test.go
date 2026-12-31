@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -21,14 +22,17 @@ import (
 // the site-wide choice. The configuration is one object per site, read with
 // GET and replaced with PUT, so every write starts from the object as read
 // and the original is written back at the end.
-//
-// It runs only in record runs until its facts are pinned from one.
 func TestIntegrationGlobalConfigNetworkMdns(t *testing.T) {
-	if !behaviorWriteRequested() {
-		t.Skip("not measured yet: the next record run (BEHAVIOR_WRITE=1) measures it, and its facts are pinned from that run")
-	}
 	ctx, c, s := livetest.MutatingHarness(t, 10*time.Minute)
 	root, _, running := behaviorGate(ctx, t, s, c.Site)
+	art, _, err := behavior.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded, ok := art.Writes["GlobalConfigNetwork"].Enums["mdns_enabled_for"]
+	if !ok && !behaviorWriteRequested() {
+		t.Skip("not measured yet: the next record run (BEHAVIOR_WRITE=1) records it")
+	}
 	path := "/v2/api/site/" + c.Site + "/global/config/network"
 
 	read := func() map[string]any {
@@ -105,6 +109,7 @@ func TestIntegrationGlobalConfigNetworkMdns(t *testing.T) {
 				facts[key] = fmt.Sprintf("refused %d unreadable", status)
 				measured = true
 			default:
+				mustJudge(t, key, status, reply)
 				facts[key] = fmt.Sprintf("unmeasured %d %s", status, v2ErrMessage(refusal))
 			}
 		}
@@ -117,6 +122,12 @@ func TestIntegrationGlobalConfigNetworkMdns(t *testing.T) {
 	}
 	if len(vocab.Accepted) == 0 {
 		vocab.Accepted = nil
+	}
+	if !behaviorWriteRequested() {
+		if !reflect.DeepEqual(vocab, recorded) {
+			t.Errorf("mdns_enabled_for: measured %+v, recorded %+v", vocab, recorded)
+		}
+		return
 	}
 	mergeBehaviorArtifact(t, root, running, func(a *behavior.Artifact) {
 		if a.Writes == nil {

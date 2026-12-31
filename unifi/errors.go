@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -24,7 +24,17 @@ var (
 
 var errEmptyID = errors.New("the site and the id must not be empty")
 
-const codeLoginRequired = "api.err.LoginRequired"
+// The codes the client decides by.
+const (
+	codeLoginRequired = "api.err.LoginRequired"
+	// codeNoHotspotZone answers the create of a firewall zone that Network 10 stores
+	// all the same, on a site without the predefined zones.
+	codeNoHotspotZone      = "api.err.CouldNotFindHotspotFirewallZone"
+	codeNoServer           = "api.err.CannotFindNetworkBySiteAndId"
+	codeCannotAdopt        = "api.err.CannotAdopt"
+	codeCannotAdoptUnknown = "api.err.CanNotAdoptUnknownDevice"
+	codeUnknownDevice      = "api.err.UnknownDevice"
+)
 
 // RateLimitError indicates the controller rejected a request with HTTP 429
 // (Too Many Requests). UniFi rate-limits POST /api/auth/login in particular, so
@@ -174,9 +184,11 @@ func envelopeRefuses(body []byte) bool {
 	return envelope.Meta.RC == "error"
 }
 
-// constantRe matches what only the controller can have written. The client decides
-// by some of these, so a secret that is a part of one must not change it.
-var constantRe = regexp.MustCompile(`^(error|api\.err\.\w+)$`)
+// decisive holds what the client decides by. A secret that is a part of one must
+// not change it. Any other code can repeat a secret.
+var decisive = []string{
+	"error", codeLoginRequired, codeNoHotspotZone, codeNoServer, codeCannotAdopt, codeCannotAdoptUnknown, codeUnknownDevice,
+}
 
 // decodeAPIError reads the refusal in body, whichever API sent it, and blots
 // secrets out of what it keeps.
@@ -219,7 +231,7 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 		}
 	}
 	redact := func(s string) string {
-		if constantRe.MatchString(s) {
+		if slices.Contains(decisive, s) {
 			return s
 		}
 		return redactText(s, secrets)

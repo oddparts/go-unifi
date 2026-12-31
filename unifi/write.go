@@ -214,10 +214,6 @@ func refusedLogin(err error) bool {
 	return errors.As(err, &apiErr) && apiErr.Status == http.StatusUnauthorized
 }
 
-// codeNoHotspotZone answers the create of a firewall zone that Network 10 stores
-// all the same, on a site without the predefined zones.
-const codeNoHotspotZone = "api.err.CouldNotFindHotspotFirewallZone"
-
 // mayHaveWritten reports whether a write that failed with err may still have been
 // carried out. Measured on 10.6.101: one answered 500 can be.
 func mayHaveWritten(err error) bool {

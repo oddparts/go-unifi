@@ -184,11 +184,16 @@ func (l *recordedLog) Debug(msg string, kv ...any) { l.add(msg, kv...) }
 func (l *recordedLog) Warn(msg string, kv ...any)  { l.add(msg, kv...) }
 
 func TestRefusalThatRepeatsTheQueryIsRedacted(t *testing.T) {
-	const secret = "synthetic/secret"
+	for _, secret := range []string{"synthetic/secret", "synthetic_secret"} {
+		t.Run(secret, func(t *testing.T) { testRepeatedQuery(t, secret) })
+	}
+}
+
+func testRepeatedQuery(t *testing.T, secret string) {
 	raw := url.QueryEscape(secret)
 	for _, body := range []string{
 		`{"message":"invalid ticket ` + secret + `, enabled must be true"}`,
-		`{"code":"api.err.` + secret + `"}`, "no ticket " + secret + ", enabled must be true", "no page at /x?ticket=" + raw,
+		`{"code":"api.err.` + secret + `"}`, `{"meta":{"rc":"error","msg":"api.err.` + secret + `"}}`, "no ticket " + secret + ", enabled must be true", "no page at /x?ticket=" + raw,
 	} {
 		for _, path := range []string{"x", "moved"} {
 			c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
@@ -203,7 +208,7 @@ func TestRefusalThatRepeatsTheQueryIsRedacted(t *testing.T) {
 			if !errors.As(err, &apiErr) {
 				t.Fatalf("err = %v", err)
 			}
-			text := fmt.Sprint(err, apiErr.Code, apiErr.Body)
+			text := fmt.Sprint(err, apiErr.Code, apiErr.RC, apiErr.Body)
 			if strings.Contains(text, secret) || strings.Contains(text, raw) || strings.Contains(body, "must be") && !strings.Contains(text, "must be") {
 				t.Errorf("%s answered %s: %s", path, body, text)
 			}

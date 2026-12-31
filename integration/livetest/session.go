@@ -212,14 +212,31 @@ func (s *Session) PutJSON(ctx context.Context, path string, body any) (any, int,
 // LoginRequired is returned as is.
 //
 // A recording run gets no status for an answer that never reached the rule
-// under test, or that cannot be read, so no probe can take it for a result.
+// under test, that cannot be read or that contradicts its status, so no probe can
+// take it for a result.
 func (s *Session) do(ctx context.Context, method, path string, payload []byte) (any, int, error) {
 	decoded, status, err := s.answer(ctx, method, path, payload)
+	if os.Getenv("BEHAVIOR_WRITE") != "1" {
+		return decoded, status, err
+	}
+	// Probes judge a write by its status, which here says that it was accepted.
+	if code, refused := envelopeRefusal(decoded); refused && status/100 == 2 {
+		err = fmt.Errorf("the answer reports %s", code)
+	}
 	unread := err != nil && status/100 == 2 && !errors.Is(err, errNoBody)
-	if os.Getenv("BEHAVIOR_WRITE") == "1" && (unread || slices.Contains(unanswered, status)) {
+	if unread || slices.Contains(unanswered, status) {
 		return nil, 0, errors.Join(fmt.Errorf("%s %s answered HTTP %d, which measures nothing", method, path, status), err)
 	}
 	return decoded, status, err
+}
+
+// envelopeRefusal returns the code of a v1 answer that reports an error, which
+// can come with HTTP 200.
+func envelopeRefusal(decoded any) (code string, refused bool) {
+	m, _ := decoded.(map[string]any)
+	meta, _ := m["meta"].(map[string]any)
+	code, _ = meta["msg"].(string)
+	return code, meta["rc"] == "error"
 }
 
 // unanswered is a lost login, throttling, a timeout and a failed proxy.
@@ -257,10 +274,8 @@ func (s *Session) loginAgain(ctx context.Context) error {
 // loginRequired reports whether a decoded body is the classic controller's
 // expired-session envelope.
 func loginRequired(decoded any) bool {
-	m, _ := decoded.(map[string]any)
-	meta, _ := m["meta"].(map[string]any)
-	msg, _ := meta["msg"].(string)
-	return msg == "api.err.LoginRequired"
+	code, _ := envelopeRefusal(decoded)
+	return code == "api.err.LoginRequired"
 }
 
 func (s *Session) send(ctx context.Context, method, path string, payload []byte) (any, int, error) {

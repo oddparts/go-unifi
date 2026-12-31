@@ -386,6 +386,7 @@ func TestRecordingGetsNoStatusForAFailedRequest(t *testing.T) {
 		{"1", 200, 0, "<html>"},
 		{"1", 200, 0, `{"data":[`},
 		{"1", 200, 200, ""},
+		{"1", 200, 0, `{"meta":{"rc":"error","msg":"api.err.Invalid"},"data":[]}`},
 		{"", 200, 200, "<html>"},
 	} {
 		t.Setenv("BEHAVIOR_WRITE", tc.write)

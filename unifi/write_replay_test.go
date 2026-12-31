@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -195,6 +197,50 @@ func TestDoFreshBuildsAgainAfterALoginInTheBuild(t *testing.T) {
 	}
 }
 
+// Someone changes the first thing read while the second read waits.
+func TestDoFreshBuildsAgainAfterASlowBuild(t *testing.T) {
+	for limited, wantBuilds := range map[int]int{1: 2, 3: 3} {
+		stored, sent, listed, refusals := "old", "", 0, 0
+		c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.Method == http.MethodPut:
+				body, _ := io.ReadAll(r.Body)
+				sent = string(body)
+			case strings.HasSuffix(r.URL.Path, "/profile"):
+				_, _ = fmt.Fprintf(w, "%q", stored)
+			default:
+				if listed++; listed%2 == 1 && refusals < limited {
+					refusals++
+					w.Header().Set("Retry-After", "60")
+					w.WriteHeader(http.StatusTooManyRequests)
+				}
+			}
+		}).URL})
+		var clock time.Time
+		c.c.now = func() time.Time { return clock }
+		onWait(c, func(d time.Duration) time.Duration {
+			clock, stored = clock.Add(d), "changed"
+			return 0
+		})
+		builds := 0
+		err := c.DoFresh(context.Background(), http.MethodPut, "x", func() (any, error) {
+			builds++
+			var profile string
+			if err := c.Do(context.Background(), http.MethodGet, "profile", nil, &profile); err != nil {
+				return nil, err
+			}
+			return profile, c.Do(context.Background(), http.MethodGet, "networks", nil, nil)
+		}, nil)
+		ok := err == nil && sent == `"changed"`
+		if limited == 3 {
+			ok = err != nil && !errors.Is(err, ErrOutcomeUnknown) && sent == ""
+		}
+		if !ok || builds != wantBuilds {
+			t.Errorf("%d slow builds: err = %v, sent %s after %d builds", limited, err, sent, builds)
+		}
+	}
+}
+
 // Each session ends while the object is read, and someone changes the object
 // during each login.
 func TestReadModifyWriteStopsWhenEverySessionEnds(t *testing.T) {
@@ -222,7 +268,11 @@ func TestReadModifyWriteStopsWhenEverySessionEnds(t *testing.T) {
 		}
 		return out, c.Do(context.Background(), http.MethodGet, "b", nil, nil)
 	}
-	err := c.DoFresh(context.Background(), http.MethodPut, "a", read, nil)
+	c.baseURL.User = url.UserPassword("u", "synthetic-secret")
+	err := c.DoFresh(context.Background(), http.MethodPut, "a?ticket=synthetic-secret", read, nil)
+	if strings.Contains(fmt.Sprint(err), "synthetic-secret") {
+		t.Errorf("err = %v", err)
+	}
 	if err == nil || errors.Is(err, ErrOutcomeUnknown) || len(f.writes()) != 0 {
 		t.Errorf("err = %v after %d logins and writes %q", err, logins, f.writes())
 	}

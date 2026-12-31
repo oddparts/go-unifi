@@ -31,6 +31,7 @@ type retryClient struct {
 	retryMax         int
 	waitMin, waitMax time.Duration
 	after            func(time.Duration) <-chan time.Time
+	now              func() time.Time
 }
 
 type leveledLogger interface {
@@ -100,6 +101,7 @@ func newRetryClient(client *http.Client) *retryClient {
 		waitMin:  time.Second,
 		waitMax:  30 * time.Second,
 		after:    time.After,
+		now:      time.Now,
 	}
 }
 

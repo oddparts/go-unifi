@@ -118,6 +118,10 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 	return out, afterWrite(err)
 }
 
+// maxBuildTime is how long building a body may take before its first read counts
+// as stale: a later read can have waited out a rate limit meanwhile.
+const maxBuildTime = 5 * time.Second
+
 // writeFresh sends the body build makes from what the controller holds. If the
 // controller provably did not take it, build runs again: by then someone else may
 // have changed the object, and the old body would undo that. Nil writes nothing.
@@ -135,6 +139,7 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 				return err
 			}
 		}
+		started := c.c.now()
 		body, err := build()
 		if err != nil || body == nil {
 			return err
@@ -142,13 +147,13 @@ func (c *ApiClient) writeFresh(ctx context.Context, method, path string, build f
 		// A login, in build or now, can take minutes and make the body stale. A
 		// session that ended without one is still sent with: at worst it gets a 401.
 		s, usable := c.heldSession()
-		relogin := before != nil && s != before
-		if (!usable || relogin) && rebuilds < 2 {
+		stale := before != nil && s != before || c.c.now().Sub(started) > maxBuildTime
+		if (!usable || stale) && rebuilds < 2 {
 			rebuilds++
 			continue
 		}
-		if relogin {
-			return fmt.Errorf("%s %s was not sent: each time its body was built, the session ended meanwhile", method, path)
+		if stale {
+			return fmt.Errorf("the %s was not sent: each time its body was built, the session ended or the reads took too long", method)
 		}
 		err = c.doRequest(ctx, &once, s, method, path, body, reply)
 		if err == nil {

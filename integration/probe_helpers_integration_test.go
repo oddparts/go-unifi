@@ -697,6 +697,14 @@ func refusedOutcome(t *testing.T, status int, code string, sent any, secret bool
 	return behavior.OutcomeRefused(status, code, sent, secret)
 }
 
+// wantMoved fails unless a patch changed these fields of an object and no other.
+func wantMoved(t *testing.T, before, after any, fields ...string) {
+	t.Helper()
+	if moved, err := probe.Moved(before, after); err != nil || !slices.Equal(moved, fields) {
+		t.Errorf("the patch changed %v, want %v (%v): before %s, after %s", moved, fields, err, jsonText(before), jsonText(after))
+	}
+}
+
 // checkFacts compares what a probe saw with the answers recorded for this
 // lane. A case missing from the recording fails as UNPINNED.
 func checkFacts(t *testing.T, probe string, running string, got map[string]string, recorded map[string]map[string]string) {

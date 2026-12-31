@@ -31,6 +31,10 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 	}
 	t.Cleanup(func() { api.DeleteWANSLA(context.WithoutCancel(ctx), c.Site, created.ID) }) //nolint:errcheck
 
+	before, err := api.GetWANSLA(ctx, c.Site, created.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
 	if _, err := api.PatchWANSLA(ctx, c.Site, created.ID, &WANSLAPatch{Name: Set("probe-sla-renamed")}); err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -40,9 +44,11 @@ func TestIntegrationWANSLARoundTrip(t *testing.T) {
 	}
 	if valueOf(got.Name) != "probe-sla-renamed" || valueOf(got.MonitorHealthType) != "ALL" || len(got.Monitors) != 1 ||
 		valueOf(got.Monitors[0].Target) != "192.0.2.1" || got.Monitors[0].Alert == nil ||
-		valueOf(got.Monitors[0].Alert.ThresholdPolicy) != "any" {
+		valueOf(got.Monitors[0].Alert.ThresholdPolicy) != "any" ||
+		valueOf(got.Monitors[0].Alert.LatencyThreshold) != 100 || valueOf(got.Monitors[0].Alert.LossThreshold) != 5 {
 		t.Errorf("after the patch: %+v", got)
 	}
+	wantMoved(t, before, got, "name")
 
 	if err := api.DeleteWANSLA(ctx, c.Site, created.ID); err != nil {
 		t.Fatalf("delete: %v", err)

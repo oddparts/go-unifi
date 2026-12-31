@@ -12,8 +12,11 @@ package probe
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 )
 
 // Verdict is how the controller treated one field between what was asked and
@@ -71,6 +74,23 @@ func Classify(asked, stored map[string]any) []FieldResult {
 		}
 	}
 	return out
+}
+
+// Moved lists the fields that differ between two versions of an object, given as
+// anything that marshals to a JSON object.
+func Moved(before, after any) ([]string, error) {
+	b, errB := normalize(before)
+	a, errA := normalize(after)
+	was, okB := b.(map[string]any)
+	is, okA := a.(map[string]any)
+	if err := errors.Join(errB, errA); err != nil || !okB || !okA {
+		return nil, fmt.Errorf("not two JSON objects: %w", err)
+	}
+	set := map[string]bool{}
+	for _, r := range append(Classify(was, is), Classify(is, was)...) {
+		set[r.Wire] = true
+	}
+	return slices.Sorted(maps.Keys(set)), nil
 }
 
 // describe renders a before/after a reader can act on. The controller returns

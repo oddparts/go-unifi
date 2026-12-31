@@ -1,6 +1,9 @@
 package probe
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestClassify(t *testing.T) {
 	asked := map[string]any{
@@ -65,5 +68,20 @@ func TestFirstData(t *testing.T) {
 				t.Errorf("id = %q, want %q", id, c.want)
 			}
 		})
+	}
+}
+
+func TestMoved(t *testing.T) {
+	before := map[string]any{"name": "x", "source": map[string]any{"ids": []string{"a"}}, "limit": 5}
+	after := map[string]any{"name": "y", "source": map[string]any{}, "extra": true}
+	got, err := Moved(before, after)
+	if err != nil || !slices.Equal(got, []string{"extra", "limit", "name", "source"}) {
+		t.Errorf("moved = %v, %v", got, err)
+	}
+	if got, err := Moved(before, before); err != nil || len(got) != 0 {
+		t.Errorf("unchanged: moved = %v, %v", got, err)
+	}
+	if _, err := Moved(before, nil); err == nil {
+		t.Error("an object was compared with nothing")
 	}
 }

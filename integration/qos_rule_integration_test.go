@@ -39,6 +39,10 @@ func TestIntegrationQOSRuleRoundTrip(t *testing.T) {
 	}
 	first, second := create("probe-qos-1"), create("probe-qos-2")
 
+	before, err := api.GetQOSRule(ctx, c.Site, first.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
 	if _, err := api.PatchQOSRule(ctx, c.Site, first.ID, &QOSRulePatch{DownloadLimitKbps: Set(int64(20000))}); err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -47,9 +51,11 @@ func TestIntegrationQOSRuleRoundTrip(t *testing.T) {
 		t.Fatalf("get: %v", err)
 	}
 	if got.DownloadLimitKbps == nil || *got.DownloadLimitKbps != 20000 || valueOf(got.Name) != "probe-qos-1" ||
-		valueOf(got.Objective) != "LIMIT" || got.Destination == nil || valueOf(got.Destination.PortMatchingType) != "ANY" {
+		valueOf(got.Objective) != "LIMIT" || got.Destination == nil || valueOf(got.Destination.PortMatchingType) != "ANY" ||
+		valueOf(got.UploadLimitKbps) != 5000 {
 		t.Errorf("after the patch: %+v", got)
 	}
+	wantMoved(t, before, got, "download_limit_kbps")
 
 	if _, err := api.ReorderQOSRules(ctx, c.Site, []string{second.ID, first.ID}); err != nil {
 		t.Fatalf("reorder: %v", err)

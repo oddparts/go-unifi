@@ -504,7 +504,11 @@ func storedEmptySemantics(
 		if status/100 != 2 {
 			return prefix + "-REJECTED"
 		}
-		switch got := read()[field]; {
+		after := read()
+		if err := probe.SameObject(seed, after); err != nil {
+			t.Fatalf("%s: %v", field, err)
+		}
+		switch got := after[field]; {
 		case blankValue(got):
 			return prefix + "-CLEARS"
 		case jsonEqual(got, original):

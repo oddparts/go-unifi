@@ -143,7 +143,7 @@ func measureSimpleV1Contract(
 	if status == 0 {
 		t.Fatalf("transport to %s: %v", path, err)
 	}
-	if err := probe.NotServed(spec.resource, status, v1ErrCode(body)); err != nil {
+	if err := probe.NotServed(spec.resource, status, v1ErrCode(body), asked, firstData(t, body)); err != nil {
 		t.Fatal(err)
 	}
 	if status/100 != 2 {
@@ -165,7 +165,11 @@ func measureSimpleV1Contract(
 			t.Fatalf("GET %s/%s answered HTTP %d (%v); the generated read uses that path",
 				path, id, status, err)
 		}
-		return firstData(t, got)
+		doc := firstData(t, got)
+		if objectID(doc) != id {
+			t.Fatalf("GET %s/%s answered without that object, which measures nothing", path, id)
+		}
+		return doc
 	}
 	stored := read()
 

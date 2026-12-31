@@ -366,21 +366,33 @@ func TestSessionWithoutLoginDoesNotRetry(t *testing.T) {
 }
 
 func TestRecordingGetsNoStatusForAFailedRequest(t *testing.T) {
-	status := 0
+	status, answer := 0, ""
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(status)
-		io.WriteString(w, `{}`) //nolint:errcheck
+		io.WriteString(w, answer) //nolint:errcheck
 	}))
 	defer srv.Close()
 	for _, tc := range []struct {
 		write        string
 		status, want int
-	}{{"1", 502, 0}, {"1", 429, 0}, {"1", 401, 0}, {"1", 400, 400}, {"1", 500, 500}, {"", 502, 502}} {
+		answer       string
+	}{
+		{"1", 502, 0, "{}"},
+		{"1", 429, 0, "{}"},
+		{"1", 401, 0, "{}"},
+		{"1", 400, 400, "{}"},
+		{"1", 500, 500, "{}"},
+		{"", 502, 502, "{}"},
+		{"1", 200, 0, "<html>"},
+		{"1", 200, 0, `{"data":[`},
+		{"1", 200, 200, ""},
+		{"", 200, 200, "<html>"},
+	} {
 		t.Setenv("BEHAVIOR_WRITE", tc.write)
-		status = tc.status
+		status, answer = tc.status, tc.answer
 		_, got, err := NewSession(srv.URL).PostJSON(t.Context(), "/x", nil)
-		if got != tc.want || (got == 0) != (err != nil) {
-			t.Errorf("BEHAVIOR_WRITE=%q, HTTP %d: status %d, %v", tc.write, tc.status, got, err)
+		if got != tc.want || (got == 0 || tc.answer != "{}") != (err != nil) {
+			t.Errorf("BEHAVIOR_WRITE=%q, HTTP %d %q: status %d, %v", tc.write, tc.status, tc.answer, got, err)
 		}
 	}
 }

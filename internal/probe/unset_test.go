@@ -261,14 +261,39 @@ func TestJudgedWantsAnAnswerAboutTheWrite(t *testing.T) {
 	}
 }
 
+func TestMeasureUnsetNeedsTheObjectBack(t *testing.T) {
+	for _, after := range []map[string]any{nil, {}, {"_id": "id2"}, {"meta": map[string]any{"rc": "ok"}}} {
+		got, err := MeasureUnset("f", nil, false, func() (Instance, error) {
+			return Instance{
+				Stored: map[string]any{"_id": "id1", "f": "b"},
+				Put:    func(map[string]any) (int, string, error) { return 200, "", nil },
+				Read:   func() (map[string]any, error) { return after, nil },
+				Close:  func() {},
+			}, nil
+		})
+		if err == nil {
+			t.Errorf("reading back %v was measured as %+v", after, got)
+		}
+	}
+}
+
 func TestNotServedWantsAnAnswerAboutTheType(t *testing.T) {
 	for _, tc := range []struct {
 		resource string
 		status   int
+		answered map[string]any
 		ok       bool
-	}{{"Account", 502, false}, {"Account", 500, false}, {"ChannelPlan", 500, true}, {"DpiGroup", 400, true}, {"DpiApp", 200, true}} {
-		if err := NotServed(tc.resource, tc.status, ""); (err == nil) != tc.ok {
-			t.Errorf("%s HTTP %d: %v", tc.resource, tc.status, err)
+	}{
+		{"Account", 502, nil, false},
+		{"Account", 500, nil, false},
+		{"ChannelPlan", 500, nil, true},
+		{"DpiGroup", 400, nil, true},
+		{"DpiApp", 200, map[string]any{"name": "x"}, true},
+		{"Account", 200, nil, false},
+		{"Account", 200, map[string]any{"meta": nil}, false},
+	} {
+		if err := NotServed(tc.resource, tc.status, "", map[string]any{"name": "x"}, tc.answered); (err == nil) != tc.ok {
+			t.Errorf("%s HTTP %d %v: %v", tc.resource, tc.status, tc.answered, err)
 		}
 	}
 }

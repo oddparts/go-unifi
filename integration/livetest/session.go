@@ -24,6 +24,9 @@ import (
 // two apart should check errors.Is(err, ErrNotJSON).
 var ErrNotJSON = errors.New("response body is not JSON")
 
+// errNoBody is an ErrNotJSON that some successful writes answer with.
+var errNoBody = fmt.Errorf("%w: it is empty", ErrNotJSON)
+
 // Session is a cookie-authenticated raw client for a UniFi controller
 // (self-signed TLS accepted). It deliberately returns undecoded JSON: its
 // consumers probe for fields the SDK's generated structs do not know yet.
@@ -209,11 +212,12 @@ func (s *Session) PutJSON(ctx context.Context, path string, body any) (any, int,
 // LoginRequired is returned as is.
 //
 // A recording run gets no status for an answer that never reached the rule
-// under test, so no probe can take it for a refusal.
+// under test, or that cannot be read, so no probe can take it for a result.
 func (s *Session) do(ctx context.Context, method, path string, payload []byte) (any, int, error) {
 	decoded, status, err := s.answer(ctx, method, path, payload)
-	if os.Getenv("BEHAVIOR_WRITE") == "1" && slices.Contains(unanswered, status) {
-		return nil, 0, fmt.Errorf("%s %s answered HTTP %d, which measures nothing", method, path, status)
+	unread := err != nil && status/100 == 2 && !errors.Is(err, errNoBody)
+	if os.Getenv("BEHAVIOR_WRITE") == "1" && (unread || slices.Contains(unanswered, status)) {
+		return nil, 0, errors.Join(fmt.Errorf("%s %s answered HTTP %d, which measures nothing", method, path, status), err)
 	}
 	return decoded, status, err
 }
@@ -293,6 +297,9 @@ func (s *Session) send(ctx context.Context, method, path string, payload []byte)
 
 	var decoded any
 	if err := json.Unmarshal(raw, &decoded); err != nil {
+		if len(bytes.TrimSpace(raw)) == 0 {
+			return nil, resp.StatusCode, errNoBody
+		}
 		return nil, resp.StatusCode, ErrNotJSON
 	}
 	return decoded, resp.StatusCode, nil

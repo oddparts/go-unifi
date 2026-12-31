@@ -59,10 +59,30 @@ func Judged(field string, status int, code string) error {
 	return fmt.Errorf("the write for %s answered HTTP %d %s, which measures nothing", field, status, code)
 }
 
-// NotServed fails unless the answer to a known-good create says that the release
-// does not serve the type. The channel plan's is measured to be HTTP 500.
-func NotServed(resource string, status int, code string) error {
-	if status/100 == 2 || Refused(status, code) || status == 500 && resource == "ChannelPlan" {
+// SameObject fails unless got is the object that stored was. In any other answer
+// a field would read as cleared.
+func SameObject(stored, got map[string]any) error {
+	if got == nil {
+		return errors.New("the read answered with no object, which measures nothing")
+	}
+	for _, key := range []string{"_id", "id"} {
+		if want, ok := stored[key]; ok && want != got[key] {
+			return fmt.Errorf("the read answered with another object than %v, which measures nothing", want)
+		}
+	}
+	return nil
+}
+
+// NotServed fails unless the answer to a known-good create of asked says that the
+// release does not serve the type. The channel plan's is measured to be HTTP 500,
+// and one that stores nothing repeats what it was sent.
+func NotServed(resource string, status int, code string, asked, answered map[string]any) error {
+	repeats := false
+	for key := range asked {
+		_, ok := answered[key]
+		repeats = repeats || ok
+	}
+	if status/100 == 2 && repeats || Refused(status, code) || status == 500 && resource == "ChannelPlan" {
 		return nil
 	}
 	return fmt.Errorf("the create of %s answered HTTP %d %s, which measures nothing", resource, status, code)
@@ -143,6 +163,9 @@ func measureOne(kind, path string, def any, hasDef bool, open func() (Instance, 
 	}
 	after, err := in.Read()
 	if err != nil {
+		return "", err
+	}
+	if err := SameObject(in.Stored, after); err != nil {
 		return "", err
 	}
 	got, present := ValueAt(after, path)

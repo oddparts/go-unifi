@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       branch: ${{ steps.propose.outputs.branch }}
+      revision: ${{ steps.propose.outputs.revision }}
     steps:
       - name: Require the image
         env:
@@ -95,9 +96,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898062+github-actions[bot]@users.noreply.github.com"
           go run ./cmd/schema-capture -propose "$BASE" -body "$RUNNER_TEMP/body.md"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # Split like the integration workflow's seeded legs to fit the job limit, and
-  # serial because each job commits onto the branch the next checks out.
+  # serial because each job commits onto the revision the next checks out. A job
+  # that finds the branch replaced hands on no revision, which ends the chain.
   measure-1:
     needs: capture
     if: >-
@@ -111,8 +114,11 @@ jobs:
         include:
           - unifi_run: ^TestIntegration[A-F]
             unifi_skip: ^TestIntegrationApplicability
-    env: &measure-env
+    outputs: &measure-outputs
+      revision: ${{ steps.push.outputs.revision }}
+    env:
       BRANCH: ${{ inputs.measure_only && github.ref_name || needs.capture.outputs.branch }}
+      REVISION: ${{ inputs.measure_only && github.sha || needs.capture.outputs.revision }}
     steps: &measure-steps
       - name: Require a schema-update branch
         run: |
@@ -121,10 +127,10 @@ jobs:
             *) echo "::error::dispatch measure_only on a schema-update branch, not $BRANCH"; exit 1 ;;
           esac
 
-      - name: Checkout the schema-update branch
+      - name: Checkout the revision to measure onto
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.BRANCH }}
+          ref: ${{ env.REVISION }}
           token: ${{ secrets.SCHEMA_UPDATE_TOKEN }}
 
       - name: Setup Go
@@ -149,6 +155,7 @@ jobs:
       # A failing probe leaves the others' measurements recorded, so they are
       # pushed and the job stays red.
       - name: Push the measurement
+        id: push
         if: ${{ !cancelled() }}
         env:
           RUN: ${{ matrix.unifi_run }}
@@ -156,19 +163,21 @@ jobs:
           set -euo pipefail
           if git diff --quiet -- schemas/behavior.json schemas/MEASURED; then
             echo "nothing new was measured"
+            [ "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" = "$REVISION" ]
+            echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          checked_out=$(git rev-parse HEAD)
           git config user.name "github-actions[bot]"
           git config user.email "41898062+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "schemas: measure UniFi Network $(cat schemas/VERSION)" -m "Recorded by -run $RUN"
           # The lease keeps a deleted branch deleted.
-          git push --force-with-lease="refs/heads/$BRANCH:$checked_out" origin "HEAD:refs/heads/$BRANCH"
+          git push --force-with-lease="refs/heads/$BRANCH:$REVISION" origin "HEAD:refs/heads/$BRANCH"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   measure-2:
     needs: [capture, measure-1]
-    if: ${{ !cancelled() && needs.measure-1.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.measure-1.outputs.revision != '' }}
     name: Measure (2/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 180
@@ -177,12 +186,15 @@ jobs:
         include:
           - unifi_run: ^TestIntegration[G-R]
             unifi_skip: ^TestIntegrationApplicability
-    env: *measure-env
+    outputs: *measure-outputs
+    env:
+      BRANCH: ${{ inputs.measure_only && github.ref_name || needs.capture.outputs.branch }}
+      REVISION: ${{ needs.measure-1.outputs.revision }}
     steps: *measure-steps
 
   measure-3:
     needs: [capture, measure-2]
-    if: ${{ !cancelled() && needs.measure-2.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.measure-2.outputs.revision != '' }}
     name: Measure (3/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 180
@@ -191,12 +203,15 @@ jobs:
         include:
           - unifi_run: ^TestIntegration[S-Z]
             unifi_skip: ^TestIntegrationApplicability
-    env: *measure-env
+    outputs: *measure-outputs
+    env:
+      BRANCH: ${{ inputs.measure_only && github.ref_name || needs.capture.outputs.branch }}
+      REVISION: ${{ needs.measure-2.outputs.revision }}
     steps: *measure-steps
 
   measure-4:
     needs: [capture, measure-3]
-    if: ${{ !cancelled() && needs.measure-3.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.measure-3.outputs.revision != '' }}
     name: Measure (4/4)
     runs-on: ${{ vars.CI_DOCKER_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 180
@@ -205,5 +220,8 @@ jobs:
         include:
           - unifi_run: ^TestIntegrationApplicability
             unifi_skip: ''
-    env: *measure-env
+    outputs: *measure-outputs
+    env:
+      BRANCH: ${{ inputs.measure_only && github.ref_name || needs.capture.outputs.branch }}
+      REVISION: ${{ needs.measure-3.outputs.revision }}
     steps: *measure-steps

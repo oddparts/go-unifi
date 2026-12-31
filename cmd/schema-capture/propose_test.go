@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -200,7 +201,8 @@ func TestHeldBy(t *testing.T) {
 }
 
 // The measurement job's own push step, run against a branch that was deleted or
-// moved while the job measured.
+// moved while the job measured. Only a step that hands on a revision lets the
+// next job start.
 func TestMeasurementPushNeedsTheBranchItCheckedOut(t *testing.T) {
 	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
 	require.NoError(t, err)
@@ -209,32 +211,54 @@ func TestMeasurementPushNeedsTheBranchItCheckedOut(t *testing.T) {
 	_, step, _ = strings.Cut(step, "        run: |\n")
 	step, _, _ = strings.Cut(step, "\n\n")
 	const branch = "schema-update-11.0.0"
+	deleted, moved := []string{"push", "-q", "origin", ":" + branch}, []string{"push", "-q", "-f", "origin", "HEAD~:refs/heads/" + branch}
 	for name, meanwhile := range map[string][]string{
-		"unchanged": nil,
-		"deleted":   {"push", "-q", "origin", ":" + branch},
-		"moved":     {"push", "-q", "-f", "origin", "HEAD~:refs/heads/" + branch},
+		"unchanged": nil, "deleted": deleted, "moved": moved,
+		"nothing new": nil, "nothing new, moved": moved,
 	} {
 		root := captureClone(t)
 		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"), []byte("{}"), 0o644))
 		mustGit(t, root, "add", "-A")
 		mustGit(t, root, "commit", "-q", "-m", "capture")
 		mustGit(t, root, "push", "-q", "origin", "HEAD:refs/heads/"+branch)
-		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"), []byte(`{"a":1}`), 0o644))
+		if !strings.HasPrefix(name, "nothing new") {
+			require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", "behavior.json"), []byte(`{"a":1}`), 0o644))
+		}
 		if meanwhile != nil {
 			mustGit(t, root, meanwhile...)
 		}
 		before := mustGit(t, root, "ls-remote", "origin", branch)
 		cmd := exec.Command("bash", "-c", step)
 		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "BRANCH="+branch, "RUN=^TestX")
+		output := filepath.Join(t.TempDir(), "output")
+		cmd.Env = append(os.Environ(), "BRANCH="+branch, "RUN=^TestX", "REVISION="+mustGit(t, root, "rev-parse", "HEAD"), "GITHUB_OUTPUT="+output)
 		out, err := cmd.CombinedOutput()
 		after := mustGit(t, root, "ls-remote", "origin", branch)
-		if name == "unchanged" {
+		if meanwhile == nil {
 			require.NoError(t, err, string(out))
-			require.NotEqual(t, before, after)
+			require.Equal(t, name == "nothing new", before == after)
+			handed, err := os.ReadFile(output)
+			require.NoError(t, err)
+			tip, _, _ := strings.Cut(after, "\t")
+			require.Equal(t, "revision="+tip, strings.TrimSpace(string(handed)))
 			continue
 		}
 		require.Error(t, err, name)
 		require.Equal(t, before, after, name)
+		require.NoFileExists(t, output)
+	}
+}
+
+func TestMeasurementsBuildOnTheRevisionBefore(t *testing.T) {
+	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
+	require.NoError(t, err)
+	jobs := strings.Split(string(raw), "\n  measure-")
+	require.Len(t, jobs, 5)
+	require.Contains(t, jobs[1], "ref: ${{ env.REVISION }}")
+	require.Contains(t, jobs[1], "REVISION: ${{ inputs.measure_only && github.sha || needs.capture.outputs.revision }}")
+	for n, job := range jobs[2:] {
+		before := fmt.Sprintf("needs.measure-%d.outputs.revision", n+1)
+		require.Contains(t, job, "if: ${{ !cancelled() && "+before+" != '' }}")
+		require.Contains(t, job, "REVISION: ${{ "+before+" }}")
 	}
 }

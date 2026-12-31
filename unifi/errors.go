@@ -135,9 +135,9 @@ type APIError struct {
 	loginRequired bool // the answer as a whole said so, not one item in it
 	refused       bool // the answer is an envelope with rc "error"
 
-	// rawCode returns the code as it came. It is a function because fmt prints
-	// unexported strings.
-	rawCode func() string
+	// rawCode is the code as it came. It is a pointer because fmt prints unexported
+	// strings, and of a pointer in a struct only the address.
+	rawCode *string
 }
 
 func (err *APIError) Is(target error) bool {
@@ -155,7 +155,7 @@ func (err *APIError) Is(target error) bool {
 func (err *APIError) HasCode(codes ...string) bool {
 	code := err.Code
 	if err.rawCode != nil {
-		code = err.rawCode()
+		code = *err.rawCode
 	}
 	return code != "" && slices.Contains(codes, code)
 }
@@ -252,7 +252,7 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			err.Message = err.Code + ": " + err.Message
 		}
 	}
-	err.rawCode = func() string { return code }
+	err.rawCode = &code
 	err.refused = answer.Meta.RC == "error"
 	// UniFi OS answers in plain text.
 	err.loginRequired = answer.Meta.Message == codeLoginRequired || answer.Code == codeLoginRequired ||

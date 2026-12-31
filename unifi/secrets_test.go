@@ -489,6 +489,9 @@ func TestHasCodeWhenASecretIsAPartOfTheCode(t *testing.T) {
 	}
 }
 
+// Callers can compare an APIError and use it as the key of a map.
+var _ = map[APIError]bool{}
+
 func TestSecretsChangeNoDecisionAndShowInNoForm(t *testing.T) {
 	rnd := rand.New(rand.NewPCG(3, 4))
 	codes := []string{

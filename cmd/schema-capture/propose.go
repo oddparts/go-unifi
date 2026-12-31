@@ -124,8 +124,15 @@ func commitCapture(root, base string, changed []string, message ...string) (stri
 		return "", fmt.Errorf("the commit %s is not directly on %s", commit, base)
 	}
 	committed, err := git(root, "diff-tree", "-r", "--no-renames", "--name-only", "-z", base, commit)
-	if err == nil {
-		_, err = captureChanges(committed)
+	if err != nil {
+		return "", err
+	}
+	if _, err := captureChanges(committed); err != nil {
+		return "", err
+	}
+	differ, err := git(root, "diff", "--name-only", commit)
+	if err == nil && differ != "" {
+		err = fmt.Errorf("the commit %s does not have these files as they are on disk: %s", commit, strings.ReplaceAll(differ, "\n", ", "))
 	}
 	return commit, err
 }
@@ -145,6 +152,14 @@ func propose(ctx context.Context, client *http.Client, p proposal) (string, erro
 	}
 	if base, _, _ := strings.Cut(tip, "\t"); base != head {
 		return "", fmt.Errorf("HEAD is %s and %s is %q: capture on the branch as it is now", head, p.Base, base)
+	}
+	// The commit would take these along, even one that is no longer on disk.
+	staged, err := git(p.Root, "diff", "--cached", "--name-only", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	if staged != "" {
+		return "", fmt.Errorf("these changes are staged already, so unstage them first: %s", strings.ReplaceAll(staged, "\n", ", "))
 	}
 	tracked, err := git(p.Root, "diff", "--name-only", "--no-renames", "-z", "HEAD")
 	if err != nil {

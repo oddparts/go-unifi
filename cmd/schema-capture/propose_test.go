@@ -124,22 +124,32 @@ func TestProposeRefusesChangesTheCaptureDidNotMake(t *testing.T) {
 		"unifi/testdata/example.generated.go": "unifi/testdata/example.generated.go",
 		"unifi/x.generated.go":                "not as go generate left them",
 	} {
-		for _, staged := range []bool{false, true} {
-			root := captureClone(t)
-			p, opened := pullRequests(t, root, http.StatusCreated)
-			writeCapture(t, root, "12.0.1", newDigest)
-			writeFile(t, root, path, "TOKEN=synthetic\n")
-			if staged {
-				mustGit(t, root, "add", "-A")
-			}
+		root := captureClone(t)
+		p, opened := pullRequests(t, root, http.StatusCreated)
+		writeCapture(t, root, "12.0.1", newDigest)
+		writeFile(t, root, path, "TOKEN=synthetic\n")
 
-			_, err := propose(t.Context(), http.DefaultClient, p)
-			require.ErrorContains(t, err, want)
-			require.NotContains(t, err.Error(), "schemas/VERSION")
-			require.Empty(t, *opened)
-			require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
-		}
+		_, err := propose(t.Context(), http.DefaultClient, p)
+		require.ErrorContains(t, err, want)
+		require.NotContains(t, err.Error(), "schemas/VERSION")
+		require.Empty(t, *opened)
+		require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 	}
+}
+
+// Generation removes a generated file it did not write, but not from the index.
+func TestProposeRefusesStagedChanges(t *testing.T) {
+	root := captureClone(t)
+	p, opened := pullRequests(t, root, http.StatusCreated)
+	writeFile(t, root, "unifi/local.generated.go", "private")
+	mustGit(t, root, "add", "-A")
+	require.NoError(t, os.Remove(filepath.Join(root, "unifi", "local.generated.go")))
+	writeCapture(t, root, "12.0.1", newDigest)
+
+	_, err := propose(t.Context(), http.DefaultClient, p)
+	require.ErrorContains(t, err, "unifi/local.generated.go")
+	require.Empty(t, *opened)
+	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 }
 
 func TestProposeRefusesACommitThatIsNotOnTheBase(t *testing.T) {
@@ -158,14 +168,15 @@ func TestProposeRefusesACommitThatIsNotOnTheBase(t *testing.T) {
 
 // A hook can change what is committed after the look at the tree.
 func TestProposeChecksTheCommitBeforeThePush(t *testing.T) {
-	for hook, tc := range map[string]struct{ script, want string }{
-		"pre-commit":  {"echo private > notes.txt && git add notes.txt", "notes.txt"},
-		"post-commit": {"git -c core.hooksPath=/dev/null commit -q --allow-empty -m more", "is not directly on"},
+	for _, tc := range []struct{ hook, script, want string }{
+		{"pre-commit", "echo private > notes.txt && git add notes.txt", "notes.txt"},
+		{"pre-commit", "cp schemas/SOURCE .git/s && echo private > schemas/SOURCE && git add schemas/SOURCE && mv .git/s schemas/SOURCE", "schemas/SOURCE"},
+		{"post-commit", "git -c core.hooksPath=/dev/null commit -q --allow-empty -m more", "is not directly on"},
 	} {
 		root := captureClone(t)
 		p, opened := pullRequests(t, root, http.StatusCreated)
 		writeCapture(t, root, "12.0.1", newDigest)
-		file := filepath.Join(root, ".git", "hooks", hook)
+		file := filepath.Join(root, ".git", "hooks", tc.hook)
 		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
 		require.NoError(t, os.WriteFile(file, []byte("#!/bin/sh\n"+tc.script+"\n"), 0o755))
 

@@ -263,6 +263,9 @@ func TestShortSecretKeepsTheWordsAroundIt(t *testing.T) {
 	if got := redactText(text, []string{"a", "1", ""}); got != want {
 		t.Errorf("got %s", got)
 	}
+	if got := redactText("caféteria café", []string{"café"}); got != "caféteria [redacted]" {
+		t.Errorf("got %s", got)
+	}
 }
 
 // Every secret in every place of a request, against every kind of answer that
@@ -294,12 +297,24 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 	for name, raw := range map[string]string{
 		"bad escape":    "https://u:synthetic%zz@feeds.example/x?%zz",
 		"token as user": "//synthetic%zz@feeds.example", "nameless": "https://feeds.example/x?synthetic%zz", "second URL": "https://a.example/ https://u:synthetic%zz@b.example",
-		"inner space": "https://feeds.example/x?token=synthetic%zz synthetic%zz",
+		"inner space":    "https://feeds.example/x?token=synthetic%zz synthetic%zz",
+		"nameless first": "https://feeds.example/list?synthetic%zz&format=text", "empty name": "https://feeds.example/list?=synthetic%zz",
+		"space after": "https://feeds.example/my list?token=synthetic%zz&format=text more", "no scheme": "feeds.example/x?sig=synthetic%zz#top",
 	} {
 		cases["URL with "+name] = sent{"x", map[string]any{"url": raw}, []string{"synthetic%zz"}}
 	}
-
-	cases["URL with / and ? in the password"] = sent{"x", map[string]any{"url": "https://u:synthetic/?%zz@feeds.example"}, []string{"synthetic/?%zz"}}
+	for raw, secret := range map[string]string{
+		"https://u:synthetic/?%zz@feeds.example": "synthetic/?%zz", "https://u:7synthetic/pass@feeds.example/x": "7synthetic/pass",
+		"https://synthetic:x@feeds.example/x": "synthetic", "https://u:synthetic a@feeds.example": "synthetic a",
+		"https://feeds.example/list?c3ludGhldGljLXRva2VuIQ==": "c3ludGhldGljLXRva2VuIQ",
+	} {
+		cases[raw] = sent{"x", map[string]any{"url": raw}, []string{secret}}
+	}
+	escaped := map[string]any{"x_guest_data_webhook_url": "https://hooks.example/services/synthetic%2Bpath?format=compact"}
+	cases["webhook decoded"] = sent{"x", escaped, []string{"/services/synthetic+path", "synthetic+path", "synthetic%2Bpath"}}
+	cases["webhook with a fragment"] = sent{"x", map[string]any{"x_guest_data_webhook_url": "https://hooks.example/synthetic-path#top"}, []string{"synthetic-path"}}
+	const line = "neighbor 192.0.2.10 password synthetic-secret"
+	cases["line of a configuration"] = sent{"x", map[string]any{"frr_bgpd_config": "router bgp 65000\n " + line + "\n"}, []string{line}}
 
 	for name, tc := range cases {
 		for _, repeated := range []string{tc.secrets[0], fmt.Sprint(tc.body["url"], tc.body["x_guest_data_webhook_url"], "\n", tc.secrets[0])} {
@@ -312,9 +327,14 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 				"text": "unable to use:\n" + repeated + " today", "cut off": `{"detail":` + string(quoted),
 			} {
 				for _, attach := range []bool{false, true} {
-					c, _ := answering(t, http.StatusBadRequest, body)
-					c.includeRequestBodyInErrors = attach
-					err := c.Do(context.Background(), http.MethodPut, tc.path, tc.body, nil)
+					// The subtest closes its server.
+					var c *ApiClient
+					var err error
+					t.Run("", func(t *testing.T) {
+						c, _ = answering(t, http.StatusBadRequest, body)
+						c.includeRequestBodyInErrors = attach
+						err = c.Do(context.Background(), http.MethodPut, tc.path, tc.body, nil)
+					})
 					var apiErr *APIError
 					if !errors.As(err, &apiErr) {
 						t.Fatalf("err = %v", err)

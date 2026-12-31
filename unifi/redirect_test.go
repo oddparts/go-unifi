@@ -204,7 +204,7 @@ func TestRefusalThatRepeatsTheQueryIsRedacted(t *testing.T) {
 				t.Fatalf("err = %v", err)
 			}
 			text := fmt.Sprint(err, apiErr.Code, apiErr.Body)
-			if strings.Contains(text, secret) || strings.Contains(text, raw) || strings.Contains(body, "true") && !strings.Contains(text, "true") {
+			if strings.Contains(text, secret) || strings.Contains(text, raw) || strings.Contains(body, "must be") && !strings.Contains(text, "enabled must be") {
 				t.Errorf("%s answered %s: %s", path, body, text)
 			}
 		}

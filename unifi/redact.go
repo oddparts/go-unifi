@@ -2,12 +2,9 @@ package unifi
 
 import (
 	"bytes"
-	"cmp"
 	"encoding/json"
 	"net/url"
-	"path"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -59,8 +56,8 @@ func redactValue(v any, sensitive bool, secrets []string) any {
 	return v
 }
 
-// redactText blots the secrets, and the credentials of any URL, out of text. All
-// are looked for in the text as it came, so that none hides a part of another.
+// redactText blots the secrets, and the user and query of any URL, out of text.
+// All are looked for in the text as it came, so that none hides a part of another.
 func redactText(text string, secrets []string) string {
 	hidden := hiddenBytes(text, secrets)
 	var out strings.Builder
@@ -75,18 +72,28 @@ func redactText(text string, secrets []string) string {
 	return out.String()
 }
 
-var fourDigits = regexp.MustCompile(`^\d{4}$`)
+var (
+	fourDigits = regexp.MustCompile(`^\d{4}$`)
+	// It does not guess what is a credential, so an @ in a path hides the host too.
+	urlPrivateRe = regexp.MustCompile(`//\S*@|[?#][^\s"]*`)
+)
 
 func hiddenBytes(text string, secrets []string) []bool {
 	hidden := make([]bool, len(text))
-	secrets = slices.Clone(secrets)
-	for word := range strings.FieldsSeq(text) {
-		secrets = append(secrets, urlSecrets(word)...)
+	hide := func(start, end int) {
+		for i := start; i < end; i++ {
+			hidden[i] = true
+		}
+	}
+	if start := strings.Index(text, "//"); start >= 0 {
+		for _, m := range urlPrivateRe.FindAllStringIndex(text[start:], -1) {
+			hide(start+m[0], start+m[1])
+		}
 	}
 	for _, secret := range secrets {
 		secret = strings.TrimSpace(secret)
 		// A short one can be part of ordinary words, unless it is a PIN.
-		short := len(secret) < 5 && !fourDigits.MatchString(secret)
+		short := utf8.RuneCountInString(secret) < 5 && !fourDigits.MatchString(secret)
 		for start := 0; secret != ""; start++ {
 			i := strings.Index(text[start:], secret)
 			if i < 0 {
@@ -97,16 +104,14 @@ func hiddenBytes(text string, secrets []string) []bool {
 			if short && (endsInWord(text[:start]) || startsInWord(text[end:])) {
 				continue
 			}
-			for j := start; j < end; j++ {
-				hidden[j] = true
-			}
+			hide(start, end)
 		}
 	}
 	// Text can quote JSON, which spells a secret in another way.
 	if plain, from := unescape(text); plain != text {
-		for i, hide := range hiddenBytes(plain, secrets) {
-			for j := from[i]; hide && j < from[i+1]; j++ {
-				hidden[j] = true
+		for i, h := range hiddenBytes(plain, secrets) {
+			if h {
+				hide(from[i], from[i+1])
 			}
 		}
 	}
@@ -178,9 +183,7 @@ func payloadSecrets(b []byte) []string {
 				walk(item, secret)
 			}
 		case string:
-			for _, s := range append(strings.Fields(t), t) { // a URL can have a space in it
-				out = append(out, urlSecrets(s)...)
-			}
+			out = append(out, urlSecrets(t)...)
 			if !secret {
 				return
 			}
@@ -191,14 +194,12 @@ func payloadSecrets(b []byte) []string {
 					out = append(out, line)
 				}
 			}
-			// One of a secret URL may leave out its query or its host.
-			address := t
-			if i := strings.IndexAny(t, "?#"); i >= 0 {
-				address = t[:i]
-			}
-			if _, rest, ok := strings.Cut(address, "://"); ok {
-				if i := strings.Index(rest, "/"); i >= 0 && len(rest) > i+1 {
-					out = append(out, address, rest[i:], path.Base(rest))
+			if _, rest, ok := strings.Cut(t, "//"); ok {
+				if i := strings.IndexAny(rest, "?#"); i >= 0 {
+					rest = rest[:i]
+				}
+				if i := strings.Index(rest, "/"); i >= 0 && rest[i:] != "/" {
+					out = append(out, spellings(append(strings.Split(rest[i:], "/"), rest[i:])...)...)
 				}
 			}
 		case json.Number:
@@ -216,50 +217,44 @@ func payloadSecrets(b []byte) []string {
 	return out
 }
 
-// userinfoRe finds what precedes a host, even if it has characters that a URL
-// should escape. A digit after the colon can be a port.
-var userinfoRe = regexp.MustCompile(`//([^/?#]*|[^\s/?#@:]+:\D[^\s@]*)@`)
-
-// urlSecrets returns the parts of a URL that can be a credential of their own.
-// The controller accepts URLs that url.Parse does not.
+// urlSecrets returns the user info and the query of a URL, whole and in the parts
+// that an answer can repeat. The URL need not be valid, or have no space in it.
 func urlSecrets(s string) []string {
-	var out []string
-	if i := strings.IndexAny(s, "?#"); i >= 0 {
-		query := s[i+1:]
-		if strings.Contains(s[:i], "//") && !strings.Contains(query, "=") {
-			query = "token=" + query // a credential can stand there without a name
-		}
-		out = querySecrets(query)
+	if !strings.Contains(s, "/") {
+		return nil
 	}
-	for _, m := range userinfoRe.FindAllStringSubmatch(s, -1) {
-		user, password, _ := strings.Cut(m[1], ":")
-		secret := cmp.Or(password, user) // a lone user name is often a token
-		plain, _ := url.PathUnescape(secret)
-		out = append(out, secret, plain)
-	}
-	return out
-}
-
-var credentialParam = regexp.MustCompile(`(?i)pass|pwd|secret|token|ticket|key|auth|cred|sig|session|code|(^|_)pin$`)
-
-// querySecrets returns the values of a query, raw and decoded. A short one under
-// a plain name is more likely a filter such as true than a credential.
-func querySecrets(query string) []string {
-	var out []string
-	for pair := range strings.FieldsFuncSeq(query, func(r rune) bool { return r == '&' || r == '#' }) {
-		name, raw, _ := strings.Cut(pair, "=")
-		if name == "" {
-			continue // a regular expression has ?=
-		}
-		if plain, err := url.QueryUnescape(name); err == nil {
-			name = plain
-		}
-		value, _ := url.QueryUnescape(raw) // empty when it is escaped badly
-		for _, v := range []string{raw, value} {
-			if len(v) >= 5 || fourDigits.MatchString(v) || credentialParam.MatchString(name) {
-				out = append(out, v)
+	var parts []string
+	for _, u := range append(strings.Fields(s), s) {
+		if _, rest, ok := strings.Cut(u, "//"); ok {
+			if i := strings.LastIndex(rest, "@"); i >= 0 {
+				user, password, _ := strings.Cut(rest[:i], ":")
+				parts = append(parts, rest[:i], user, password)
 			}
 		}
+		i := strings.IndexAny(u, "?#")
+		if i < 0 {
+			continue
+		}
+		query := u[i+1:]
+		parts = append(parts, query)
+		for part := range strings.FieldsFuncSeq(query, func(r rune) bool { return r == '&' || r == '#' }) {
+			name, value, _ := strings.Cut(part, "=")
+			if strings.Trim(value, "=") == "" {
+				value = name // Base64 can end in =
+			}
+			parts = append(parts, part, value)
+		}
+	}
+	return spellings(parts...)
+}
+
+// spellings returns the parts of a URL as they are and decoded.
+func spellings(parts ...string) []string {
+	out := parts
+	for _, part := range parts {
+		path, _ := url.PathUnescape(part) // empty when it is escaped badly
+		query, _ := url.QueryUnescape(part)
+		out = append(out, path, query)
 	}
 	return out
 }

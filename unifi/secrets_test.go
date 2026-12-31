@@ -310,7 +310,8 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 		"https://feeds.example/list?c3ludGhldGljLXRva2VuIQ==":            "c3ludGhldGljLXRva2VuIQ",
 		"https://u:synthetic-1@feeds.example/list?owner=ops@example.org": "synthetic-1", "https://u:synthetic-2@feeds.example/@team/list": "synthetic-2",
 		"feeds.example?token=synthetic-3": "synthetic-3", "feeds.example?synthetic-4": "synthetic-4", "u:synthetic-5@feeds.example": "synthetic-5",
-		"?synthetic-6": "synthetic-6",
+		"?synthetic-6": "synthetic-6", "https://feeds.example/x?next=token%253Dsynthetic_7": "synthetic_7",
+		"https://feeds.example/x?next=https%253A%252F%252Fu%253Asynthetic-8%2540b.example": "synthetic-8",
 	} {
 		cases[raw] = sent{"x", map[string]any{"url": raw}, []string{secret}}
 	}
@@ -405,6 +406,13 @@ func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
 			mark = "?" // "#1" is an ordinary word
 		}
 		address += mark + token + pick("", "=", "==", "&b=2", "#top")
+		// Two rounds of decoding must reach the plain form of the password.
+		for range rnd.IntN(3) {
+			address = pick("https://proxy.example/x?next=", "?a=1&next=") + url.QueryEscape(address)
+			if strings.Contains(password+token, "%") {
+				break
+			}
+		}
 		request := `{"name":"x"}`
 		quotes := []string{address}
 		if inRequest {

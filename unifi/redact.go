@@ -224,18 +224,23 @@ func payloadSecrets(b []byte) []string {
 }
 
 // pieces splits text with an address at all that can separate its parts, as the
-// controller may repeat one alone. Each is returned as it is and decoded.
+// controller may repeat one alone. Each is returned as it is and decoded, and what
+// was encoded twice is split again.
 func pieces(text string) []string {
 	var out []string
-	for part := range strings.FieldsFuncSeq(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(":/@?#&=", r) }) {
-		out = append(out, part)
-		if plain, err := url.QueryUnescape(part); err == nil {
-			out = append(out, plain)
+	for range 2 {
+		var decoded []string
+		for part := range strings.FieldsFuncSeq(text, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(":/@?#&=", r) }) {
+			out = append(out, part)
+			if plain, err := url.QueryUnescape(part); err == nil {
+				out = append(out, plain)
+			}
+			if plain, err := url.PathUnescape(part); err == nil && plain != part {
+				decoded = append(decoded, plain)
+			}
 		}
-		if plain, err := url.PathUnescape(part); err == nil && plain != part {
-			out = append(out, plain)
-			out = append(out, pieces(plain)...)
-		}
+		out = append(out, decoded...)
+		text = strings.Join(decoded, " ")
 	}
 	return out
 }

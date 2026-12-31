@@ -412,3 +412,20 @@ func TestDoFreshBuildsEachBodyAnew(t *testing.T) {
 		}
 	})
 }
+
+func TestPatchReadsAgainWhenTheAnswerNamesAnotherObject(t *testing.T) {
+	var f console
+	c := f.client(t)
+	f.onRequest = func(w http.ResponseWriter, r *http.Request) bool {
+		body := `[{"_id":"id1","description":"new"}]`
+		if r.Method != http.MethodGet {
+			body = `{"_id":"id2","description":"other"}`
+		}
+		_, _ = io.WriteString(w, body)
+		return true
+	}
+	policy, err := c.PatchFirewallPolicy(context.Background(), "default", "id1", &FirewallPolicyPatch{Description: Set("new")})
+	if err != nil || policy.ID != "id1" || value(policy.Description) != "new" {
+		t.Errorf("policy = %+v, err = %v", policy, err)
+	}
+}

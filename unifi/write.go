@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -107,9 +108,10 @@ func replaceRMW[T any](ctx context.Context, c *ApiClient, d document, patch any)
 			reply = items[0]
 		}
 	}
-	// Some writes do not echo the object they stored, so read it again.
+	// Some writes do not echo the object they stored, so read it again. An
+	// answer with another id is about another object.
 	blank := len(reply) == 0 || string(reply) == "null" || string(reply) == "{}"
-	if blank || (hasWireID(stored) && !hasWireID(reply)) {
+	if blank || (wireID(stored) != "" && wireID(reply) != wireID(stored)) {
 		if reply, err = d.fetch(ctx); err != nil {
 			return nil, afterWrite(err)
 		}
@@ -236,12 +238,16 @@ func decodeDocument[T any](raw json.RawMessage) (*T, error) {
 	return &out, nil
 }
 
-func hasWireID(raw json.RawMessage) bool {
+// wireID is the id in raw, or "".
+func wireID(raw json.RawMessage) string {
 	var ids struct {
 		UnderscoreID string `json:"_id"`
 		ID           string `json:"id"`
 	}
-	return json.Unmarshal(raw, &ids) == nil && (ids.UnderscoreID != "" || ids.ID != "")
+	if json.Unmarshal(raw, &ids) != nil {
+		return ""
+	}
+	return cmp.Or(ids.UnderscoreID, ids.ID)
 }
 
 // overlayKeyed merges each entry into the stored one with the same number in its

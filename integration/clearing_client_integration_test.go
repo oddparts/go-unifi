@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/integration/livetest"
+	"oddparts.dev/go-unifi/internal/probe"
 	. "oddparts.dev/go-unifi/unifi"
 )
 
@@ -194,6 +195,9 @@ func storedReader(
 		if status != 200 || doc == nil {
 			t.Fatalf("re-reading %s answered HTTP %d with %v; a verdict cannot be taken from a "+
 				"document that did not come back", path, status, body)
+		}
+		if err := probe.SameObject(map[string]any{"_id": id}, doc); err != nil {
+			t.Fatal(err)
 		}
 		return doc
 	}

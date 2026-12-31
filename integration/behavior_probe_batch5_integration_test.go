@@ -12,6 +12,7 @@ import (
 
 	"oddparts.dev/go-unifi/integration/livetest"
 	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/probe"
 	. "oddparts.dev/go-unifi/unifi"
 )
 
@@ -156,7 +157,9 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 	path := "/v2/api/site/" + c.Site + "/firewall/zone"
 	base := map[string]any{"name": "firewallzone-probe", "network_ids": []any{}}
 
-	preBody, preStatus, _ := s.PostJSON(ctx, path, base)
+	preBody, preStatus, err := s.PostJSON(ctx, path, base)
+	mustTransport(t, err)
+	mustJudge(t, "a zone", preStatus, preBody)
 	t.Logf("POST %s before any gateway is adopted: HTTP %d (%v)", path, preStatus, v2ErrCode(preBody))
 
 	devices := livetest.StartDevices(ctx, t, c, livetest.DeviceRequest{Model: livetest.GatewayModel})
@@ -166,7 +169,9 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 	}
 	livetest.AdoptDevice(ctx, t, c, s, devices[0].MAC)
 
-	postBody, postStatus, _ := s.PostJSON(ctx, path, base)
+	postBody, postStatus, err := s.PostJSON(ctx, path, base)
+	mustTransport(t, err)
+	mustJudge(t, "a zone", postStatus, postBody)
 	t.Logf("POST %s after a gateway is adopted: HTTP %d (%v)", path, postStatus, v2ErrCode(postBody))
 
 	unknownBody, unknownStatus, unknownErr := s.PostJSON(ctx, path, map[string]any{"name": "x", probeUnknownKey: "y"})
@@ -196,6 +201,33 @@ func TestIntegrationFirewallZoneWriteContract(t *testing.T) {
 		t.Logf("LOUD: firewall zone create's answer CHANGED with a gateway adopted (%d -> %d); the "+
 			"prior finding that adoption changes nothing about the write path may need revisiting",
 			preStatus, postStatus)
+	}
+
+	// The update path counts as measured once a PUT there is stored, or refused in
+	// another way than on a path that does not exist. Network 10 lists a zone it
+	// created in spite of the 404 for it.
+	zones, status, err := s.GetJSON(ctx, path)
+	if err != nil || status != 200 {
+		t.Fatalf("list zones (HTTP %d): %v", status, err)
+	}
+	target := "000000000000000000000000"
+	for _, z := range asSlice(zones) {
+		if zone, _ := z.(map[string]any); zone["name"] == base["name"] {
+			target = objectID(zone)
+		}
+	}
+	put := func(path string) (int, string) {
+		body, status, err := s.PutJSON(ctx, path+"/"+target, map[string]any{
+			"_id": target, "name": "firewallzone-probe-2", "network_ids": []any{},
+		})
+		mustTransport(t, err)
+		return status, strings.TrimPrefix(verdict(status, body), fmt.Sprintf("rejected %d ", status))
+	}
+	putStatus, code := put(path)
+	_, nowhere := put(path + "-none")
+	t.Logf("PUT %s/{id}: HTTP %d %s; on a path that does not exist: %s", path, putStatus, code, nowhere)
+	if putStatus/100 != 2 && (putStatus == 405 || code == nowhere || !probe.Refused(putStatus, code)) {
+		t.Fatalf("the PUT was answered HTTP %d %s, which does not show that the update path exists", putStatus, code)
 	}
 
 	contract := behavior.WriteContract{

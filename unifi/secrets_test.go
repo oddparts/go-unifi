@@ -455,3 +455,19 @@ func TestCodesSurviveASecretThatIsAPartOfThem(t *testing.T) {
 		t.Errorf("rc = %q", err.RC)
 	}
 }
+
+// Callers match codes that the client does not know. A short secret is often a
+// part of one by chance.
+func TestShortSecretsLeaveEveryCode(t *testing.T) {
+	short := []string{"api", "err", "Mac"}
+	for code, want := range map[string]string{
+		"api.err.MacUsed": "api.err.MacUsed", "api.err.synthetic_secret": "api.err.[redacted]", "api.err.Synthetic42": "api.err.[redacted]",
+	} {
+		secrets := append(short, "api.err", "synthetic_secret", "api.err.Synthetic42")
+		for _, body := range []string{`{"code":"` + code + `"}`, `{"meta":{"rc":"error","msg":"` + code + `"}}`} {
+			if err := decodeAPIError([]byte(body), secrets); err.Code != want || err.Message != want {
+				t.Errorf("%s: code %q, message %q, want %q", body, err.Code, err.Message, want)
+			}
+		}
+	}
+}

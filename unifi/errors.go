@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 )
@@ -185,7 +184,7 @@ func envelopeRefuses(body []byte) bool {
 }
 
 // decisive holds what the client decides by. A secret that is a part of one must
-// not change it. Any other code can repeat a secret.
+// not change it.
 var decisive = []string{
 	"error", codeLoginRequired, codeNoHotspotZone, codeNoServer, codeCannotAdopt, codeCannotAdoptUnknown, codeUnknownDevice,
 }
@@ -230,12 +229,7 @@ func decodeAPIError(body []byte, secrets []string) *APIError {
 			break
 		}
 	}
-	redact := func(s string) string {
-		if slices.Contains(decisive, s) {
-			return s
-		}
-		return redactText(s, secrets)
-	}
+	redact := func(s string) string { return redactCode(s, secrets) }
 	err := &APIError{RC: redact(found.RC), Message: redact(found.Message), Code: redact(found.Message), Validation: found.Validation}
 	if err.Message == "" && (answer.Code != "" || answer.Message != "") {
 		err.RC, err.Code, err.Message = redact(answer.Code), redact(answer.Code), redact(answer.Message)

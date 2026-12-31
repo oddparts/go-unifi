@@ -183,6 +183,34 @@ func (l *recordedLog) Info(msg string, kv ...any)  { l.add(msg, kv...) }
 func (l *recordedLog) Debug(msg string, kv ...any) { l.add(msg, kv...) }
 func (l *recordedLog) Warn(msg string, kv ...any)  { l.add(msg, kv...) }
 
+func TestRefusalThatRepeatsTheQueryIsRedacted(t *testing.T) {
+	const secret = "synthetic/secret"
+	raw := url.QueryEscape(secret)
+	for _, body := range []string{
+		`{"message":"invalid ticket ` + secret + `, enabled must be true"}`,
+		`{"code":"api.err.` + secret + `"}`, "no ticket " + secret + ", enabled must be true", "no page at /x?ticket=" + raw,
+	} {
+		for _, path := range []string{"x", "moved"} {
+			c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasSuffix(r.URL.Path, "/moved") {
+					http.Redirect(w, r, "/x", http.StatusFound)
+					return
+				}
+				answer(http.StatusBadRequest, body)(w)
+			}).URL})
+			err := c.Do(context.Background(), http.MethodGet, path+"?enabled=true&ticket="+raw, nil, nil)
+			var apiErr *APIError
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("err = %v", err)
+			}
+			text := fmt.Sprint(err, apiErr.Code, apiErr.Body)
+			if strings.Contains(text, secret) || strings.Contains(text, raw) || strings.Contains(body, "true") && !strings.Contains(text, "true") {
+				t.Errorf("%s answered %s: %s", path, body, text)
+			}
+		}
+	}
+}
+
 // A path given to Do and a base URL can carry a credential in any of these parts.
 func TestURLsAreLoggedWithoutCredentials(t *testing.T) {
 	const secret = "synthetic-secret"

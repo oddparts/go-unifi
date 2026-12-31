@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/cookiejar"
+	"net/url"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -295,6 +297,21 @@ func (c *ApiClient) secrets(resp *http.Response) []string {
 	}
 	for _, cookie := range append(sent.Cookies(), resp.Cookies()...) {
 		out = append(out, cookie.Value)
+	}
+	// A shorter value is more likely a filter such as true than a credential.
+	for r := sent; r != nil; r = r.Response.Request {
+		for _, pair := range strings.Split(r.URL.RawQuery, "&") {
+			_, raw, _ := strings.Cut(pair, "=")
+			value, _ := url.QueryUnescape(raw) // empty when it is escaped badly
+			for _, v := range []string{raw, value} {
+				if len(v) >= 5 {
+					out = append(out, v)
+				}
+			}
+		}
+		if r.Response == nil {
+			break
+		}
 	}
 	return out
 }

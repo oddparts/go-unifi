@@ -209,7 +209,7 @@ func TestURLsAreLoggedWithoutCredentials(t *testing.T) {
 	}
 
 	base := "https://" + secret + ":" + secret + "@192.0.2.1/x?ticket=" + secret + "#" + secret
-	c := apiKeyClient(t, Config{BaseURL: "https://192.0.2.1"})
+	c := apiKeyClient(t, Config{BaseURL: scripted(t, func(w http.ResponseWriter, _ *http.Request) { answer(http.StatusOK, "{}")(w) }).URL})
 	raw, _ := json.Marshal(Config{BaseURL: base})
 	prints := []any{Config{BaseURL: base}, string(raw)}
 	for _, bad := range []string{

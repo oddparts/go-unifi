@@ -310,6 +310,7 @@ func TestNoErrorHoldsASecretInAnySpelling(t *testing.T) {
 		"https://feeds.example/list?c3ludGhldGljLXRva2VuIQ==":            "c3ludGhldGljLXRva2VuIQ",
 		"https://u:synthetic-1@feeds.example/list?owner=ops@example.org": "synthetic-1", "https://u:synthetic-2@feeds.example/@team/list": "synthetic-2",
 		"feeds.example?token=synthetic-3": "synthetic-3", "feeds.example?synthetic-4": "synthetic-4", "u:synthetic-5@feeds.example": "synthetic-5",
+		"?synthetic-6": "synthetic-6",
 	} {
 		cases[raw] = sent{"x", map[string]any{"url": raw}, []string{secret}}
 	}
@@ -392,9 +393,18 @@ func TestNoErrorHoldsAPartOfARandomAddress(t *testing.T) {
 			between = append(between, " ", `"`, "%20", "%22", `\`, `\n`, "\n", "é")
 		}
 		password, token := words(1+rnd.IntN(4), between...), words(1+rnd.IntN(4), between...)
-		address := pick("https://", "http://", "//", "") + pick(words(1)+":", ":", "") + password + "@" +
-			pick("feeds.example", "h", "192.0.2.1") + pick("", ":8443") + pick("", "/", "/a/b", "/@team") +
-			pick("?", "?t=", "?a=1&t=", "?a=o@example.org&t=", "?=", "#", "?a&") + token + pick("", "=", "==", "&b=2", "#top")
+		address := pick("https://", "http://", "//", "")
+		if rnd.IntN(3) > 0 {
+			address += pick(words(1)+":", ":", "") + password + "@"
+		} else {
+			password = ""
+		}
+		address += pick("feeds.example", "h", "192.0.2.1:8443", "") + pick("", "/", "/a/b", "/@team")
+		mark := pick("?", "?t=", "?a=1&t=", "?a=o@example.org&t=", "?=", "?a&", "#")
+		if address == "" {
+			mark = "?" // "#1" is an ordinary word
+		}
+		address += mark + token + pick("", "=", "==", "&b=2", "#top")
 		request := `{"name":"x"}`
 		quotes := []string{address}
 		if inRequest {

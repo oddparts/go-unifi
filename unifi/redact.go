@@ -79,11 +79,11 @@ var (
 )
 
 // looksPrivate reports whether a word can be an address with a user, a query or a
-// fragment. An ordinary word can end in ? or start with #.
+// fragment. An ordinary word can end in ? or start with # or @.
 func looksPrivate(word string) bool {
 	const marks = "@?#"
 	return strings.ContainsAny(word, marks) && (strings.ContainsAny(word, "/=") ||
-		strings.LastIndexAny(word, marks) > 0 && strings.IndexAny(word, marks) < len(word)-1)
+		strings.IndexAny(word, marks) < len(word)-1 && (strings.LastIndexAny(word, marks) > 0 || word[0] == '?'))
 }
 
 func hiddenBytes(text string, secrets []string) []bool {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"oddparts.dev/go-unifi/internal/behavior"
+	"oddparts.dev/go-unifi/internal/rebuild"
 )
 
 // git runs in root and returns what it printed.
@@ -55,52 +57,108 @@ type proposal struct {
 	API, Repository, Token string
 }
 
-// isCaptureOutput reports whether -complete writes the file at path.
+// isCaptureOutput reports whether -complete writes the file at path. A new schema
+// document is not one: git ignores them, as they are not redistributed.
 func isCaptureOutput(path string) bool {
 	switch path {
-	case "schemas/ARTIFACT", "schemas/FLOOR_VERSION", "schemas/GENERATED_SHA256", "schemas/SOURCE", "schemas/VERSION",
-		"schemas/capture.lock.json", behavior.Path, behavior.MeasuredPath, seededImagePath:
+	case "schemas/ARTIFACT", "schemas/GENERATED_SHA256", "schemas/SOURCE", "schemas/VERSION", "schemas/capture.lock.json",
+		behavior.Path, behavior.MeasuredPath, seededImagePath, "meta/meta.generated.go", "unifi/devicestate_string.go":
 		return true
 	}
 	dir, name := filepath.Split(path)
-	switch top, _, _ := strings.Cut(path, "/"); top {
-	case "schemas":
-		return (strings.HasPrefix(dir, "schemas/floor/") || strings.HasPrefix(dir, "schemas/union/")) &&
-			(strings.HasSuffix(name, ".json") || name == ".extracted")
-	case "unifi", "meta":
-		return strings.HasSuffix(name, ".generated.go") || strings.HasSuffix(name, "_string.go")
+	switch dir {
+	case "schemas/union/fields/":
+		return strings.HasSuffix(name, ".json")
+	case "unifi/", "unifi/settings/": // generation removes others, and checkGenerated finds later ones
+		return strings.HasSuffix(name, ".generated.go")
 	}
 	return false
 }
 
-// captureChanges lists what the capture changed in root, and fails if anything
-// else differs from HEAD: it would end up in a public pull request.
-func captureChanges(root string) ([]string, error) {
-	// --branch puts a header first, which keeps git from trimming a status.
-	status, err := git(root, "status", "--porcelain", "--branch", "--no-renames", "--untracked-files=all", "-z")
+// checkGenerated fails if the generated files are not those of the last run.
+func checkGenerated(root string) error {
+	stamped, err := os.ReadFile(filepath.Join(root, "schemas", "GENERATED_SHA256"))
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var outputs, others []string
-	for _, entry := range strings.Split(strings.TrimSuffix(status, "\x00"), "\x00")[1:] {
-		if path := entry[3:]; isCaptureOutput(path) {
-			outputs = append(outputs, path)
-		} else {
+	digest, err := rebuild.OutputDigest(root)
+	if err == nil && digest != strings.TrimSpace(string(stamped)) {
+		err = errors.New("the generated files are not as go generate left them")
+	}
+	return err
+}
+
+// captureChanges splits a list of paths that each end in NUL. It fails on one the
+// capture does not write: it would end up in a public pull request.
+func captureChanges(list string) ([]string, error) {
+	paths := strings.FieldsFunc(list, func(r rune) bool { return r == 0 })
+	var others []string
+	for _, path := range paths {
+		if !isCaptureOutput(path) {
 			others = append(others, path)
 		}
 	}
 	if len(others) > 0 {
 		return nil, fmt.Errorf("the capture did not make these changes, so remove them first: %s", strings.Join(others, ", "))
 	}
-	return outputs, nil
+	return paths, nil
+}
+
+// commitCapture commits what the capture changed in root on top of base, and
+// returns the commit. A hook or another process may have added to it since the
+// look at the tree, so the commit itself is checked too.
+func commitCapture(root, base string, changed []string, message ...string) (string, error) {
+	// Without -f git refuses even a tracked file in a directory it ignores.
+	if _, err := git(root, append([]string{"add", "-f", "--"}, changed...)...); err != nil {
+		return "", err
+	}
+	if _, err := git(root, append([]string{"commit", "-q"}, message...)...); err != nil {
+		return "", err
+	}
+	line, err := git(root, "rev-list", "--parents", "-n1", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	commit, parents, _ := strings.Cut(line, " ")
+	if parents != base {
+		return "", fmt.Errorf("the commit %s is not directly on %s", commit, base)
+	}
+	committed, err := git(root, "diff-tree", "-r", "--no-renames", "--name-only", "-z", base, commit)
+	if err == nil {
+		_, err = captureChanges(committed)
+	}
+	return commit, err
 }
 
 // propose pushes the capture to a branch named for its release and base, and
 // opens the pull request. It never writes to a branch that is already there.
 // The branch is "" when the capture changes nothing.
 func propose(ctx context.Context, client *http.Client, p proposal) (string, error) {
-	changed, err := captureChanges(p.Root)
+	// Any other commit of HEAD would be published along with the capture.
+	head, err := git(p.Root, "rev-parse", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	tip, err := git(p.Root, "ls-remote", "origin", "refs/heads/"+p.Base)
+	if err != nil {
+		return "", err
+	}
+	if base, _, _ := strings.Cut(tip, "\t"); base != head {
+		return "", fmt.Errorf("HEAD is %s and %s is %q: capture on the branch as it is now", head, p.Base, base)
+	}
+	tracked, err := git(p.Root, "diff", "--name-only", "--no-renames", "-z", "HEAD")
+	if err != nil {
+		return "", err
+	}
+	untracked, err := git(p.Root, "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return "", err
+	}
+	changed, err := captureChanges(tracked + untracked)
 	if err != nil || len(changed) == 0 {
+		return "", err
+	}
+	if err := checkGenerated(p.Root); err != nil {
 		return "", err
 	}
 	read := func(path string) (string, error) {
@@ -128,18 +186,13 @@ func propose(ctx context.Context, client *http.Client, p proposal) (string, erro
 	if existing != "" {
 		return "", fmt.Errorf("%s already holds another capture of %s: merge or delete it, then capture again", branch, version)
 	}
-	for _, args := range [][]string{
-		append([]string{"add", "--"}, changed...),
-		{"commit", "-q", "-m", "schemas: capture UniFi Network " + version, "-m", "Regenerated from " + source},
-		// The empty lease refuses a branch that appeared since the look above.
-		{"push", "-q", "--force-with-lease=refs/heads/" + branch + ":", "origin", "HEAD:refs/heads/" + branch},
-	} {
-		if _, err := git(p.Root, args...); err != nil {
-			return "", err
-		}
-	}
-	pushed, err := git(p.Root, "rev-parse", "HEAD")
+	pushed, err := commitCapture(p.Root, head, changed,
+		"-m", "schemas: capture UniFi Network "+version, "-m", "Regenerated from "+source)
 	if err != nil {
+		return "", err
+	}
+	// The empty lease refuses a branch that appeared since the look above.
+	if _, err := git(p.Root, "push", "-q", "--force-with-lease=refs/heads/"+branch+":", "origin", pushed+":refs/heads/"+branch); err != nil {
 		return "", err
 	}
 	refused, err := p.open(ctx, client, branch, "Update to UniFi Network "+version, body)

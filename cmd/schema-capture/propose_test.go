@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"oddparts.dev/go-unifi/internal/rebuild"
 )
 
 func mustGit(t *testing.T, root string, args ...string) string {
@@ -34,8 +35,13 @@ func captureClone(t *testing.T) string {
 	origin, clone := t.TempDir(), t.TempDir()
 	mustGit(t, origin, "init", "-q", "--bare", "-b", "main")
 	mustGit(t, clone, "clone", "-q", origin, ".")
+	ignored, err := os.ReadFile("../../.gitignore")
+	require.NoError(t, err)
+	writeFile(t, clone, ".gitignore", string(ignored))
+	writeFile(t, clone, "schemas/union/fields/Old.json", "{}")
 	writeCapture(t, clone, "11.0.0", oldDigest)
 	mustGit(t, clone, "add", "-A")
+	mustGit(t, clone, "add", "-f", "schemas/union/fields/Old.json")
 	mustGit(t, clone, "commit", "-q", "-m", "one")
 	mustGit(t, clone, "push", "-q", "origin", "HEAD:main")
 	mustGit(t, clone, "fetch", "-q", "origin")
@@ -47,14 +53,31 @@ var (
 	newDigest = "sha256:" + strings.Repeat("b", 64)
 )
 
+func writeFile(t *testing.T, root, path, content string) {
+	t.Helper()
+	file := filepath.Join(root, filepath.FromSlash(path))
+	require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
+	require.NoError(t, os.WriteFile(file, []byte(content), 0o644))
+}
+
 func writeCapture(t *testing.T, root, version, digest string) {
 	t.Helper()
-	require.NoError(t, os.MkdirAll(filepath.Join(root, "schemas"), 0o755))
-	for name, content := range map[string]string{
-		"VERSION": version + "\n", "ARTIFACT": "r.example/o/i@" + digest + "?platform=linux/amd64\n",
+	for path, content := range map[string]string{
+		"schemas/VERSION": version + "\n", "schemas/ARTIFACT": "r.example/o/i@" + digest + "?platform=linux/amd64\n",
+		"schemas/SOURCE": version, "schemas/capture.lock.json": "{}",
+		"meta/meta.generated.go": "package meta", "unifi/a.generated.go": "package unifi",
 	} {
-		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", name), []byte(content), 0o644))
+		writeFile(t, root, path, content)
 	}
+	stamp(t, root)
+}
+
+// stamp records the generated files, as go generate does last.
+func stamp(t *testing.T, root string) {
+	t.Helper()
+	generated, err := rebuild.OutputDigest(root)
+	require.NoError(t, err)
+	writeFile(t, root, "schemas/GENERATED_SHA256", generated+"\n")
 }
 
 // pullRequests answers status to every request and keeps what was sent.
@@ -95,40 +118,84 @@ func TestProposeOpensOneBranchPerRelease(t *testing.T) {
 }
 
 func TestProposeRefusesChangesTheCaptureDidNotMake(t *testing.T) {
-	for _, staged := range []bool{false, true} {
+	for path, want := range map[string]string{
+		"schemas/.env":                        "schemas/.env",
+		"meta/status_string.go":               "meta/status_string.go",
+		"unifi/testdata/example.generated.go": "unifi/testdata/example.generated.go",
+		"unifi/x.generated.go":                "not as go generate left them",
+	} {
+		for _, staged := range []bool{false, true} {
+			root := captureClone(t)
+			p, opened := pullRequests(t, root, http.StatusCreated)
+			writeCapture(t, root, "12.0.1", newDigest)
+			writeFile(t, root, path, "TOKEN=synthetic\n")
+			if staged {
+				mustGit(t, root, "add", "-A")
+			}
+
+			_, err := propose(t.Context(), http.DefaultClient, p)
+			require.ErrorContains(t, err, want)
+			require.NotContains(t, err.Error(), "schemas/VERSION")
+			require.Empty(t, *opened)
+			require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
+		}
+	}
+}
+
+func TestProposeRefusesACommitThatIsNotOnTheBase(t *testing.T) {
+	root := captureClone(t)
+	p, opened := pullRequests(t, root, http.StatusCreated)
+	writeFile(t, root, "notes.txt", "private")
+	mustGit(t, root, "add", "-A")
+	mustGit(t, root, "commit", "-q", "-m", "not pushed")
+	writeCapture(t, root, "12.0.1", newDigest)
+
+	_, err := propose(t.Context(), http.DefaultClient, p)
+	require.ErrorContains(t, err, "capture on the branch as it is now")
+	require.Empty(t, *opened)
+	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
+}
+
+// A hook can change what is committed after the look at the tree.
+func TestProposeChecksTheCommitBeforeThePush(t *testing.T) {
+	for hook, tc := range map[string]struct{ script, want string }{
+		"pre-commit":  {"echo private > notes.txt && git add notes.txt", "notes.txt"},
+		"post-commit": {"git -c core.hooksPath=/dev/null commit -q --allow-empty -m more", "is not directly on"},
+	} {
 		root := captureClone(t)
 		p, opened := pullRequests(t, root, http.StatusCreated)
 		writeCapture(t, root, "12.0.1", newDigest)
-		require.NoError(t, os.WriteFile(filepath.Join(root, "schemas", ".env"), []byte("TOKEN=synthetic\n"), 0o600))
-		if staged {
-			mustGit(t, root, "add", "-A")
-		}
+		file := filepath.Join(root, ".git", "hooks", hook)
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
+		require.NoError(t, os.WriteFile(file, []byte("#!/bin/sh\n"+tc.script+"\n"), 0o755))
 
 		_, err := propose(t.Context(), http.DefaultClient, p)
-		require.ErrorContains(t, err, "schemas/.env")
-		require.NotContains(t, err.Error(), "schemas/VERSION")
+		require.ErrorContains(t, err, tc.want)
 		require.Empty(t, *opened)
 		require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 	}
 }
 
+// Git ignores a new schema document, which is not redistributed.
 func TestProposeCommitsEveryCaptureOutput(t *testing.T) {
 	root := captureClone(t)
 	p, _ := pullRequests(t, root, http.StatusCreated)
 	writeCapture(t, root, "12.0.1", newDigest)
 	outputs := []string{
-		"integration/livetest/images.go", "meta/meta.generated.go", "schemas/union/fields/New.json",
-		"unifi/devicestate_string.go", "unifi/settings/new.generated.go",
+		"integration/livetest/images.go", "meta/meta.generated.go", "schemas/ARTIFACT", "schemas/GENERATED_SHA256",
+		"schemas/SOURCE", "schemas/VERSION", "schemas/behavior.json", "schemas/capture.lock.json",
+		"schemas/union/fields/Old.json", "unifi/devicestate_string.go", "unifi/settings/new.generated.go",
 	}
 	for _, path := range outputs {
-		file := filepath.Join(root, filepath.FromSlash(path))
-		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
-		require.NoError(t, os.WriteFile(file, []byte("new"), 0o644))
+		if path != "schemas/ARTIFACT" && path != "schemas/VERSION" {
+			writeFile(t, root, path, "new")
+		}
 	}
+	writeFile(t, root, "schemas/union/fields/New.json", "new")
+	stamp(t, root)
 	branch, err := propose(t.Context(), http.DefaultClient, p)
 	require.NoError(t, err)
-	require.Equal(t, strings.Join(append(outputs[:2:2], "schemas/ARTIFACT", "schemas/VERSION", outputs[2], outputs[3], outputs[4]), "\n"),
-		mustGit(t, root, "diff", "--name-only", "origin/main", "origin/"+branch))
+	require.Equal(t, strings.Join(outputs, "\n"), mustGit(t, root, "diff", "--name-only", "origin/main", "origin/"+branch))
 }
 
 func TestProposeLeavesAnExistingBranchAlone(t *testing.T) {

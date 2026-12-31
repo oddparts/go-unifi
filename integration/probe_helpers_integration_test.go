@@ -39,7 +39,7 @@ func createdID(t *testing.T, body any) string {
 	t.Helper()
 	id := objectID(firstData(t, body))
 	if id == "" {
-		t.Fatalf("the create answered no id: %s", jsonText(body))
+		t.Fatal("the create answered no id") // the answer can repeat a key
 	}
 	return id
 }

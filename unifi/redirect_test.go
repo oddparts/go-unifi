@@ -229,6 +229,16 @@ func TestRefusalThatRepeatsAShortQueryCredentialIsRedacted(t *testing.T) {
 	}
 }
 
+// Body holds an answer without a message, encoded again with a&b as a\u0026b.
+func TestShortQueryCredentialIsRedactedFromTheBody(t *testing.T) {
+	c, _ := answering(t, http.StatusBadRequest, `{"detail":"invalid password a&b"}`)
+	err := c.Do(context.Background(), http.MethodGet, "x?password=a%26b", nil, nil)
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || !strings.Contains(apiErr.Body, "invalid password [redacted]") || strings.Contains(err.Error(), `a\u0026b`) {
+		t.Errorf("err = %v", err)
+	}
+}
+
 // A path given to Do and a base URL can carry a credential in any of these parts.
 func TestURLsAreLoggedWithoutCredentials(t *testing.T) {
 	const secret = "synthetic-secret"

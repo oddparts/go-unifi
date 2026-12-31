@@ -837,13 +837,15 @@ func scrub(text string, secrets []string) string {
 		if secret == "" {
 			continue
 		}
+		replace := strings.ReplaceAll
 		if len(secret) < 5 && !fourDigits.MatchString(secret) {
-			text = replaceWord(text, secret, redactedText)
-			continue
+			replace = replaceWord
 		}
-		text = strings.ReplaceAll(text, secret, redactedText)
-		if quoted, err := json.Marshal(secret); err == nil {
-			text = strings.ReplaceAll(text, string(quoted[1:len(quoted)-1]), redactedText)
+		text = replace(text, secret, redactedText)
+		if b, err := json.Marshal(secret); err == nil {
+			if quoted := string(b[1 : len(b)-1]); quoted != secret {
+				text = replace(text, quoted, redactedText)
+			}
 		}
 	}
 	return text

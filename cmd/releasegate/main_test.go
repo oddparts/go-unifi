@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -130,9 +131,38 @@ func repository(t *testing.T) string {
 	mustGit(t, "init", "-q", "--bare", "-b", "main", origin)
 	mustGit(t, "clone", "-q", origin, clone)
 	t.Chdir(clone)
-	mustGit(t, "commit", "-q", "--allow-empty", "-m", "one")
+	return commitGate(t, "one")
+}
+
+// commitGate pushes a commit to main that has text for each of gateFiles.
+func commitGate(t *testing.T, text string) string {
+	t.Helper()
+	for _, file := range gateFiles {
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustGit(t, "add", "-A")
+	mustGit(t, "commit", "-q", "-m", text)
 	mustGit(t, "push", "-q", "origin", "HEAD:main")
 	return mustGit(t, "rev-parse", "HEAD")
+}
+
+func TestCutRefusesACommitWithAnOlderGate(t *testing.T) {
+	statuses, _ := fixtures(t)
+	old := repository(t)
+	current := commitGate(t, "two")
+	forge(t, statuses, []actionRun{liveRun(1, "success", old, `{}`)})
+	if err := cut("v1.2.3", old); err == nil || !strings.Contains(err.Error(), "older gate") {
+		t.Errorf("a commit with an older gate: %v", err)
+	}
+	forge(t, statuses, []actionRun{liveRun(1, "success", current, `{}`)})
+	if err := cut("v1.2.3", current); err != nil {
+		t.Error(err)
+	}
 }
 
 func TestCut(t *testing.T) {

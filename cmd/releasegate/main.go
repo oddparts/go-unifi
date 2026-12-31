@@ -36,6 +36,10 @@ const liveWorkflow = "integration.yaml"
 // ciWorkflow posts requiredChecks, on every server the commit is pushed to.
 const ciWorkflow = "ci.yaml"
 
+// gateFiles decide what a tag must pass before it is published. The publishing
+// workflow runs them as the tagged commit has them.
+var gateFiles = []string{"cmd/releasegate/main.go", ".github/workflows/release.yaml"}
+
 // checksWait bounds how long verify waits for a run of ciWorkflow to end.
 var checksWait, checksPoll = 45 * time.Minute, 30 * time.Second
 
@@ -92,6 +96,15 @@ func check(sha string) error {
 	}
 	if err := onMain(sha); err != nil {
 		return err
+	}
+	for _, file := range gateFiles {
+		want, err := git("rev-parse", "origin/main:"+file)
+		if err != nil {
+			return err
+		}
+		if got, err := git("rev-parse", sha+":"+file); err != nil || got != want {
+			return fmt.Errorf("%s does not have main's %s, so an older gate would check the tag: release a later commit", sha, file)
+		}
 	}
 	missing, err := missingChecks(sha)
 	if err != nil {

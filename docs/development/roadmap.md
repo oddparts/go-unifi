@@ -131,15 +131,14 @@ much as it adds gets rejected or re-scoped.
 Order: unifi-containers first (image with updated Network app), because
 item 1 re-measures against it and item 7 depends on it. Then this repo's
 items land on main untagged. The provider derives against a pinned commit
-throughout. When the work is proven, each project cuts exactly one tag
-(one image release, one SDK tag, one provider tag) on James's word, and
-nothing before.
+throughout. When the work is proven, a maintainer cuts one tag per project
+(one image release, one SDK tag, one provider tag), and nothing before.
 
 ## Beyond this cycle
 
 The plan above is one cycle, and the direction it serves is longer. What
 follows is ordered by dependency, not by date. A cycle ends when its work is
-proven, and the next begins on James's word.
+proven, and a maintainer starts the next.
 
 ### Next cycle: the controller train becomes routine
 
@@ -180,6 +179,6 @@ These outlive any cycle:
   does is consumed from the controller, never copied by hand.
 - Net reduction: a change that adds more maintained code than it retires is
   rejected or re-scoped, per pull request.
-- One tag per lane per cycle, cut on James's word. Automation-driven lanes
+- One tag per lane per cycle, cut by a maintainer. Automation-driven lanes
   tag on their own machinery. Work lands on main, and consumers pin commits.
 - Upstream ubiquiti-community is never touched.

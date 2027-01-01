@@ -73,6 +73,9 @@ func TestMergeApplicabilityFirstSweep(t *testing.T) {
 	if !reflect.DeepEqual(got.AppliesWhen, want) {
 		t.Errorf("applies_when = %v, want %v", got.AppliesWhen, want)
 	}
+	if !slices.Equal(got.RefusedEverywhere, []string{"refused"}) {
+		t.Errorf("refused_everywhere = %v, want [refused]", got.RefusedEverywhere)
+	}
 }
 
 // TestMergeApplicabilityKeepsOtherProbesBranches checks two probes that
@@ -104,54 +107,46 @@ func TestMergeApplicabilityKeepsOtherProbesBranches(t *testing.T) {
 	}
 }
 
-// TestDeriveAppliesWhenBaseBody checks a branch lists the fields its base
-// body sent, which have no outcome there, and that a branch with no
-// outcomes recorded says nothing.
-func TestDeriveAppliesWhenBaseBody(t *testing.T) {
-	got := DeriveAppliesWhen([]string{"k=client", "k=lan", "k=old"}, map[string]map[string]string{
-		// peer_ip is in the client's base body, so it has no outcome there.
+// TestMergeApplicabilityBaseBody checks a branch lists the fields its base
+// body sent, which have no entry in Measured.
+func TestMergeApplicabilityBaseBody(t *testing.T) {
+	first := sweepOf([]string{"k=client"}, map[string]map[string]string{
 		"k=client": {"mtu": OutcomeStripped},
-		"k=lan": {
-			"peer_ip": OutcomeStripped, "mtu": OutcomeStored,
-			"mtu" + InvalidSuffix: refusal,
-		},
-	}, nil)
+	})
+	first.Bodies = map[string][]string{"k=client": {"k", "peer_ip"}}
+	second := sweepOf([]string{"k=lan"}, map[string]map[string]string{
+		"k=lan": {"peer_ip": OutcomeStripped, "mtu": OutcomeStored},
+	})
+	second.Bodies = map[string][]string{"k=lan": {"k"}}
 	want := map[string][]string{"peer_ip": {"k=client"}, "mtu": {"k=lan"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("applies_when = %v, want %v", got, want)
+	for order, got := range map[string]WriteContract{
+		"client then lan": MergeApplicability(MergeApplicability(WriteContract{}, first), second),
+		"lan then client": MergeApplicability(MergeApplicability(WriteContract{}, second), first),
+	} {
+		if !reflect.DeepEqual(got.AppliesWhen, want) {
+			t.Errorf("%s: applies_when = %v, want %v", order, got.AppliesWhen, want)
+		}
 	}
 }
 
-// TestUnexplainedGapsNeedARecordedBody checks the gap rule once bodies are
-// recorded: a field with no outcome on a branch whose body sent it is
-// stored there, and one the body did not send is neither listed nor
-// silently counted, but named.
+// TestUnexplainedGapsNeedARecordedBody checks the gap rule for a sweep with
+// recorded bodies: a field missing from Measured and Outcomes on a branch
+// whose body did not send it is named.
 func TestUnexplainedGapsNeedARecordedBody(t *testing.T) {
-	w := WriteContract{
-		Branches: []string{"k=client", "k=lan"},
-		FieldOutcomes: map[string]map[string]string{
-			// peer_ip is in the client body; dns has no outcome on the
-			// client and the body did not send it.
-			"k=client": {"mtu": OutcomeStripped},
-			"k=lan":    {"peer_ip": OutcomeStripped, "mtu": OutcomeStored, "dns": OutcomeStored},
-		},
-		BranchBodies: map[string][]string{
-			"k=client": {"k", "peer_ip"},
-			"k=lan":    {"k"},
-		},
+	s := sweepOf([]string{"k=client", "k=lan"}, map[string]map[string]string{
+		"k=client": {"mtu": OutcomeStripped},
+		"k=lan":    {"peer_ip": OutcomeStripped, "mtu": OutcomeStored, "dns": OutcomeStored},
+	})
+	s.Bodies = map[string][]string{
+		"k=client": {"k", "peer_ip"},
+		"k=lan":    {"k"},
 	}
-	got := DeriveAppliesWhen(w.Branches, w.FieldOutcomes, w.BranchBodies)
-	want := map[string][]string{"peer_ip": {"k=client"}, "mtu": {"k=lan"}, "dns": {"k=lan"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("applies_when = %v, want %v", got, want)
-	}
-	if gaps := UnexplainedGaps(w); !reflect.DeepEqual(gaps, []string{"k=client: dns"}) {
+	if gaps := UnexplainedGaps(s); !reflect.DeepEqual(gaps, []string{"k=client: dns"}) {
 		t.Errorf("gaps = %v, want [k=client: dns]", gaps)
 	}
 
-	// A branch recorded before bodies were kept is not checked.
-	w.BranchBodies = nil
-	if gaps := UnexplainedGaps(w); gaps != nil {
+	s.Bodies = nil
+	if gaps := UnexplainedGaps(s); gaps != nil {
 		t.Errorf("gaps without bodies = %v, want none", gaps)
 	}
 }
@@ -200,9 +195,9 @@ func TestMergeApplicabilityFlagsDoNotDependOnOrder(t *testing.T) {
 }
 
 // TestMergeApplicabilityPerBranchFacts runs two probes that split the
-// branches: each replaces only its own branches' ControllerPopulates and
-// FieldOutcomes, a measured branch that filled in nothing keeps an empty
-// list, and a branch that stops being measured takes its entries with it.
+// branches: each replaces only its own branches' ControllerPopulates, a
+// measured branch that filled in nothing keeps an empty list, and a branch
+// that stops being measured takes its entries with it.
 func TestMergeApplicabilityPerBranchFacts(t *testing.T) {
 	a := sweepOf([]string{"k=a"}, map[string]map[string]string{
 		"k=a": {"x": OutcomeStored, "y": OutcomeUnmeasured("an object"), "z": OutcomeStripped},
@@ -213,15 +208,8 @@ func TestMergeApplicabilityPerBranchFacts(t *testing.T) {
 	})
 	got := MergeApplicability(MergeApplicability(WriteContract{}, a), b)
 	wantPop := map[string][]string{"k=a": {"dhcpd_start", "mtu"}, "k=b": {}}
-	wantOut := map[string]map[string]string{
-		"k=a": {"x": "stored", "y": "unmeasured: an object", "z": "stripped"},
-		"k=b": {"x": "stripped", "y": "unmeasured: an object", "z": "stripped"},
-	}
 	if !reflect.DeepEqual(got.ControllerPopulates, wantPop) {
 		t.Errorf("controller_populates = %#v, want %#v", got.ControllerPopulates, wantPop)
-	}
-	if !reflect.DeepEqual(got.FieldOutcomes, wantOut) {
-		t.Errorf("field_outcomes = %v, want %v", got.FieldOutcomes, wantOut)
 	}
 	if drift := ApplicabilityDrift(got, a); len(drift) != 0 {
 		t.Errorf("re-measuring k=a unchanged reports drift: %v", drift)
@@ -242,25 +230,21 @@ func TestMergeApplicabilityPerBranchFacts(t *testing.T) {
 	wantDrift := []string{
 		`applies_when z: recorded [], measured ["k=b"]`,
 		`controller_populates k=b: recorded [], measured ["mtu"]`,
-		`field_outcomes k=b x: recorded "stripped", measured "refused 400 api.err.Invalid (sent \"probe\")"`,
-		`field_outcomes k=b z: recorded "stripped", measured "stored"`,
 	}
 	if drift := ApplicabilityDrift(got, b2); !slices.Equal(drift, wantDrift) {
 		t.Errorf("drift =\n  %q\nwant\n  %q", drift, wantDrift)
 	}
 	again := MergeApplicability(got, b2)
-	if !slices.Equal(again.ControllerPopulates["k=a"], []string{"dhcpd_start", "mtu"}) ||
-		!reflect.DeepEqual(again.FieldOutcomes["k=a"], wantOut["k=a"]) {
-		t.Errorf("k=a changed when another probe recorded: %v %v", again.ControllerPopulates, again.FieldOutcomes)
+	if !slices.Equal(again.ControllerPopulates["k=a"], []string{"dhcpd_start", "mtu"}) {
+		t.Errorf("k=a changed when another probe recorded: %v", again.ControllerPopulates)
 	}
 
-	// k=a stops creating: one line per per-branch fact says it went.
+	// k=a stops creating: its branch and populated fields drop.
 	gone := ApplicabilitySweep{Owned: []string{"k=a"}}
 	wantDrift = []string{
 		`branches: recorded ["k=a" "k=b"], measured ["k=b"]`,
 		`applies_when x: recorded ["k=a"], measured []`,
 		`controller_populates k=a: recorded ["dhcpd_start" "mtu"], now unmeasured`,
-		`field_outcomes k=a: recorded 3 fields, now unmeasured`,
 	}
 	if drift := ApplicabilityDrift(got, gone); !slices.Equal(drift, wantDrift) {
 		t.Errorf("drift =\n  %q\nwant\n  %q", drift, wantDrift)
@@ -268,9 +252,6 @@ func TestMergeApplicabilityPerBranchFacts(t *testing.T) {
 	after := MergeApplicability(got, gone)
 	if _, ok := after.ControllerPopulates["k=a"]; ok {
 		t.Errorf("controller_populates kept the unmeasured k=a: %v", after.ControllerPopulates)
-	}
-	if _, ok := after.FieldOutcomes["k=a"]; ok {
-		t.Errorf("field_outcomes kept the unmeasured k=a: %v", after.FieldOutcomes)
 	}
 }
 
@@ -318,51 +299,6 @@ func TestControllerPopulated(t *testing.T) {
 	}
 	if got := ControllerPopulated([2]map[string]any{{"a": ""}, {"a": ""}}, nil); got == nil || len(got) != 0 {
 		t.Errorf("ControllerPopulated with nothing filled in = %#v, want an empty list", got)
-	}
-}
-
-// TestMergeApplicabilityValidatedOn checks ValidatedOn is assembled from
-// each probe's branches: a refusal lists the branch, an accepted invalid
-// value leaves the field listed with that branch out, and a skipped try
-// counts as untried.
-func TestMergeApplicabilityValidatedOn(t *testing.T) {
-	refusedVLAN := OutcomeRefused(400, "api.err.VlanInvalid", int64(-1), false)
-	a := ApplicabilitySweep{
-		Owned:    []string{"k=a"},
-		Measured: map[string]map[string]FieldApplicability{"k=a": {"vlan": stored, "mtu": stored, "flag": stored}},
-		Outcomes: map[string]map[string]string{"k=a": {
-			"vlan": OutcomeStored, "vlan" + InvalidSuffix: refusedVLAN,
-			"mtu": OutcomeStored, "mtu" + InvalidSuffix: OutcomeStored,
-			"flag": OutcomeStored, "flag" + InvalidSuffix: OutcomeSkipped("a boolean has no invalid value"),
-		}},
-	}
-	b := ApplicabilitySweep{
-		Owned:    []string{"k=b"},
-		Measured: map[string]map[string]FieldApplicability{"k=b": {"vlan": stored, "mtu": stripped}},
-		Outcomes: map[string]map[string]string{"k=b": {
-			"vlan": OutcomeStored, "vlan" + InvalidSuffix: OutcomeNotAsSent,
-			"mtu": OutcomeStripped,
-		}},
-	}
-	want := map[string][]string{"vlan": {"k=a"}, "mtu": {}}
-	for order, got := range map[string]WriteContract{
-		"a then b": MergeApplicability(MergeApplicability(WriteContract{}, a), b),
-		"b then a": MergeApplicability(MergeApplicability(WriteContract{}, b), a),
-	} {
-		if !reflect.DeepEqual(got.ValidatedOn, want) {
-			t.Errorf("%s: validated_on = %v, want %v", order, got.ValidatedOn, want)
-		}
-	}
-
-	got := MergeApplicability(MergeApplicability(WriteContract{}, a), b)
-	b.Outcomes["k=b"]["vlan"+InvalidSuffix] = OutcomeRefused(400, "api.err.VlanInvalid", int64(-1), false)
-	wantDrift := []string{
-		`validated_on vlan: recorded ["k=a"], measured ["k=a" "k=b"]`,
-		`field_outcomes k=b vlan invalid: recorded "accepted, not stored as sent", ` +
-			`measured "refused 400 api.err.VlanInvalid (sent -1)"`,
-	}
-	if drift := ApplicabilityDrift(got, b); !slices.Equal(drift, wantDrift) {
-		t.Errorf("drift =\n  %q\nwant\n  %q", drift, wantDrift)
 	}
 }
 

@@ -407,15 +407,8 @@ func TestPublishedWireGuardClientApplicability(t *testing.T) {
 		if got := w.ControllerPopulates[file]; !slices.Equal(got, tc.fileFill) {
 			t.Errorf("%s %s controller populates %v, want %v", tc.release, file, got, tc.fileFill)
 		}
-		outcomes := w.FieldOutcomes
-		if got, want := outcomes[manual]["wireguard_client_preshared_key_enabled"], "refused 400 api.err.WireguardInvalidKey (sent true)"; got != want {
-			t.Errorf("%s %s preshared_key_enabled = %q, want %q", tc.release, manual, got, want)
-		}
-		if got := outcomes[file]["wireguard_client_peer_port invalid"]; got != "refused 400 api.err.InvalidValue (sent -1)" {
-			t.Errorf("%s %s peer_port invalid = %q", tc.release, file, got)
-		}
-		if !slices.Contains(w.ValidatedOn["wireguard_client_peer_port"], file) {
-			t.Errorf("%s does not publish wireguard_client_peer_port as validated on %s", tc.release, file)
+		if got := w.AppliesWhen["wireguard_client_preshared_key_enabled"]; !slices.Contains(got, file) || slices.Contains(got, manual) {
+			t.Errorf("%s preshared_key_enabled applies_when = %v, want %s only", tc.release, got, file)
 		}
 		if !slices.Contains(w.SecretInClear, "x_wireguard_private_key") {
 			t.Errorf("%s does not publish x_wireguard_private_key as returned in the clear", tc.release)

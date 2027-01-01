@@ -95,28 +95,18 @@ func storedOutcome(stored map[string]any, field string, sent any) string {
 	}
 }
 
-// compareFieldOutcomes reports where a sweep's outcomes differ from what the
-// release's artifact recorded for the resource. Only recorded branches and
-// fields are compared: one the artifact lacks is a new measurement, which
-// the next record run writes.
-func compareFieldOutcomes(t *testing.T, root, resource string, got map[string]map[string]string) {
+// compareRefusedEverywhere reports where a sweep's refused-everywhere fields
+// differ from what the release's artifact recorded for the resource.
+func compareRefusedEverywhere(t *testing.T, root, resource string, outcomes map[string]map[string]string) {
 	t.Helper()
 	art, _, err := behavior.Load(root)
 	if err != nil {
 		t.Fatalf("load %s: %v", behavior.Active(), err)
 	}
-	recorded := art.Writes[resource].FieldOutcomes
-	if len(recorded) == 0 {
-		t.Logf("%s has no recorded field outcomes yet; a record run writes them", resource)
-		return
-	}
-	for _, branch := range slices.Sorted(maps.Keys(recorded)) {
-		for _, field := range slices.Sorted(maps.Keys(recorded[branch])) {
-			want := recorded[branch][field]
-			if g, ok := got[branch][field]; ok && g != want {
-				t.Errorf("%s %s @ %s: measured %q, recorded %q", resource, field, branch, g, want)
-			}
-		}
+	w := art.Writes[resource]
+	got := behavior.RefusedEverywhereFromOutcomes(outcomes, w.AppliesWhen)
+	if !slices.Equal(got, w.RefusedEverywhere) {
+		t.Errorf("%s refused_everywhere = %v, recorded %v", resource, got, w.RefusedEverywhere)
 	}
 }
 

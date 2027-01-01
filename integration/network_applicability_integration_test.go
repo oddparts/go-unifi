@@ -592,7 +592,7 @@ func (r *applicabilityRun) finish(probeName string) {
 			// Every candidate is tried on every branch, so a field with no
 			// outcome must be one the branch's own body sent. Anything else
 			// went unrecorded, and is not written as a fact.
-			if gaps := behavior.UnexplainedGaps(merged); len(gaps) > 0 {
+			if gaps := behavior.UnexplainedGaps(r.sweep); len(gaps) > 0 {
 				t.Fatalf("applicability left fields unrecorded on a branch whose body did not send them: %s",
 					strings.Join(gaps, "; "))
 			}

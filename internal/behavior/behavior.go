@@ -330,15 +330,17 @@ type WriteContract struct {
 	//
 	// A field is present when some branch stored or dropped it, so an empty
 	// list means tried and stored nowhere. A field every branch refused or
-	// could not measure is absent, as is one no branch tried. Derived from
-	// FieldOutcomes when a sweep is merged (behavior.DeriveAppliesWhen),
-	// never recorded on its own.
+	// could not measure is absent, as is one no branch tried.
 	//
 	// Branch keys can overlap: a dynamic-routing site-to-site network
 	// matches both "purpose=site-vpn,vpn_type=ipsec-vpn" and the key that
 	// adds ipsec_dynamic_routing=true. Read the most specific key an object
 	// matches.
 	AppliesWhen map[string][]string `json:"applies_when,omitempty"`
+
+	// RefusedEverywhere lists candidate fields that every branch trying them
+	// refused and no branch stored or stripped.
+	RefusedEverywhere []string `json:"refused_everywhere,omitempty"`
 
 	// ReadOnly lists fields some branch stores but that a second write of a
 	// different value left unchanged, on every branch that stores them and
@@ -366,45 +368,16 @@ type WriteContract struct {
 	// empty list means the branch was measured and nothing was filled in.
 	ControllerPopulates map[string][]string `json:"controller_populates,omitempty"`
 
-	// FieldOutcomes: per branch in Branches, what each candidate field did
-	// there, the full record AppliesWhen and ValidatedOn are drawn from. An
-	// outcome is "stored", "stripped" (accepted and dropped), "refused
-	// <status> <code> (sent <value>)", or "unmeasured: <reason>". A field
-	// with no entry on a branch was not a candidate there: it is in the
-	// branch's base body or key.
-	//
-	// A field the branch stored also has a "<field> invalid" entry, for the
-	// create that wrote it a value its validation pattern refuses, of the
-	// same JSON type: "refused ...", "stored" (kept as sent), "accepted,
-	// not stored as sent", or "skipped: <reason>" when no such value exists
-	// (a boolean, a field with no pattern) or the try measured nothing. A
-	// secret's refusal gives the length of the value sent, never the value.
-	FieldOutcomes map[string]map[string]string `json:"field_outcomes,omitempty"`
-
-	// ValidatedOn: per wire field, the branches in Branches that refused a
-	// value the field's pattern rules out, among those that stored a valid
-	// one. It marks where the controller checks the field's value, which
-	// storage does not show: a branch can keep a field it never validates.
-	// A field is present when an invalid value was tried on some branch
-	// (see FieldOutcomes), so an empty list means tried and accepted
-	// everywhere; a field never tried is absent. A branch where the try
-	// was skipped is not listed. Derived from FieldOutcomes when a sweep is
-	// merged, never recorded on its own.
-	ValidatedOn map[string][]string `json:"validated_on,omitempty"`
-
 	// BranchBodies: per branch in Branches, the wire fields its base create
 	// sent, the base body and the branch key both. The sweep tries every
-	// other candidate there, so a field with no outcome on a branch must be
-	// one of these; AppliesWhen counts it as stored only when it is, and
-	// UnexplainedGaps names any that is not.
+	// other candidate there, so a field not measured as a candidate on a
+	// branch counts as stored when its base body sent it.
 	BranchBodies map[string][]string `json:"branch_bodies,omitempty"`
 
 	// StoredWhenWritten: per wire field path outside any branch, what a
-	// write of a valid value did to it on an otherwise valid object, in
-	// FieldOutcomes' terms ("stored", "accepted, not stored as sent",
-	// "stripped", "refused ...", "unmeasured: ..."). It is FieldOutcomes for
-	// a field no branch governs, kept apart so every FieldOutcomes key
-	// stays a branch.
+	// write of a valid value did to it on an otherwise valid object
+	// ("stored", "accepted, not stored as sent", "stripped", "refused ...",
+	// "unmeasured: ...").
 	StoredWhenWritten map[string]string `json:"stored_when_written,omitempty"`
 
 	// Mirrors: per wire field, whether the controller stores it as one
@@ -575,11 +548,9 @@ func WriteAt(root, rel string, a Artifact) error {
 		}
 		sort.Strings(w.ReadOnly)
 		sort.Strings(w.SecretInClear)
+		sort.Strings(w.RefusedEverywhere)
 		for k := range w.ControllerPopulates {
 			sort.Strings(w.ControllerPopulates[k])
-		}
-		for k := range w.ValidatedOn {
-			sort.Strings(w.ValidatedOn[k])
 		}
 		for k := range w.BranchBodies {
 			sort.Strings(w.BranchBodies[k])

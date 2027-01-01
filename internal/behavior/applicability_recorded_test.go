@@ -2,9 +2,7 @@ package behavior
 
 import (
 	"path/filepath"
-	"reflect"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -39,7 +37,7 @@ func recordedNetwork(t *testing.T) map[string]WriteContract {
 			t.Fatalf("%s is missing", rel)
 		}
 		w, ok := a.Writes["Network"]
-		if !ok || len(w.FieldOutcomes) == 0 {
+		if !ok || len(w.Branches) == 0 {
 			t.Fatalf("%s records no networkconf applicability sweep", rel)
 		}
 		out[a.ControllerVersion] = w
@@ -47,11 +45,8 @@ func recordedNetwork(t *testing.T) map[string]WriteContract {
 	return out
 }
 
-// TestRecordedNetworkAppliesWhen checks the recorded applies_when on each
-// release: the WireGuard client's peer and key fields, which its manual
-// base body sends and its file branch stored as candidates, list both
-// client branches, and every field a branch stored as a candidate lists
-// that branch.
+// TestRecordedNetworkAppliesWhen checks the recorded applies_when and probe
+// branch coverage on each release.
 func TestRecordedNetworkAppliesWhen(t *testing.T) {
 	manual := "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=manual"
 	file := "purpose=vpn-client,vpn_type=wireguard-client,wireguard_client_mode=file"
@@ -64,78 +59,12 @@ func TestRecordedNetworkAppliesWhen(t *testing.T) {
 				t.Errorf("%s: applies_when %s = %q, want both WireGuard client branches", version, f, got)
 			}
 		}
-		if got := w.AppliesWhen["dhcpd_dns_1"]; w.FieldOutcomes["purpose=corporate"]["dhcpd_dns_1"] != OutcomeStored ||
-			!slices.Contains(got, "purpose=corporate") {
-			t.Errorf("%s: dhcpd_dns_1 on corporate is %q and applies_when lists %q, want stored and corporate listed",
-				version, w.FieldOutcomes["purpose=corporate"]["dhcpd_dns_1"], got)
+		if got := w.AppliesWhen["dhcpd_dns_1"]; !slices.Contains(got, "purpose=corporate") {
+			t.Errorf("%s: dhcpd_dns_1 applies_when = %q, want corporate listed", version, got)
 		}
-		for b, byField := range w.FieldOutcomes {
-			for f, o := range byField {
-				if o == OutcomeStored && !slices.Contains(w.AppliesWhen[f], b) {
-					t.Errorf("%s: %s stored %s, but applies_when lists %q", version, b, f, w.AppliesWhen[f])
-				}
-			}
-		}
-	}
-}
-
-// TestRecordedNetworkIsDerived checks the recorded applies_when and
-// validated_on are what the derivation draws from the recorded outcomes, so
-// cmd/rederive-applicability leaves the artifacts unchanged.
-func TestRecordedNetworkIsDerived(t *testing.T) {
-	for version, w := range recordedNetwork(t) {
-		again := Rederive(w)
-		if !reflect.DeepEqual(again.AppliesWhen, w.AppliesWhen) {
-			t.Errorf("%s: recorded applies_when is not derived from field_outcomes; run go run ./cmd/rederive-applicability", version)
-		}
-		if !reflect.DeepEqual(again.ValidatedOn, w.ValidatedOn) {
-			t.Errorf("%s: recorded validated_on is not derived from field_outcomes", version)
-		}
-	}
-}
-
-// TestRecordedNetworkHasNoDrift replays each applicability probe from the
-// recorded outcomes, as a bare run that measured the same thing would hand
-// its sweep to ApplicabilityDrift, and checks nothing is reported. The
-// read-only and in-clear flags a probe measures are not in the outcomes, so
-// each stored field takes the flag the recorded lists give it.
-func TestRecordedNetworkHasNoDrift(t *testing.T) {
-	for version, w := range recordedNetwork(t) {
 		var owned []string
-		for probe, branches := range networkProbeBranches {
+		for _, branches := range networkProbeBranches {
 			owned = append(owned, branches...)
-			s := ApplicabilitySweep{
-				Owned:     branches,
-				Measured:  map[string]map[string]FieldApplicability{},
-				Populates: map[string][]string{},
-				Outcomes:  map[string]map[string]string{},
-			}
-			for _, b := range branches {
-				outcomes, ok := w.FieldOutcomes[b]
-				if !ok {
-					t.Fatalf("%s: %s records no outcomes for %s", version, probe, b)
-				}
-				s.Outcomes[b] = outcomes
-				s.Populates[b] = w.ControllerPopulates[b]
-				s.Measured[b] = map[string]FieldApplicability{}
-				for f, o := range outcomes {
-					switch {
-					case o == OutcomeStored:
-						a := FieldApplicability{Stored: true, ReadOnly: flag(slices.Contains(w.ReadOnly, f))}
-						if slices.Contains(w.SecretInClear, f) {
-							a.InClear = flag(true)
-						}
-						s.Measured[b][f] = a
-					case o == OutcomeStripped:
-						s.Measured[b][f] = FieldApplicability{}
-					case strings.HasPrefix(o, outcomeRefusedPrefix):
-						s.Measured[b][f] = FieldApplicability{Refused: true}
-					}
-				}
-			}
-			for _, line := range ApplicabilityDrift(w, s) {
-				t.Errorf("%s: %s drifted: %s", version, probe, line)
-			}
 		}
 		slices.Sort(owned)
 		if !slices.Equal(owned, w.Branches) {

@@ -650,20 +650,8 @@ func TestMetaMatchesTheMeasurements(t *testing.T) {
 			}
 		}
 		for key, w := range a.Writes {
-			// Every branch that tried the field refused it, and the sweep
-			// recorded no applicability for it.
-			refused := map[string]bool{}
-			for _, outcomes := range w.FieldOutcomes {
-				for p, v := range outcomes {
-					if strings.Contains(p, " ") {
-						continue
-					}
-					all, seen := refused[p]
-					refused[p] = (all || !seen) && strings.HasPrefix(v, "refused")
-				}
-			}
-			for p, all := range refused {
-				if _, applied := w.AppliesWhen[p]; all && !applied {
+			for _, p := range w.RefusedEverywhere {
+				if _, applied := w.AppliesWhen[p]; !applied {
 					want.add(tr.ids(key, p), r.Release, "refused_everywhere", true)
 				}
 			}

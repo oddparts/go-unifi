@@ -439,13 +439,11 @@ func TestIntegrationV2ClassFieldsStored(t *testing.T) {
 			}
 			w := a.Writes["FirewallPolicy"]
 			w.StoredWhenWritten = topLevel
-			// The branches stay class-declared: only the outcomes are
-			// written, so no measured AppliesWhen competes with them.
-			w.FieldOutcomes = outcomes
+			w.RefusedEverywhere = behavior.RefusedEverywhereFromOutcomes(outcomes, w.AppliesWhen)
 			a.Writes["FirewallPolicy"] = w
 		})
 	} else {
-		compareFieldOutcomes(t, root, "FirewallPolicy", outcomes)
+		compareRefusedEverywhere(t, root, "FirewallPolicy", outcomes)
 		compareStoredWhenWritten(t, root, "FirewallPolicy", topLevel)
 	}
 	checkFacts(t, "V2ClassFieldsStored", running, got, v2ClassFieldsStoredFacts)

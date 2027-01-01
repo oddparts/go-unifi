@@ -90,16 +90,14 @@ func (s ApplicabilitySweep) verdict(field string, flag func(FieldApplicability) 
 
 // MergeApplicability returns w with the sweep's branches replacing the ones
 // it owns, keeping what other probes recorded for theirs. AppliesWhen and
-// ValidatedOn are then derived from the merged FieldOutcomes (see
-// DeriveAppliesWhen), so they never depend on which probe recorded first.
+// RefusedEverywhere are updated across all recorded branches.
 //
 // ReadOnly and SecretInClear hold a field only when every branch that
 // stores it measured it so. A sweep that measured otherwise removes it. A
 // sweep that measured it so adds it when no other branch stores it, or
 // keeps it when it was already listed, which means the other branches
-// agreed. When the artifact cannot say whether another branch stores it
-// (the field is unmeasured there, or in its base body, where the flag was
-// never tried), only an existing entry keeps it.
+// agreed. When another branch's base body sent the field (so the flag was
+// never tried there), only an existing entry keeps it.
 func MergeApplicability(w WriteContract, s ApplicabilitySweep) WriteContract {
 	owned := map[string]bool{}
 	for _, b := range s.Owned {
@@ -116,12 +114,9 @@ func MergeApplicability(w WriteContract, s ApplicabilitySweep) WriteContract {
 	branches := slices.Sorted(slices.Values(append(slices.Clone(other), measured...)))
 	branches = slices.Compact(branches)
 
-	// storedNowhereElse reports whether every branch outside the sweep
-	// measured f as a candidate and none stored it.
 	storedNowhereElse := func(f string) bool {
 		for _, b := range other {
-			o, ok := w.FieldOutcomes[b][f]
-			if !ok || o == OutcomeStored || strings.HasPrefix(o, outcomeUnmeasuredPrefix) {
+			if slices.Contains(w.AppliesWhen[f], b) || slices.Contains(w.BranchBodies[b], f) {
 				return false
 			}
 		}
@@ -150,8 +145,6 @@ func MergeApplicability(w WriteContract, s ApplicabilitySweep) WriteContract {
 					set[f] = true
 				}
 			default:
-				// This sweep no longer stores it. An entry it made alone
-				// goes; one another branch backs stays.
 				if storedNowhereElse(f) {
 					delete(set, f)
 				}
@@ -170,16 +163,10 @@ func MergeApplicability(w WriteContract, s ApplicabilitySweep) WriteContract {
 	w.ReadOnly = fold(w.ReadOnly, func(a FieldApplicability) *bool { return a.ReadOnly })
 	w.SecretInClear = fold(w.SecretInClear, func(a FieldApplicability) *bool { return a.InClear })
 
-	// The per-branch facts need no agreement between probes: each branch
-	// has one owner, which replaces its entries outright.
 	populates := map[string][]string{}
-	outcomes := map[string]map[string]string{}
 	for _, b := range other {
 		if list, ok := w.ControllerPopulates[b]; ok {
 			populates[b] = list
-		}
-		if o, ok := w.FieldOutcomes[b]; ok {
-			outcomes[b] = o
 		}
 	}
 	for _, b := range measured {
@@ -187,20 +174,13 @@ func MergeApplicability(w WriteContract, s ApplicabilitySweep) WriteContract {
 		if populates[b] == nil {
 			populates[b] = []string{}
 		}
-		if len(s.Outcomes[b]) > 0 {
-			outcomes[b] = maps.Clone(s.Outcomes[b])
-		}
 	}
 	w.ControllerPopulates = populates
 	if len(populates) == 0 {
 		w.ControllerPopulates = nil
 	}
-	w.FieldOutcomes = outcomes
-	if len(outcomes) == 0 {
-		w.FieldOutcomes = nil
-	}
 	bodies := map[string][]string{}
-	for _, b := range branches {
+	for _, b := range other {
 		if body, ok := w.BranchBodies[b]; ok {
 			bodies[b] = body
 		}
@@ -214,115 +194,118 @@ func MergeApplicability(w WriteContract, s ApplicabilitySweep) WriteContract {
 	if len(bodies) == 0 {
 		w.BranchBodies = nil
 	}
-	w.AppliesWhen = DeriveAppliesWhen(w.Branches, w.FieldOutcomes, w.BranchBodies)
-	w.ValidatedOn = validatedOn(outcomes)
-	return w
-}
 
-// Rederive returns w with AppliesWhen and ValidatedOn drawn again from its
-// Branches and FieldOutcomes, the way MergeApplicability draws them. A
-// contract with no FieldOutcomes was not recorded by a sweep and is
-// returned as it is. cmd/rederive-applicability runs it over the recorded
-// artifacts when the derivation changes, so they need no live run.
-func Rederive(w WriteContract) WriteContract {
-	if len(w.FieldOutcomes) == 0 {
-		return w
-	}
-	w.AppliesWhen = DeriveAppliesWhen(w.Branches, w.FieldOutcomes, w.BranchBodies)
-	w.ValidatedOn = validatedOn(w.FieldOutcomes)
-	return w
-}
-
-// DeriveAppliesWhen gives, per field, the branches that store it: those
-// where the field's outcome is "stored", and those whose base body sent it.
-// A branch is listed in branches only because its base create was stored,
-// so every field the base body sent is stored there too.
-//
-// The base body is read from the outcomes themselves. A sweep tries every
-// candidate on every branch it measures and records an outcome for each,
-// except the fields of the branch's base body and key, which it does not
-// try. So a field that has an outcome on some branch but none on branch b
-// was sent by b's base body (a key field is sent there too, and its value
-// was checked when the base was stored). That is the base body the probe
-// actually used, including one picked at run time from several (the
-// WireGuard file-mode bodies) or extended for the site (a guest network's
-// hotspot zone), which no fixed definition could say.
-//
-// A branch whose base body was recorded (bodies) is not left to that
-// inference: a field with no outcome there counts as stored only when the
-// recorded body sent it. A gap the body does not explain is not listed, and
-// UnexplainedGaps names it. A branch recorded before bodies were kept falls
-// back to the inference.
-//
-// A field is present when some branch stores it or stripped it. An empty
-// list means it was tried and stored nowhere. A field every branch refused
-// or could not measure is absent: a value every branch refuses says more
-// about the value the probe derived than about where the field applies.
-// A field no branch tried (one every base body sends, like name) is absent
-// too, since nothing distinguishes the branches for it. A branch with no
-// recorded outcomes says nothing about any field.
-func DeriveAppliesWhen(branches []string, outcomes map[string]map[string]string, bodies map[string][]string) map[string][]string {
 	fields := map[string]bool{}
-	for _, b := range branches {
-		for key := range outcomes[b] {
-			if !strings.HasSuffix(key, InvalidSuffix) {
-				fields[key] = true
-			}
+	for f := range w.AppliesWhen {
+		fields[f] = true
+	}
+	for _, b := range measured {
+		for f := range s.Measured[b] {
+			fields[f] = true
 		}
 	}
-	out := map[string][]string{}
+	applies := map[string][]string{}
 	for f := range fields {
-		list, measured := []string{}, false
-		for _, b := range branches {
-			byField := outcomes[b]
-			if len(byField) == 0 {
-				continue
-			}
-			outcome, candidate := byField[f]
-			if body, recorded := bodies[b]; !candidate && recorded && !slices.Contains(body, f) {
-				continue
-			}
-			switch {
-			case !candidate, outcome == OutcomeStored:
+		list, kept := []string{}, false
+		for _, b := range other {
+			if slices.Contains(w.AppliesWhen[f], b) || slices.Contains(w.BranchBodies[b], f) {
 				list = append(list, b)
-				measured = true
-			case outcome == OutcomeStripped:
-				measured = true
+				kept = true
 			}
 		}
-		if measured {
+		if _, was := w.AppliesWhen[f]; was && len(other) > 0 {
+			kept = true
+		}
+		for _, b := range measured {
+			body, recorded := s.Bodies[b]
+			if a, ok := s.Measured[b][f]; ok {
+				if a.Stored {
+					list = append(list, b)
+					kept = true
+				} else if !a.Refused {
+					kept = true
+				}
+			} else if _, unmeasured := s.Outcomes[b][f]; !unmeasured && (!recorded || slices.Contains(body, f)) {
+				list = append(list, b)
+				kept = true
+			}
+		}
+		if kept {
 			slices.Sort(list)
-			out[f] = list
+			applies[f] = list
 		}
 	}
-	if len(out) == 0 {
-		return nil
+	if len(applies) == 0 {
+		applies = nil
 	}
-	return out
+	w.AppliesWhen = applies
+
+	refused := map[string]bool{}
+	if len(other) > 0 {
+		for _, f := range w.RefusedEverywhere {
+			refused[f] = true
+		}
+	}
+	sweepRefused, sweepNonRefused := map[string]bool{}, map[string]bool{}
+	for _, b := range measured {
+		for f, a := range s.Measured[b] {
+			if a.Refused {
+				sweepRefused[f] = true
+			} else {
+				sweepNonRefused[f] = true
+			}
+		}
+		for f, o := range s.Outcomes[b] {
+			if !strings.HasSuffix(f, InvalidSuffix) && strings.HasPrefix(o, outcomeUnmeasuredPrefix) {
+				sweepNonRefused[f] = true
+			}
+		}
+	}
+	for f := range sweepNonRefused {
+		delete(refused, f)
+	}
+	for f := range sweepRefused {
+		if !sweepNonRefused[f] {
+			refused[f] = true
+		}
+	}
+	for f := range applies {
+		delete(refused, f)
+	}
+	if len(refused) == 0 {
+		w.RefusedEverywhere = nil
+	} else {
+		w.RefusedEverywhere = slices.Sorted(maps.Keys(refused))
+	}
+	return w
 }
 
-// UnexplainedGaps lists, as "branch: field", every field with an outcome on
-// some branch but none on a branch whose recorded base body did not send it.
-// The sweep tries every candidate on every branch it measures, so such a gap
-// means a candidate went unrecorded, and AppliesWhen cannot say whether the
-// branch stores it. Branches recorded without a body are not checked.
-func UnexplainedGaps(w WriteContract) []string {
+// UnexplainedGaps lists, as "branch: field", every candidate field in s that
+// has no outcome on a measured branch whose base body did not send it.
+func UnexplainedGaps(s ApplicabilitySweep) []string {
 	fields := map[string]bool{}
-	for _, b := range w.Branches {
-		for key := range w.FieldOutcomes[b] {
+	for _, byField := range s.Measured {
+		for f := range byField {
+			fields[f] = true
+		}
+	}
+	for _, byField := range s.Outcomes {
+		for key := range byField {
 			if !strings.HasSuffix(key, InvalidSuffix) {
 				fields[key] = true
 			}
 		}
 	}
 	var gaps []string
-	for _, b := range w.Branches {
-		body, recorded := w.BranchBodies[b]
-		if !recorded || len(w.FieldOutcomes[b]) == 0 {
+	for _, b := range slices.Sorted(maps.Keys(s.Measured)) {
+		body, recorded := s.Bodies[b]
+		if !recorded {
 			continue
 		}
 		for _, f := range slices.Sorted(maps.Keys(fields)) {
-			if _, ok := w.FieldOutcomes[b][f]; !ok && !slices.Contains(body, f) {
+			_, inMeasured := s.Measured[b][f]
+			_, inOutcomes := s.Outcomes[b][f]
+			if !inMeasured && !inOutcomes && !slices.Contains(body, f) {
 				gaps = append(gaps, b+": "+f)
 			}
 		}
@@ -330,31 +313,26 @@ func UnexplainedGaps(w WriteContract) []string {
 	return gaps
 }
 
-// validatedOn derives ValidatedOn from FieldOutcomes: per field with an
-// invalid-value try that measured something on some branch, the branches
-// that refused it.
-func validatedOn(outcomes map[string]map[string]string) map[string][]string {
-	out := map[string][]string{}
-	for b, byKey := range outcomes {
-		for key, outcome := range byKey {
-			field, ok := strings.CutSuffix(key, InvalidSuffix)
-			if !ok || strings.HasPrefix(outcome, outcomeSkippedPrefix) {
+// RefusedEverywhereFromOutcomes lists candidate fields refused on every branch
+// that tried them and absent from appliesWhen.
+func RefusedEverywhereFromOutcomes(outcomes map[string]map[string]string, appliesWhen map[string][]string) []string {
+	refused := map[string]bool{}
+	for _, byField := range outcomes {
+		for path, outcome := range byField {
+			if strings.Contains(path, " ") {
 				continue
 			}
-			if out[field] == nil {
-				out[field] = []string{}
-			}
-			if strings.HasPrefix(outcome, outcomeRefusedPrefix) {
-				out[field] = append(out[field], b)
-			}
+			all, seen := refused[path]
+			refused[path] = (all || !seen) && strings.HasPrefix(outcome, outcomeRefusedPrefix)
 		}
 	}
-	for f := range out {
-		slices.Sort(out[f])
+	var out []string
+	for path, all := range refused {
+		if _, applied := appliesWhen[path]; all && !applied {
+			out = append(out, path)
+		}
 	}
-	if len(out) == 0 {
-		return nil
-	}
+	slices.Sort(out)
 	return out
 }
 
@@ -386,23 +364,14 @@ func ApplicabilityDrift(w WriteContract, s ApplicabilitySweep) []string {
 			out = append(out, fmt.Sprintf("applies_when %s: recorded %q, measured %q", f, was, now))
 		}
 	}
+	if !slices.Equal(w.RefusedEverywhere, merged.RefusedEverywhere) {
+		out = append(out, fmt.Sprintf("refused_everywhere: recorded %q, measured %q", w.RefusedEverywhere, merged.RefusedEverywhere))
+	}
 	if !slices.Equal(w.ReadOnly, merged.ReadOnly) {
 		out = append(out, fmt.Sprintf("read_only: recorded %q, measured %q", w.ReadOnly, merged.ReadOnly))
 	}
 	if !slices.Equal(w.SecretInClear, merged.SecretInClear) {
 		out = append(out, fmt.Sprintf("secret_in_clear: recorded %q, measured %q", w.SecretInClear, merged.SecretInClear))
-	}
-	for _, f := range unionKeys(w.ValidatedOn, merged.ValidatedOn) {
-		was, wasOK := w.ValidatedOn[f]
-		now, nowOK := merged.ValidatedOn[f]
-		switch {
-		case wasOK && !nowOK:
-			out = append(out, fmt.Sprintf("validated_on %s: recorded %q, now untried", f, was))
-		case !wasOK && nowOK:
-			out = append(out, fmt.Sprintf("validated_on %s: unrecorded, measured %q", f, now))
-		case !slices.Equal(was, now):
-			out = append(out, fmt.Sprintf("validated_on %s: recorded %q, measured %q", f, was, now))
-		}
 	}
 	for _, b := range unionKeys(w.ControllerPopulates, merged.ControllerPopulates) {
 		was, wasOK := w.ControllerPopulates[b]
@@ -414,31 +383,6 @@ func ApplicabilityDrift(w WriteContract, s ApplicabilitySweep) []string {
 			out = append(out, fmt.Sprintf("controller_populates %s: unrecorded, measured %q", b, now))
 		case !slices.Equal(was, now):
 			out = append(out, fmt.Sprintf("controller_populates %s: recorded %q, measured %q", b, was, now))
-		}
-	}
-	for _, b := range unionKeys(w.FieldOutcomes, merged.FieldOutcomes) {
-		was, wasOK := w.FieldOutcomes[b]
-		now, nowOK := merged.FieldOutcomes[b]
-		// A whole branch appearing or going is one line, not one per field.
-		switch {
-		case wasOK && !nowOK:
-			out = append(out, fmt.Sprintf("field_outcomes %s: recorded %d fields, now unmeasured", b, len(was)))
-			continue
-		case !wasOK && nowOK:
-			out = append(out, fmt.Sprintf("field_outcomes %s: unrecorded, measured %d fields", b, len(now)))
-			continue
-		}
-		for _, f := range unionKeys(was, now) {
-			before, beforeOK := was[f]
-			after, afterOK := now[f]
-			switch {
-			case beforeOK && !afterOK:
-				out = append(out, fmt.Sprintf("field_outcomes %s %s: recorded %q, now not a candidate", b, f, before))
-			case !beforeOK && afterOK:
-				out = append(out, fmt.Sprintf("field_outcomes %s %s: unrecorded, measured %q", b, f, after))
-			case before != after:
-				out = append(out, fmt.Sprintf("field_outcomes %s %s: recorded %q, measured %q", b, f, before, after))
-			}
 		}
 	}
 	return out

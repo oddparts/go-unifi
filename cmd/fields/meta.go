@@ -574,18 +574,8 @@ func (b *metaBuilder) addRelease(i int, r releaseBehavior) error {
 		for path, v := range w.SideEffects {
 			set(key, path, func(f *metaFacts) { f.sideEffects = v })
 		}
-		refused := map[string]bool{}
-		for _, outcomes := range w.FieldOutcomes {
-			for path, outcome := range outcomes {
-				if strings.Contains(path, " ") {
-					continue
-				}
-				all, seen := refused[path]
-				refused[path] = (all || !seen) && strings.HasPrefix(outcome, "refused")
-			}
-		}
-		for path, all := range refused {
-			if _, applied := w.AppliesWhen[path]; all && !applied {
+		for _, path := range w.RefusedEverywhere {
+			if _, applied := w.AppliesWhen[path]; !applied {
 				set(key, path, func(f *metaFacts) { f.refusedAll = true })
 			}
 		}

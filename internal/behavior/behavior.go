@@ -12,11 +12,13 @@
 package behavior
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -490,8 +492,7 @@ func Load(root string) (Artifact, bool, error) {
 }
 
 // LoadAt reads the artifact at rel under root, whichever release it is for.
-// The generator uses it to read the captured release's and the floor's side
-// by side; tests go through Load and the release SelectFor chose.
+// FloorPath is stored as an RFC 7396 merge patch against Path when Path exists.
 func LoadAt(root, rel string) (Artifact, bool, error) {
 	raw, err := os.ReadFile(filepath.Join(root, rel))
 	if os.IsNotExist(err) {
@@ -499,6 +500,27 @@ func LoadAt(root, rel string) (Artifact, bool, error) {
 	}
 	if err != nil {
 		return Artifact{}, false, err
+	}
+	if rel == FloorPath {
+		baseRaw, err := os.ReadFile(filepath.Join(root, Path))
+		if err != nil && !os.IsNotExist(err) {
+			return Artifact{}, false, err
+		}
+		if err == nil {
+			base, err := decodeJSONValue(baseRaw)
+			if err != nil {
+				return Artifact{}, false, fmt.Errorf("parse %s: %w", Path, err)
+			}
+			patch, err := decodeJSONValue(raw)
+			if err != nil {
+				return Artifact{}, false, fmt.Errorf("parse %s: %w", rel, err)
+			}
+			merged, err := json.Marshal(applyMergePatch(base, patch))
+			if err != nil {
+				return Artifact{}, false, fmt.Errorf("merge %s: %w", rel, err)
+			}
+			raw = merged
+		}
 	}
 	var a Artifact
 	if err := json.Unmarshal(raw, &a); err != nil {
@@ -514,9 +536,58 @@ func Write(root string, a Artifact) error {
 	return WriteAt(root, active, a)
 }
 
-// WriteAt renders the artifact as Write does, to rel under root, whichever
-// release it is for.
+// WriteAt renders the artifact to rel under root. FloorPath is stored as an
+// RFC 7396 merge patch against Path, and Path re-emits any existing FloorPath.
 func WriteAt(root, rel string, a Artifact) error {
+	sortArtifactSlices(a)
+	raw, err := json.MarshalIndent(a, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+
+	switch rel {
+	case FloorPath:
+		baseRaw, err := os.ReadFile(filepath.Join(root, Path))
+		if err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		if err == nil {
+			base, err := decodeJSONValue(baseRaw)
+			if err != nil {
+				return fmt.Errorf("parse %s: %w", Path, err)
+			}
+			target, err := decodeJSONValue(raw)
+			if err != nil {
+				return err
+			}
+			raw, err = json.MarshalIndent(mergePatchDiff(base, target), "", "  ")
+			if err != nil {
+				return err
+			}
+			raw = append(raw, '\n')
+		}
+		return os.WriteFile(filepath.Join(root, rel), raw, 0o644)
+	case Path:
+		// Materialize the existing floor before overwriting Path so the delta
+		// can be re-emitted against the new base without altering floor facts.
+		floor, hasFloor, err := LoadAt(root, FloorPath)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(root, rel), raw, 0o644); err != nil {
+			return err
+		}
+		if hasFloor {
+			return WriteAt(root, FloorPath, floor)
+		}
+		return nil
+	default:
+		return os.WriteFile(filepath.Join(root, rel), raw, 0o644)
+	}
+}
+
+func sortArtifactSlices(a Artifact) {
 	// sort slice values so an unordered probe result still diffs stably.
 	for _, byField := range a.Ownership {
 		for k := range byField {
@@ -563,12 +634,58 @@ func WriteAt(root, rel string, a Artifact) error {
 			sort.Strings(w.RequiredOnCreateWhen[k])
 		}
 	}
-	raw, err := json.MarshalIndent(a, "", "  ")
-	if err != nil {
-		return err
+}
+
+func decodeJSONValue(raw []byte) (any, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, err
 	}
-	raw = append(raw, '\n')
-	return os.WriteFile(filepath.Join(root, rel), raw, 0o644)
+	return v, nil
+}
+
+func applyMergePatch(base, patch any) any {
+	patchMap, ok := patch.(map[string]any)
+	if !ok {
+		return patch
+	}
+	out := map[string]any{}
+	if baseMap, ok := base.(map[string]any); ok {
+		maps.Copy(out, baseMap)
+	}
+	for k, pv := range patchMap {
+		if pv == nil {
+			delete(out, k)
+		} else {
+			out[k] = applyMergePatch(out[k], pv)
+		}
+	}
+	return out
+}
+
+func mergePatchDiff(base, target any) any {
+	baseMap, baseOK := base.(map[string]any)
+	targetMap, targetOK := target.(map[string]any)
+	if !baseOK || !targetOK {
+		return target
+	}
+	patch := map[string]any{}
+	for k, tv := range targetMap {
+		bv, exists := baseMap[k]
+		if !exists {
+			patch[k] = tv
+		} else if !reflect.DeepEqual(bv, tv) {
+			patch[k] = mergePatchDiff(bv, tv)
+		}
+	}
+	for k := range baseMap {
+		if _, exists := targetMap[k]; !exists {
+			patch[k] = nil
+		}
+	}
+	return patch
 }
 
 // Value verdicts for an enum constant whose create decides, through its

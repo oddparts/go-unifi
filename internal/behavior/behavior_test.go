@@ -1,8 +1,11 @@
 package behavior
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -189,5 +192,107 @@ func TestEqualVocabulariesInAnyOrder(t *testing.T) {
 	}
 	if v.Refused[1] != "SOME" {
 		t.Error("the comparison reordered the list")
+	}
+}
+
+func TestFloorDeltaRoundTripAndBaseUpdate(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "schemas"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	base1 := Artifact{
+		ControllerVersion: "11.1.61",
+		Ownership: map[string]map[string][]string{
+			"Network": {"setting_preference": {"domain_name", "igmp_snooping"}},
+		},
+		Discarded: map[string][]string{"Network": {"dhcpd_dns_enabled"}, "WLAN": {"fast_roaming"}},
+		Empty: map[string]map[string]EmptySemantics{
+			"Network": {"dhcpd_gateway": {Empty: "EMPTY-REJECTED", Omit: "OMIT-CLEARS"}},
+		},
+		Writes: map[string]WriteContract{
+			"Network": {
+				CreateVerb: "POST", CreatePath: "rest/networkconf",
+				RequiredOnCreate: []string{"name", "purpose"},
+				RequiredOnCreateWhen: map[string][]string{
+					"purpose=wan": {"wan_load_balance_type"},
+				},
+			},
+			"Account": {CreateVerb: "POST", CreatePath: "rest/account", RequiredOnCreate: []string{"name"}},
+		},
+	}
+	floor := Artifact{
+		ControllerVersion: "10.6.109",
+		Ownership: map[string]map[string][]string{
+			"Network": {"setting_preference": {"domain_name", "igmp_snooping"}},
+		},
+		Discarded: map[string][]string{"Network": {"dhcpd_dns_enabled"}},
+		Empty: map[string]map[string]EmptySemantics{
+			"Network": {"dhcpd_gateway": {Empty: "EMPTY-REJECTED", Omit: "OMIT-CLEARS"}},
+		},
+		Writes: map[string]WriteContract{
+			"Network": {
+				CreateVerb: "POST", CreatePath: "rest/networkconf",
+				RequiredOnCreate: []string{"name", "purpose"},
+				RequiredOnCreateWhen: map[string][]string{
+					"purpose=wan": {},
+				},
+			},
+			"FirewallRule": {CreateVerb: "POST", CreatePath: "rest/firewallrule", RequiredOnCreate: []string{"action"}},
+		},
+	}
+
+	if err := WriteAt(dir, Path, base1); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteAt(dir, FloorPath, floor); err != nil {
+		t.Fatal(err)
+	}
+
+	// The floor file on disk should only store the delta, omitting shared Ownership.
+	deltaBytes, err := os.ReadFile(filepath.Join(dir, FloorPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(deltaBytes), `"ownership"`) {
+		t.Fatalf("expected shared ownership to be omitted from floor delta:\n%s", deltaBytes)
+	}
+
+	got, ok, err := LoadAt(dir, FloorPath)
+	if err != nil || !ok {
+		t.Fatalf("LoadAt(FloorPath): ok=%v err=%v", ok, err)
+	}
+	if !reflect.DeepEqual(got, floor) {
+		t.Fatalf("round-trip mismatch:\ngot:  %+v\nwant: %+v", got, floor)
+	}
+	wantMaterialized, err := json.MarshalIndent(got, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Updating behavior.json must re-emit the floor delta so the materialized
+	// floor artifact stays byte-for-byte identical.
+	base2 := Artifact{
+		ControllerVersion: "11.2.0",
+		Ownership: map[string]map[string][]string{
+			"Network": {"setting_preference": {"igmp_snooping"}},
+		},
+		Writes: map[string]WriteContract{
+			"PortProfile": {CreateVerb: "POST", CreatePath: "rest/portconf"},
+		},
+	}
+	if err := WriteAt(dir, Path, base2); err != nil {
+		t.Fatal(err)
+	}
+	after, ok, err := LoadAt(dir, FloorPath)
+	if err != nil || !ok {
+		t.Fatalf("LoadAt(FloorPath) after Path update: ok=%v err=%v", ok, err)
+	}
+	gotMaterialized, err := json.MarshalIndent(after, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(gotMaterialized, wantMaterialized) {
+		t.Fatalf("materialized floor changed after base update:\ngot:\n%s\nwant:\n%s", gotMaterialized, wantMaterialized)
 	}
 }

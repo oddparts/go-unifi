@@ -11,7 +11,7 @@ import (
 const (
 	// defaultImage is the standalone simulation image of the floor release.
 	// Bump it when schemas/FLOOR_VERSION bumps.
-	defaultImage = "ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:2541173df68864539443189108a3ec067aa1e7444045beff77ff505e1fbaf009"
+	defaultImage = "ghcr.io/oddparts/unifi-network:10.6.109-sim@sha256:a02e0a01da9868895efdeff6398f31e9110f91eaeacf3dd6a3f14a93c724e002"
 
 	// uosDefaultImage is the UniFi OS Server simulation image of the floor
 	// release; TestIntegrationControllerBoots fails when the two part company.

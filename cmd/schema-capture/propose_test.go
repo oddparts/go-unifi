@@ -9,7 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -79,22 +81,31 @@ func stamp(t *testing.T, root string) {
 }
 
 // pullRequests answers status to every request and keeps what was sent.
-func pullRequests(t *testing.T, root string, status int) (proposal, *[]map[string]string) {
+func pullRequests(t *testing.T, root string, status int) (proposal, func() []map[string]string) {
 	t.Helper()
-	var opened []map[string]string
+	var (
+		mu     sync.Mutex
+		opened []map[string]string
+	)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var sent map[string]string
 		if r.Method != http.MethodPost || r.URL.Path != "/repos/o/r/pulls" || json.NewDecoder(r.Body).Decode(&sent) != nil {
 			t.Errorf("unexpected %s %s", r.Method, r.URL)
 		}
+		mu.Lock()
 		opened = append(opened, sent)
+		mu.Unlock()
 		w.WriteHeader(status)
 		io.WriteString(w, `{"message":"Validation Failed"}`) //nolint:errcheck
 	}))
 	t.Cleanup(server.Close)
 	body := filepath.Join(t.TempDir(), "body.md")
 	require.NoError(t, os.WriteFile(body, []byte("what changed"), 0o644))
-	return proposal{Root: root, Base: "main", BodyPath: body, API: server.URL, Repository: "o/r", Token: "t"}, &opened
+	return proposal{Root: root, Base: "main", BodyPath: body, API: server.URL, Repository: "o/r", Token: "t"}, func() []map[string]string {
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(opened)
+	}
 }
 
 func TestProposeOpensOneBranchPerRelease(t *testing.T) {
@@ -111,7 +122,7 @@ func TestProposeOpensOneBranchPerRelease(t *testing.T) {
 	require.Equal(t, "schema-update-12.0.1-main", branch)
 	require.Equal(t, []map[string]string{{
 		"title": "Update to UniFi Network 12.0.1", "head": branch, "base": "main", "body": "what changed",
-	}}, *opened)
+	}}, opened())
 	require.Equal(t, "12.0.1", mustGit(t, root, "show", "origin/"+branch+":schemas/VERSION"))
 }
 
@@ -130,7 +141,7 @@ func TestProposeRefusesChangesTheCaptureDidNotMake(t *testing.T) {
 		_, err := propose(t.Context(), http.DefaultClient, p)
 		require.ErrorContains(t, err, want)
 		require.NotContains(t, err.Error(), "schemas/VERSION")
-		require.Empty(t, *opened)
+		require.Empty(t, opened())
 		require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 	}
 }
@@ -146,7 +157,7 @@ func TestProposeRefusesStagedChanges(t *testing.T) {
 
 	_, err := propose(t.Context(), http.DefaultClient, p)
 	require.ErrorContains(t, err, "unifi/local.generated.go")
-	require.Empty(t, *opened)
+	require.Empty(t, opened())
 	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 }
 
@@ -160,7 +171,7 @@ func TestProposeRefusesACommitThatIsNotOnTheBase(t *testing.T) {
 
 	_, err := propose(t.Context(), http.DefaultClient, p)
 	require.ErrorContains(t, err, "capture on the branch as it is now")
-	require.Empty(t, *opened)
+	require.Empty(t, opened())
 	require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 }
 
@@ -193,7 +204,7 @@ func TestProposeChecksTheCommitBeforeThePush(t *testing.T) {
 
 		_, err := propose(t.Context(), http.DefaultClient, p)
 		require.ErrorContains(t, err, tc.want)
-		require.Empty(t, *opened)
+		require.Empty(t, opened())
 		require.Empty(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"))
 	}
 }
@@ -237,7 +248,7 @@ func TestProposeLeavesAnExistingBranchAlone(t *testing.T) {
 	_, err = propose(t.Context(), http.DefaultClient, p)
 	require.ErrorContains(t, err, branch+" already holds another capture")
 	require.Contains(t, mustGit(t, root, "ls-remote", "origin", branch), fixed)
-	require.Len(t, *opened, 1)
+	require.Len(t, opened(), 1)
 }
 
 func TestProposeTakesItsBranchBackWithoutAPullRequest(t *testing.T) {
@@ -271,13 +282,25 @@ func TestProposeKeepsABranchThatMayBeNeeded(t *testing.T) {
 			root := captureClone(t)
 			p, _ := pullRequests(t, root, http.StatusCreated)
 			writeCapture(t, root, "12.0.1", newDigest)
-			tip := ""
+			var (
+				mu     sync.Mutex
+				tip    string
+				gitErr error
+			)
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				var err error
 				if tc.moved {
-					mustGit(t, root, "commit", "-q", "--allow-empty", "-m", "a fix by hand")
-					mustGit(t, root, "push", "-q", "origin", "HEAD:"+branch)
+					if _, err = git(root, "commit", "-q", "--allow-empty", "-m", "a fix by hand"); err == nil {
+						_, err = git(root, "push", "-q", "origin", "HEAD:"+branch)
+					}
 				}
-				tip = mustGit(t, root, "rev-parse", "HEAD")
+				var head string
+				if err == nil {
+					head, err = git(root, "rev-parse", "HEAD")
+				}
+				mu.Lock()
+				tip, gitErr = head, err
+				mu.Unlock()
 				if tc.status == 0 {
 					panic(http.ErrAbortHandler)
 				}
@@ -288,8 +311,13 @@ func TestProposeKeepsABranchThatMayBeNeeded(t *testing.T) {
 			p.API = server.URL
 
 			_, err := propose(t.Context(), http.DefaultClient, p)
+			server.Close()
+			mu.Lock()
+			gotTip, gotErr := tip, gitErr
+			mu.Unlock()
+			require.NoError(t, gotErr)
 			require.ErrorContains(t, err, branch+" stays")
-			require.Contains(t, mustGit(t, root, "ls-remote", "origin", branch), tip)
+			require.Contains(t, mustGit(t, root, "ls-remote", "origin", branch), gotTip)
 		})
 	}
 }
@@ -306,7 +334,7 @@ func TestProposeDoesNotPushOverABranchThatJustAppeared(t *testing.T) {
 
 	_, err := propose(t.Context(), http.DefaultClient, p)
 	require.ErrorContains(t, err, "git push")
-	require.Empty(t, *opened)
+	require.Empty(t, opened())
 	require.Contains(t, mustGit(t, root, "ls-remote", "origin", "schema-update-*"), mustGit(t, root, "rev-parse", "origin/main"))
 }
 

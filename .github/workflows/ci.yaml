@@ -83,7 +83,7 @@ jobs:
           # manager in renovate.json, which is what lets one rule there group
           # it with the toolchain into a single pull request. Delete the marker
           # and this pin quietly stops moving with the toolchain.
-          version: v2.15.0 # renovate: datasource=github-releases depName=golangci/golangci-lint
+          version: v2.16.0 # renovate: datasource=github-releases depName=golangci/golangci-lint
           install-only: true
 
       - name: Run golangci-lint

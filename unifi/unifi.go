@@ -8,9 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
-	"path"
 	"reflect"
 	"regexp"
 	"slices"
@@ -81,6 +81,9 @@ func New(ctx context.Context, cfg *Config) (*ApiClient, error) {
 		includeRequestBodyInErrors: cfg.IncludeRequestBodyInErrors,
 		maxBody:                    maxResponseBytes,
 	}
+	if cfg.RetryMax != nil {
+		client.loginAttempts = max(*cfg.RetryMax, 0) + 1
+	}
 	kind := cfg.ControllerKind
 	switch kind {
 	case ControllerAuto, ControllerUniFiOS, ControllerStandalone:
@@ -139,6 +142,7 @@ type ApiClient struct {
 
 	includeRequestBodyInErrors bool
 	maxBody                    int64
+	loginAttempts              int
 
 	apiKey    string
 	username  string
@@ -192,7 +196,17 @@ func (c *ApiClient) ControllerUUID() string {
 	return c.controllerUUID
 }
 
+// Close closes idle connections held by the underlying HTTP client.
+func (c *ApiClient) Close() {
+	if c != nil && c.c != nil && c.c.http != nil {
+		c.c.http.CloseIdleConnections()
+	}
+}
+
 func (c *ApiClient) setBaseURL(base string) error {
+	if strings.TrimSpace(base) == "" {
+		return errBadURL
+	}
 	var err error
 	c.baseURL, err = url.Parse(base)
 	if err != nil {
@@ -447,20 +461,32 @@ func (c *ApiClient) resolve(path string) (string, error) {
 		return "", fmt.Errorf("path must not name a scheme or host: %q", location(ref))
 	}
 
-	// Built here because doRequest's path.Join drops escapes and trailing slashes.
-	escaped := ref.EscapedPath()
-	if !strings.HasPrefix(escaped, "/") {
-		escaped = strings.TrimSuffix(c.apiPath, "/") + "/" + escaped
-	}
-	if c.cloudConsoleID != "" && !strings.HasPrefix(escaped, "/v1/hosts") {
-		escaped = "/v1/connector/consoles/" + url.PathEscape(c.cloudConsoleID) + escaped
-	}
+	// Built here because doRequest's path handling drops escapes.
+	escaped := c.prefixPath(ref.EscapedPath(), true)
 	if ref.Path, err = url.PathUnescape(escaped); err != nil {
 		return "", fmt.Errorf("unable to parse path: %w", err)
 	}
 	ref.RawPath = escaped
 
 	return c.baseURL.ResolveReference(ref).String(), nil
+}
+
+func (c *ApiClient) prefixPath(p string, escapeID bool) string {
+	if !strings.HasPrefix(p, "/") {
+		if p == "" {
+			p = c.apiPath
+		} else {
+			p = strings.TrimSuffix(c.apiPath, "/") + "/" + p
+		}
+	}
+	if c.cloudConsoleID != "" && !strings.HasPrefix(p, "/v1/hosts") {
+		id := c.cloudConsoleID
+		if escapeID {
+			id = url.PathEscape(id)
+		}
+		p = "/v1/connector/consoles/" + id + p
+	}
+	return p
 }
 
 // doRequest sends one request through client in session s. It is separated from
@@ -506,16 +532,8 @@ func (c *ApiClient) doRequest(
 		reqURL.RawQuery = queryValues.Encode()
 	}
 
-	// Handle Cloud Connector API routing
-	if c.cloudConsoleID != "" && !reqURL.IsAbs() && !strings.HasPrefix(relativeURL, "/v1/hosts") {
-		// Route through Cloud Connector proxy: /v1/connector/consoles/{id}/proxy/...
-		if !strings.HasPrefix(relativeURL, "/") {
-			reqURL.Path = path.Join(c.apiPath, reqURL.Path)
-		}
-		reqURL.Path = path.Join("/v1/connector/consoles", c.cloudConsoleID, reqURL.Path)
-	} else if !strings.HasPrefix(relativeURL, "/") && !reqURL.IsAbs() {
-		// Regular API path handling
-		reqURL.Path = path.Join(c.apiPath, reqURL.Path)
+	if !reqURL.IsAbs() {
+		reqURL.Path = c.prefixPath(reqURL.Path, false)
 	}
 
 	reqURL = c.baseURL.ResolveReference(reqURL)
@@ -616,7 +634,8 @@ func (c *ApiClient) requestError(apiErr *APIError, resp *http.Response, respBody
 		}
 		return &NotFoundError{Type: typeName, api: apiErr}
 	case apiErr.Status == http.StatusTooManyRequests:
-		return &RateLimitError{RetryAfter: parseRetryAfter(resp), api: apiErr}
+		retryAfter, _ := parseRetryAfter(resp)
+		return &RateLimitError{RetryAfter: retryAfter, api: apiErr}
 	case errors.Is(apiErr, ErrLoginRequired):
 		return &LoginRequiredError{APIKey: c.apiKey != "", api: apiErr}
 	}
@@ -647,29 +666,23 @@ func (m *meta) error() error {
 	return nil
 }
 
-// parseRetryAfter reads the Retry-After header from a 429 response, supporting
-// both the delta-seconds form ("120") and the HTTP-date form. Returns 0 when the
-// header is absent or unparseable.
-func parseRetryAfter(resp *http.Response) time.Duration {
+// parseRetryAfter reads the Retry-After delta-seconds or HTTP-date header.
+// The bool reports whether a valid header was present.
+func parseRetryAfter(resp *http.Response) (time.Duration, bool) {
 	if resp == nil {
-		return 0
+		return 0, false
 	}
 	v := resp.Header.Get("Retry-After")
 	if v == "" {
-		return 0
+		return 0, false
 	}
-	if secs, err := strconv.Atoi(v); err == nil {
-		if secs <= 0 {
-			return 0
-		}
-		return time.Duration(secs) * time.Second
+	if secs, err := strconv.ParseInt(v, 10, 64); err == nil && secs >= 0 {
+		return time.Duration(min(secs, math.MaxInt32)) * time.Second, true
 	}
 	if t, err := http.ParseTime(v); err == nil {
-		if d := time.Until(t); d > 0 {
-			return d
-		}
+		return max(time.Until(t), 0), true
 	}
-	return 0
+	return 0, false
 }
 
 func Ptr[T any](in T) *T {

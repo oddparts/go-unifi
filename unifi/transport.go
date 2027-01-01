@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -273,12 +272,8 @@ func dialFailed(err error) bool {
 func (c *retryClient) backoff(attempt int, resp *http.Response) time.Duration {
 	if resp != nil && (resp.StatusCode == http.StatusTooManyRequests ||
 		resp.StatusCode == http.StatusServiceUnavailable) {
-		v := resp.Header.Get("Retry-After")
-		if secs, err := strconv.ParseInt(v, 10, 64); err == nil && secs >= 0 {
-			return time.Duration(min(secs, math.MaxInt32)) * time.Second
-		}
-		if at, err := time.Parse(time.RFC1123, v); err == nil {
-			return max(time.Until(at), 0)
+		if d, ok := parseRetryAfter(resp); ok {
+			return d
 		}
 	}
 	if d := float64(c.waitMin) * math.Pow(2, float64(attempt)); d < float64(c.waitMax) {

@@ -1,7 +1,12 @@
 package unifi_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 
@@ -94,5 +99,43 @@ func TestNetworkUnmarshalJSON(t *testing.T) {
 				t.Fatalf("not equal:\nexpected: %#v\nactual: %#v", expected, actual)
 			}
 		})
+	}
+}
+
+func TestGetNetworkByNameNotFound(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/proxy/network/status":
+			_, _ = io.WriteString(w, `{"meta":{"server_version":"8.0.0"}}`)
+		case "/proxy/network/api/s/default/rest/networkconf":
+			_, _ = io.WriteString(w, `{"meta":{"rc":"ok"},"data":[{"_id":"n1","name":"LAN"}]}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c, err := unifi.New(context.Background(), &unifi.Config{
+		BaseURL:        srv.URL,
+		APIKey:         "test-key",
+		ControllerKind: unifi.ControllerUniFiOS,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	got, err := c.GetNetworkByName(context.Background(), "default", "LAN")
+	if err != nil || got.ID != "n1" {
+		t.Fatalf("GetNetworkByName(LAN) = %+v, %v", got, err)
+	}
+
+	_, err = c.GetNetworkByName(context.Background(), "default", "missing")
+	if !errors.Is(err, unifi.ErrNotFound) {
+		t.Fatalf("GetNetworkByName(missing) err = %v, want ErrNotFound", err)
+	}
+	var nf *unifi.NotFoundError
+	if !errors.As(err, &nf) {
+		t.Fatalf("GetNetworkByName(missing) err = %T, want *NotFoundError", err)
 	}
 }

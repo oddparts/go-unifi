@@ -247,3 +247,33 @@ func TestLogin_APIKeySkipsLogin(t *testing.T) {
 		t.Error("expected requests to carry the X-Api-Key header")
 	}
 }
+
+func TestLogin_HonorsConfiguredRetryMax(t *testing.T) {
+	var loginHits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if handleNewStyleSetup(w, r) {
+			return
+		}
+		if r.Method == http.MethodPost && r.URL.Path == loginPathNew {
+			loginHits.Add(1)
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	_, err := New(context.Background(), &Config{
+		BaseURL:  srv.URL,
+		Username: "admin",
+		Password: "admin",
+		RetryMax: Ptr(0),
+	})
+	var rle *RateLimitError
+	if !errors.As(err, &rle) {
+		t.Fatalf("expected *RateLimitError, got %v", err)
+	}
+	if got := loginHits.Load(); got != 1 {
+		t.Fatalf("expected 1 login attempt with RetryMax=0, got %d", got)
+	}
+}

@@ -211,7 +211,7 @@ func (c *ApiClient) adoptDevice(ctx context.Context, site, mac string) error {
 		MAC string `json:"mac"`
 	}{
 		Cmd: "adopt",
-		MAC: mac,
+		MAC: types.NormalizeMAC(mac),
 	}
 	return c.siteCommand(ctx, site, "devmgr", reqBody, nil)
 }

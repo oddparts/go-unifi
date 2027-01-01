@@ -176,7 +176,11 @@ func (c *ApiClient) doLogin(ctx context.Context) (*session, error) {
 func (c *ApiClient) loginWithRetry(ctx context.Context) (*session, error) {
 	var lastErr error
 	var waited time.Duration
-	for attempt := 0; attempt < loginRetryMax; attempt++ {
+	maxAttempts := c.loginAttempts
+	if maxAttempts == 0 {
+		maxAttempts = loginRetryMax
+	}
+	for attempt := 0; attempt < maxAttempts; attempt++ {
 		s, err := c.doLogin(ctx)
 		if err == nil {
 			return s, nil
@@ -189,7 +193,7 @@ func (c *ApiClient) loginWithRetry(ctx context.Context) (*session, error) {
 			return nil, err // not a transient rate-limit condition
 		}
 
-		if attempt == loginRetryMax-1 {
+		if attempt == maxAttempts-1 {
 			break // don't sleep after the final attempt
 		}
 

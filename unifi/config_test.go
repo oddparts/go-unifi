@@ -1,8 +1,11 @@
 package unifi
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -146,4 +149,71 @@ func TestTLSOptionsKeepCustomTransport(t *testing.T) {
 	if transport.TLSClientConfig != nil && (transport.TLSClientConfig.InsecureSkipVerify || transport.TLSClientConfig.RootCAs != nil) {
 		t.Error("the caller's transport was changed")
 	}
+}
+
+func TestNewRejectsEmptyBaseURL(t *testing.T) {
+	for _, base := range []string{"", "   "} {
+		_, err := New(context.Background(), &Config{
+			BaseURL: base,
+			APIKey:  "test-key",
+		})
+		if !errors.Is(err, errBadURL) {
+			t.Errorf("BaseURL %q: err = %v, want %v", base, err, errBadURL)
+		}
+	}
+}
+
+type closingRoundTripper struct {
+	fn     func(*http.Request) (*http.Response, error)
+	closed int
+}
+
+func (rt *closingRoundTripper) RoundTrip(r *http.Request) (*http.Response, error) {
+	return rt.fn(r)
+}
+
+func (rt *closingRoundTripper) CloseIdleConnections() {
+	rt.closed++
+}
+
+func TestCustomRoundTripperCloseAndLoggers(t *testing.T) {
+	srv := scripted(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	rt := &closingRoundTripper{fn: http.DefaultTransport.RoundTrip}
+
+	var stdBuf bytes.Buffer
+	stdLog := log.New(&stdBuf, "", 0)
+	c := apiKeyClient(t, Config{
+		BaseURL:    srv.URL,
+		HTTPClient: &http.Client{Transport: rt},
+		Logger:     stdLog,
+	})
+	if err := c.do(context.Background(), http.MethodGet, "api/x", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdBuf.String(), "[DEBUG] GET ") {
+		t.Errorf("expected *log.Logger output, got %q", stdBuf.String())
+	}
+	c.Close()
+	if rt.closed == 0 {
+		t.Error("Close() did not call CloseIdleConnections on custom RoundTripper")
+	}
+
+	var slogBuf bytes.Buffer
+	slogger := slog.New(slog.NewTextHandler(&slogBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	c2 := apiKeyClient(t, Config{
+		BaseURL:    srv.URL,
+		HTTPClient: &http.Client{Transport: rt},
+		Logger:     slogger,
+	})
+	if err := c2.do(context.Background(), http.MethodGet, "api/x", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(slogBuf.String(), "performing request") {
+		t.Errorf("expected *slog.Logger output, got %q", slogBuf.String())
+	}
+	c2.Close()
+	var nilClient *ApiClient
+	nilClient.Close()
 }

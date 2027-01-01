@@ -47,7 +47,9 @@ type Config struct {
 	CloudConnector bool
 	HardwareID     string
 	// UserAgent defaults to "go-unifi".
-	UserAgent      string
+	UserAgent string
+	// Logger receives request and retry logs from any *slog.Logger (or other
+	// leveled logger with Error/Info/Debug/Warn) or *log.Logger (Printf).
 	Logger         any
 	TimeoutSeconds *int
 	RetryMax       *int

@@ -3,7 +3,6 @@ package unifi
 import (
 	"context"
 	"fmt"
-	"slices"
 )
 
 func (c *ApiClient) DeleteNetwork(ctx context.Context, site, id, name string) error {
@@ -25,15 +24,7 @@ func (c *ApiClient) GetNetworkByName(ctx context.Context, site, name string) (*N
 	if err != nil {
 		return nil, err
 	}
-	i := slices.IndexFunc(networks, func(n Network) bool {
-		if n.Name == nil {
-			return false
-		}
-		return *n.Name == name
-	})
-	if i < 0 {
-		return nil, fmt.Errorf("network with name %s not found", name)
-	}
-	network := networks[i]
-	return &network, nil
+
+	return findBy(networks, &NotFoundError{Type: "Network", Attr: "Name", Value: name},
+		func(n *Network) string { return value(n.Name) })
 }

@@ -216,24 +216,7 @@ func (c *ApiClient) GetDevice(ctx context.Context, site, id string) (*Device, er
 }
 
 func (c *ApiClient) AdoptDevice(ctx context.Context, site, mac string) error {
-	reqBody := struct {
-		Cmd string `json:"cmd"`
-		MAC string `json:"mac"`
-	}{
-		Cmd: "adopt",
-		MAC: types.NormalizeMAC(mac),
-	}
-
-	var respBody struct {
-		Meta meta `json:"meta"`
-	}
-
-	err := c.siteCommand(ctx, site, "devmgr", reqBody, &respBody)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return c.adoptDevice(ctx, site, mac)
 }
 
 func (c *ApiClient) ForgetDevice(ctx context.Context, site, mac string) error {

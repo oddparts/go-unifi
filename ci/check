@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export GOMODCACHE=/opt/gomod GOPATH=/tmp/gopath GOCACHE=/tmp/gocache
+export GOLANGCI_LINT_CACHE=/tmp/glc GOPROXY=off GOSUMDB=off
+export GOMAXPROCS="${CI_CPUS:-2}"
+mkdir -p "$GOPATH" "$GOCACHE" "$GOLANGCI_LINT_CACHE"
+
+gofmt_out=$(gofmt -l .)
+if [ -n "$gofmt_out" ]; then
+  echo "gofmt needed on:" >&2
+  echo "$gofmt_out" >&2
+  exit 1
+fi
+
+GOWORK=off go mod edit -json | jq -e '.Require == null' >/dev/null
+GOWORK=off go vet ./...
+
+for m in . cmd integration; do
+  (cd "$m" && go mod tidy -diff)
+done
+
+go run ./cmd/fields -verify-lock-only
+generated="$(go run ./cmd/fields -digest)"
+accepted="$(cat schemas/GENERATED_SHA256)"
+if [ "$generated" != "$accepted" ]; then
+  echo "generated output digest is $generated; expected $accepted" >&2
+  exit 1
+fi
+
+for m in . cmd integration; do
+  (cd "$m" && go vet ./... && go vet -tags integration ./...)
+done
+
+for m in . cmd integration; do
+  (cd "$m" && go test -race -count=1 ./...)
+done
+
+for m in . cmd integration; do
+  (cd "$m" && golangci-lint run --timeout=10m ./...)
+done
+
+yamllint -c .yamllint .

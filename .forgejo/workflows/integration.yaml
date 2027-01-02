@@ -177,6 +177,7 @@ jobs:
               - '**/go.mod'
               - '**/go.sum'
               - 'go.work'
+              - '.forgejo/workflows/**'
               - '.github/workflows/**'
               - '.github/scripts/**'
 

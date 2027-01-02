@@ -142,7 +142,7 @@ Every override carries a comment saying why, with the measurement it rests on.
 ## Measuring a fact
 
 Facts are recorded by the integration workflow
-(`.github/workflows/integration.yaml`).
+(`.forgejo/workflows/integration.yaml`).
 
 1. Write or extend a probe in `integration/*_integration_test.go`. It measures
    through the raw session (`livetest.Session`), not the typed client,

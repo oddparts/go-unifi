@@ -159,7 +159,7 @@ type workflow struct {
 
 func readWorkflow(t *testing.T, root, name string) workflow {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", name))
+	raw, err := os.ReadFile(filepath.Join(root, ".forgejo", "workflows", name))
 	if err != nil {
 		t.Fatal(err)
 	}

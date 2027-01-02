@@ -318,7 +318,7 @@ func TestRecordingProbesOfTheSuite(t *testing.T) {
 }
 
 func TestRecordingRunsMatchTheWorkflow(t *testing.T) {
-	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
+	raw, err := os.ReadFile("../../.forgejo/workflows/capture.yaml")
 	require.NoError(t, err)
 	var runs []string
 	for _, m := range regexp.MustCompile(`unifi_run: (.*)\n +unifi_skip: (.*)\n`).FindAllStringSubmatch(string(raw), -1) {

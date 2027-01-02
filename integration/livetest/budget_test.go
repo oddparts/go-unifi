@@ -105,7 +105,7 @@ func TestBinaryTimeoutsHoldTheirTests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "integration.yaml"))
+	raw, err := os.ReadFile(filepath.Join(root, ".forgejo", "workflows", "integration.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

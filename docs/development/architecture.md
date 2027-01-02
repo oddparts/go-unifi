@@ -100,7 +100,8 @@ each leg fits in the 180 minutes a job may run.
 
 ## CI model
 
-Every workflow lives under `.github/workflows/`. The `ci` jobs pick their
+Forgejo workflows live under `.forgejo/workflows/` and GitHub mirror workflows
+live under `.github/workflows/`. The `ci` jobs pick their
 runner from `github.server_url`. Every other job carries a
 `github.server_url` guard naming where it runs.
 

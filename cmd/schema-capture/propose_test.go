@@ -358,7 +358,7 @@ func TestHeldBy(t *testing.T) {
 // moved while the job measured. Only a step that hands on a revision lets the
 // next job start.
 func TestMeasurementPushNeedsTheBranchItCheckedOut(t *testing.T) {
-	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
+	raw, err := os.ReadFile("../../.forgejo/workflows/capture.yaml")
 	require.NoError(t, err)
 	_, step, found := strings.Cut(string(raw), "- name: Push the measurement\n")
 	require.True(t, found)
@@ -404,7 +404,7 @@ func TestMeasurementPushNeedsTheBranchItCheckedOut(t *testing.T) {
 }
 
 func TestMeasurementsBuildOnTheRevisionBefore(t *testing.T) {
-	raw, err := os.ReadFile("../../.github/workflows/capture.yaml")
+	raw, err := os.ReadFile("../../.forgejo/workflows/capture.yaml")
 	require.NoError(t, err)
 	jobs := strings.Split(string(raw), "\n  measure-")
 	require.Len(t, jobs, 5)

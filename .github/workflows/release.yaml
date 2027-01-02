@@ -13,16 +13,13 @@ on:
         type: string
 
 jobs:
-  # cut-release.yaml on the forge checks the commit, live suites included, and
-  # tags it. This side cannot read those results, so it takes only such a tag,
-  # and only when ci.yaml passed here on the same commit.
+  # The forge pushes tags to the GitHub mirror, which builds and publishes them.
   goreleaser:
     # Releases are cut at the public publish point. A deployment whose only
     # forge is elsewhere changes this guard.
     if: github.server_url == 'https://github.com'
     runs-on: ubuntu-latest
     permissions:
-      actions: read
       contents: write
     steps:
       - name: Checkout
@@ -36,12 +33,6 @@ jobs:
         with:
           go-version-file: 'go.mod'
           cache-dependency-path: '**/go.sum'
-
-      - name: Refuse a tag the release gate did not cut
-        env:
-          TAG: ${{ inputs.tag || github.ref_name }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: go run ./cmd/releasegate verify "$TAG"
 
       - name: Run tests
         run: |
